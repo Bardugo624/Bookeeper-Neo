@@ -1,0 +1,3 @@
+# id	deps	difficulty	files	dwarf	qa	title
+lookup-errors	-	low	crates/bookeeper-core/src/lookup/sbn.rs,crates/bookeeper-core/src/lookup/loc.rs,crates/bookeeper-core/tests/lookup_sbn.rs,crates/bookeeper-core/tests/lookup_loc.rs	sonnet	opus	Ricerca ISBN: un errore della fonte non è «nessun dato»
+found-names	-	low	apps/desktop/src/modules/books/LookupNotice.tsx,apps/desktop/src/modules/books/isbnSources.test.tsx	sonnet	opus	Computer: la nota «Dati trovati da» con i nomi delle fonti

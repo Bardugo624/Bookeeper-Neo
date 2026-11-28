@@ -24,7 +24,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--bk-warn);
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   font-size: 13px;
   color: var(--bk-text-strong);
 }
@@ -44,7 +44,7 @@
   width: 110px;
   padding: 6px 10px;
   border: 1px solid var(--bk-border, currentColor);
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;

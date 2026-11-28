@@ -11,7 +11,7 @@ import { mayHaveCover, useCover } from '../books/useCover';
 import { ringPercent } from './readingModel';
 import styles from './ReadingNow.module.css';
 
-/** Cards shown; the rest is one click away behind «Tutti». */
+/** Cards shown; when there are more, «Vedi tutti (N)» opens the rest. With no more books the link is not drawn. */
 export const NOW_MAX = 4;
 /** Books per page, and pages at most, when looking for the books being read. */
 const PAGE = 200;

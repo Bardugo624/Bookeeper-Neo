@@ -265,6 +265,16 @@ describe('SearchTab', () => {
     expect(onPick).toHaveBeenCalledWith(RESULTS[1]);
   });
 
+  it('the_place_in_the_list_survives_leaving_the_tab', async () => {
+    const view = () => <SearchTab query="monti" onQueryChange={() => {}} results={RESULTS} progress={1} done onPick={() => {}} />;
+    const first = it_(view());
+    screen.getByRole('combobox').focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    first.unmount();
+    it_(view());
+    expect(screen.getAllByRole('option')[2]).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('click_chooses_a_result', async () => {
     const onPick = vi.fn();
     it_(<Search results={RESULTS} initial="monti" onPick={onPick} />);

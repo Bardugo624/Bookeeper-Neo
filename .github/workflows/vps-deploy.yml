@@ -62,8 +62,13 @@ jobs:
         run: docker save bookeeper-server:deploy | gzip | ssh vps 'gunzip | docker load'
       - name: Deploy the server
         if: inputs.target == 'server'
+        env:
+          GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
         run: |
           ssh vps 'mkdir -p /opt/bookeeper'
+          # The key travels on ssh's stdin only: never in a command line or the log.
+          printf 'BOOKEEPER_GOOGLE_BOOKS_KEY=%s\n' "$GOOGLE_BOOKS_API_KEY" |
+            ssh vps 'umask 077; cat > /opt/bookeeper/.env; chmod 600 /opt/bookeeper/.env'
           scp ops/vps/deploy/docker-compose.yml ops/vps/deploy/deploy.sh ops/vps/deploy/caddy.sh vps:/opt/bookeeper/
           scp "$SITE" vps:/opt/bookeeper/bookeeper.caddy
           ssh vps 'bash /opt/bookeeper/deploy.sh'

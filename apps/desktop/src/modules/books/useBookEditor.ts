@@ -6,7 +6,7 @@ import { useFormState } from '../../kit';
 import {
   applyMetadata, emptyForm, fromBook, toCreateBody, toPatchBody, validateBook, type BookFormValues,
 } from './bookFormModel';
-import { useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
+import { useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
 import { sameSet } from '../tags';
 import { useBookWrites, type CoverPlan, type SaveResult } from './useBookWrites';
 
@@ -46,6 +46,14 @@ export function useBookEditor(
   const validate = useCallback((v: BookFormValues) => validateBook(v, t), [t]);
   const form = useFormState(initial, validate);
   const [outcome, setOutcome] = useState<LookupOutcome | null>(null);
+  const lookup = useIsbnLookup();
+  const searched = useRef('');
+  // Bumped by every new lookup and by `reset()`: a retry that answers later belongs to an older
+  // book and is ignored.
+  const generation = useRef(0);
+  // The form as it is now, not as it was when "Retry" was clicked.
+  const latest = useRef(form.values);
+  latest.current = form.values;
   const [plan, setPlan] = useState<CoverPlan>({ kind: 'keep' });
   // `undefined` until the user picks a color: what is stored then stays as it is.
   const [picked, setColor] = useState<string | null | undefined>(undefined);
@@ -67,6 +75,8 @@ export function useBookEditor(
   }, [next, typed, setValue]);
 
   const start: UseBookEditor['start'] = ({ isbn, outcome: result }) => {
+    searched.current = isbn;
+    generation.current += 1;
     setOutcome(result);
     const base = { ...form.values, isbn13: isbn.length === 13 ? isbn : '', isbn10: isbn.length === 10 ? isbn : '' };
     const filled = result?.kind === 'found' ? applyMetadata(base, result.metadata) : base;
@@ -75,8 +85,40 @@ export function useBookEditor(
     }
   };
 
+  // "Retry" asks the sources again. The form is filled only if the first answer had nothing, so
+  // what the user already edited stays.
+  const retry = () => {
+    const isbn = searched.current;
+    if (!isbn || lookup.isPending) return;
+    const had = outcome?.kind === 'found';
+    const asked = generation.current;
+    lookup.mutate({ isbn, fresh: true }, {
+      onSuccess: (result) => {
+        if (asked !== generation.current || isbn !== searched.current) return;
+        // A worse answer never replaces a better one: a failed retry leaves what was shown.
+        if (result.kind === 'failed') return;
+        if (had) {
+          if (result.kind === 'found') setOutcome(result);
+          return;
+        }
+        setOutcome(result);
+        if (result.kind !== 'found') return;
+        // Only the empty fields are filled; what the user typed meanwhile stays.
+        const now = latest.current;
+        const filled = applyMetadata(now, result.metadata);
+        for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
+          if (now[key] === '' && filled[key] !== now[key]) setValue(key, filled[key]);
+        }
+      },
+    });
+  };
+
   const { reset: resetForm } = form;
+  const { reset: resetLookup } = lookup;
   const reset = () => {
+    generation.current += 1;
+    searched.current = '';
+    resetLookup();
     resetForm();
     setOutcome(null);
     setPlan({ kind: 'keep' });
@@ -111,7 +153,7 @@ export function useBookEditor(
 
   return {
     form,
-    outcome,
+    outcome: outcome && outcome.kind !== 'failed' ? { ...outcome, retry, retrying: lookup.isPending } : outcome,
     candidates: outcome?.kind === 'found' ? outcome.metadata.cover_candidates : [],
     plan,
     setPlan,

@@ -190,6 +190,17 @@ describe('ReaderApp', () => {
     expect(engine.next).not.toHaveBeenCalled();
   });
 
+  it('an_error_closes_the_open_sheets', async () => {
+    let fail: (e: Error) => void = () => {};
+    const backend = makeBackend({ loadFile: vi.fn(() => new Promise<Blob>((_, rej) => (fail = rej))) });
+    render(<ReaderApp {...({ backend, book: { id: 'b1', title: 'I promessi sposi', authors: [] }, file: { id: 'f1', sha256: 'sha', format: 'epub', name: 'promessi.epub' }, platform: 'phone', locale: 'it', appDark: false, onClose: vi.fn() } as unknown as ReaderAppProps)} />);
+    await act(async () => {});
+    await userEvent.click(screen.getByRole('button', { name: 'Aspetto' }));
+    expect(await screen.findByRole('button', { name: 'Più grande' })).toBeInTheDocument();
+    await act(async () => fail(new Error('offline')));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Più grande' })).toBeNull());
+  });
+
   it('the_end_asks_to_mark_as_read', async () => {
     const { backend, emit } = await mount();
     await emit('relocate', rel(1, { atEnd: true }));

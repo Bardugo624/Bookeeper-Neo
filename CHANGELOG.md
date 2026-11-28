@@ -14,6 +14,38 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.3.1] - 2026-11-28
+
+### Added
+
+- **Più fonti per la ricerca ISBN**: oltre a Google Books e Open Library, la
+  ricerca chiede al catalogo nazionale SBN e alla Library of Congress. I libri
+  italiani che prima non si trovavano arrivano con titolo, autore, editore e
+  anno.
+- **Il riquadro «Fonti»**: nella ricerca ISBN, sul computer e sul telefono,
+  ogni fonte dice com'è andata con un pallino colorato: trovato, non trovato,
+  errore, troppe richieste o non configurata. «Riprova» rifà la ricerca
+  quando una fonte non ha risposto.
+- **La chiave di Google Books** si configura sul server con
+  `BOOKEEPER_GOOGLE_BOOKS_KEY`. Senza chiave, Google non si chiama.
+
+### Fixed
+
+- **Lettore**: la ricerca resta quando esci dalla scheda Cerca o chiudi il
+  pannello; solo svuotare il campo la cancella.
+- **Lettore**: il carattere scelto vale anche sui libri che impongono il
+  proprio; con «Editore», se manca il carattere del libro arriva Lora.
+- **Lettore**: nei temi Scuro e Nero le immagini sono un po' attenuate.
+- **Lettore**: la percentuale non arriva al 100% prima dell'ultima pagina, e
+  «Continua da …» mostra lo stesso numero della barra.
+- **Lettore**: se un libro non si apre, nessun foglio resta aperto sopra
+  l'errore.
+- **iPhone**: il foglio che spiega come aggiungere l'app alla schermata Home
+  si legge meglio anche sugli schermi stretti.
+- **«In lettura»**: sulle copertine scure l'anello allo 0% si vede anche in
+  tema scuro.
+
+
 ## [2.3.0] - 2026-11-28
 
 ### Added

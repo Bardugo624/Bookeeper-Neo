@@ -57,6 +57,8 @@ export type ToFrame =
   | { type: 'marks'; marks: Mark[] }
   | { type: 'search'; id: number; query: string }
   | { type: 'search-stop' }
+  /** Takes the marks of the finished search off the page, or draws them again; the results stay. */
+  | { type: 'search-marks'; show: boolean }
   | { type: 'clear-selection' }
   | { type: 'close' };
 

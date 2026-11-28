@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -38,7 +40,11 @@ describe('BottomBar', () => {
     const { container } = bar();
     const times = container.querySelector('p') as HTMLElement;
     expect(times.textContent).toMatch(/^4% · .+ · .+$/);
-    expect(getComputedStyle(times).display).not.toBe('flex');
+    // jsdom loads no CSS, so read the rule itself: a flex item drops the space the dot needs.
+    const css = readFileSync(join(__dirname, 'Bars.module.css'), 'utf8');
+    const rule = css.match(/\n\.times \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/display:\s*block/);
+    expect(rule).not.toMatch(/display:\s*(inline-)?flex/);
     for (const span of times.querySelectorAll('span')) expect(span.textContent?.startsWith(' · ')).toBe(true);
   });
 

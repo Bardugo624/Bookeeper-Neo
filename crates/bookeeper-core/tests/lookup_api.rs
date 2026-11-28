@@ -369,3 +369,110 @@ async fn guest_can_look_up() {
     .await;
     assert_eq!(st, 200);
 }
+
+#[tokio::test]
+async fn report_lists_the_four_visible_sources_in_order() {
+    let (loc, _) = fake("loc", Behavior::Nothing);
+    let (ol, _) = fake("open-library", Behavior::Fail);
+    let (g, _) = fake("google-books", Behavior::Found(meta("Dune")));
+    let (sbn, _) = fake("sbn", Behavior::Hang);
+    let (annas, _) = fake("annas-archive", Behavior::Found(meta("Hidden")));
+    let mut s = seed(Role::Owner, None, None).await;
+    s.state.lookup = Arc::new(
+        LookupService::with_providers(vec![g, sbn, ol, loc, annas])
+            .with_timeout(Duration::from_millis(50)),
+    );
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}/report"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(body["metadata"]["title"], "Dune");
+    let ps: Vec<(String, String)> = body["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["id"].as_str().unwrap().to_string(),
+                p["status"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    let expect = [
+        ("sbn", "timeout"),
+        ("google-books", "found"),
+        ("open-library", "error"),
+        ("loc", "empty"),
+    ];
+    assert_eq!(
+        ps,
+        expect
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[tokio::test]
+async fn report_of_an_unknown_isbn_has_no_metadata_and_the_statuses() {
+    let (a, _) = fake("sbn", Behavior::Nothing);
+    let (b, _) = fake("loc", Behavior::Nothing);
+    let s = route_state(vec![a, b]).await;
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}/report?fresh=true"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert!(body["metadata"].is_null());
+    assert_eq!(body["providers"][0]["id"], "sbn");
+    assert_eq!(body["providers"][0]["status"], "empty");
+    assert_eq!(body["providers"][1]["id"], "loc");
+    let (st, _, _) = call(
+        &s.state,
+        "GET",
+        "/api/v1/lookup/isbn/abc/report",
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 422);
+}
+
+#[tokio::test]
+async fn the_old_endpoint_is_unchanged() {
+    let (a, _) = fake("sbn", Behavior::Nothing);
+    let s = route_state(vec![a]).await;
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 404);
+    assert_eq!(body["error_code"], "isbn_not_found");
+    assert!(body.get("providers").is_none());
+    let (b, _) = fake("sbn", Behavior::Found(meta("Dune")));
+    let s = route_state(vec![b]).await;
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(body["title"], "Dune");
+    assert!(body.get("metadata").is_none());
+}

@@ -32,7 +32,9 @@ export function writeRoutes(routes: Record<string, (r: Req) => { status: number;
     const own = routes[`${r.method} ${path}`];
     if (own) return own(r);
     if (r.method === 'GET' && path === '/api/v1/books/next-progressive') return ok({ next: 7 });
-    if (r.method === 'GET' && path === `/api/v1/lookup/isbn/${ISBN}`) return ok(METADATA);
+    if (r.method === 'GET' && path === `/api/v1/lookup/isbn/${ISBN}/report`) {
+      return ok({ metadata: METADATA, providers: [{ id: 'google-books', status: 'found' }, { id: 'open-library', status: 'found' }] });
+    }
     if (r.method === 'POST' && path === '/api/v1/books') return { status: 201, body: book(99, { ...(r.body as object), id: 'new' }) };
     if (r.method === 'POST' && path === '/api/v1/books/new/cover/fetch') return ok({ cover_color: '#123456', source_url: 'x' });
     if (r.method === 'PATCH' || r.method === 'DELETE') return undefined;

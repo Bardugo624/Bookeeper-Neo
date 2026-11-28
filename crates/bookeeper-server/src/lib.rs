@@ -69,10 +69,13 @@ pub fn build_with_data(db: Db, cfg: &Config) -> Result<axum::Router, StartError>
 /// The application state for a data directory, for callers that also need to start
 /// background work (the scheduled backups) on it.
 pub fn app_state(db: Db, cfg: &Config) -> Result<AppState, StartError> {
-    Ok(
-        AppState::open_with_data(db, SetupPolicy::CodeRequired, &cfg.data_dir)?
-            .with_server(cfg.server_info()),
-    )
+    Ok(AppState::open_with_data_and_key(
+        db,
+        SetupPolicy::CodeRequired,
+        &cfg.data_dir,
+        cfg.google_books_key.clone(),
+    )?
+    .with_server(cfg.server_info()))
 }
 
 /// Same router as [`build_with_data`], on an existing state.

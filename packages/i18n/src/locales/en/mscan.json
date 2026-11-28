@@ -162,5 +162,23 @@
       "again": "Another shelf",
       "close": "Close"
     }
+  },
+  "sources": {
+    "title": "Sources",
+    "retry": "Retry",
+    "retryName": "Retry the sources",
+    "name": {
+      "sbn": "SBN (Italian national catalogue)",
+      "google": "Google Books",
+      "openLibrary": "Open Library",
+      "loc": "Library of Congress"
+    },
+    "status": {
+      "found": "Found",
+      "empty": "No record",
+      "down": "Not responding",
+      "limit": "Limit reached",
+      "key": "Key not set"
+    }
   }
 }

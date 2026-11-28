@@ -28,7 +28,7 @@ pub enum Switch {
 }
 
 /// Runtime configuration, from flags or `BOOKEEPER_*` environment variables.
-#[derive(Debug, Clone, Parser)]
+#[derive(Clone, Parser)]
 #[command(name = "bookeeper-server", version = VERSION)]
 pub struct Config {
     /// Directory holding the database (created if missing).
@@ -76,6 +76,35 @@ pub struct Config {
         default_value = "on"
     )]
     pub mdns: Switch,
+    /// Google Books API key; without it Google Books is not queried.
+    #[arg(
+        long,
+        global = true,
+        env = "BOOKEEPER_GOOGLE_BOOKS_KEY",
+        hide_env_values = true
+    )]
+    pub google_books_key: Option<String>,
+}
+
+impl std::fmt::Debug for Config {
+    // Hand-written so the Google Books key can never reach a log.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("data_dir", &self.data_dir)
+            .field("bind", &self.bind)
+            .field("port", &self.port)
+            .field("tls", &self.tls)
+            .field("domains", &self.domains)
+            .field("acme_email", &self.acme_email)
+            .field("acme_directory", &self.acme_directory)
+            .field("public_url", &self.public_url)
+            .field("mdns", &self.mdns)
+            .field(
+                "google_books_key",
+                &self.google_books_key.as_ref().map(|_| "<redacted>"),
+            )
+            .finish()
+    }
 }
 
 /// Command line: the startup flags plus an optional subcommand.
@@ -121,6 +150,7 @@ impl Config {
             acme_directory: None,
             public_url: None,
             mdns: Switch::On,
+            google_books_key: None,
         }
     }
 

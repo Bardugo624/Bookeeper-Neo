@@ -13,7 +13,7 @@
     "remove": "Togli dal telefono",
     "failed": "Non sono riuscito a scaricare il libro. Riprova.",
     "install": {
-      "title": "Per leggere offline, aggiungi Bookeeper alla schermata Home",
+      "title": "Per leggere offline, aggiungi Bookeeper alla Home",
       "why": "Su iPhone i libri scaricati restano solo nell'app della schermata Home. Da Safari possono sparire dopo qualche giorno.",
       "one": "Tocca {share} **Condividi**, in basso.",
       "two": "Scegli {plus} **Aggiungi alla schermata Home**.",

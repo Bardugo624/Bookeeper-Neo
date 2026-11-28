@@ -81,7 +81,7 @@ describe('the book page offers the book offline', () => {
     const b = await block();
     await userEvent.click(await b.findByRole('button', { name: 'Scarica per leggere offline' }));
     const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByText(/Per leggere offline, aggiungi Bookeeper alla schermata Home/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Per leggere offline, aggiungi Bookeeper alla Home/)).toBeInTheDocument();
     expect(within(sheet).getAllByRole('listitem')).toHaveLength(3);
     // Nothing was downloaded.
     expect(view.platform.fake.rawCalls.filter((c) => c.path.endsWith('/content'))).toEqual([]);
