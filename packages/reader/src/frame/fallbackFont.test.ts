@@ -42,6 +42,30 @@ describe('the Lora fallback', () => {
   });
 });
 
+function withFonts(doc: Document, check: (q: string) => boolean): void {
+  Object.defineProperty(doc, 'fonts', { value: { check }, configurable: true });
+}
+
+describe('the Lora fallback on inner elements', () => {
+  it('an_inner_element_with_a_missing_family_gets_lora', () => {
+    const doc = page('body { font-family: Georgia, serif; } .x { font-family: "Nope Sans", sans-serif; }');
+    doc.body.innerHTML = '<p>Uno</p><p class="x">Due</p>';
+    withFonts(doc, (q) => !q.includes('nope'));
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('p.x')!.hasAttribute('data-bk-fallback-font')).toBe(true);
+    expect(doc.querySelector('p')!.hasAttribute('data-bk-fallback-font')).toBe(false);
+    expect(doc.querySelector('style[data-bk-fallback-font]')?.textContent).toContain('Lora Variable');
+  });
+
+  it('an_available_or_embedded_family_is_kept', () => {
+    const doc = page('body { font-family: "Installed", serif; } @font-face { font-family: "Mine"; src: local("Arial"); } .a { font-family: "Mine", serif; } .b { font-family: "Installed", serif; }');
+    doc.body.innerHTML = '<p class="a">Uno</p><p class="b">Due</p>';
+    withFonts(doc, (q) => q.includes('installed'));
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('[data-bk-fallback-font]')).toBeNull();
+  });
+});
+
 describe('search marks', () => {
   it('only_the_chosen_result_is_outlined', () => {
     const calls: string[] = [];
@@ -57,5 +81,19 @@ describe('search marks', () => {
     draw([rect]);
     expect(calls).toEqual(['underline', 'outline']);
     expect(seen[0]![0]).toMatchObject({ left: 8, top: 18, width: 34, height: 16 });
+  });
+
+  it('generic_families_do_not_hide_a_missing_named_one', () => {
+    const doc = page('@font-face { font-family: "Title"; src: local("Arial"); } p { font-family: "Minion Pro", serif; }');
+    withFonts(doc, (q) => !q.includes('minion'));
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('p')!.hasAttribute('data-bk-fallback-font')).toBe(true);
+  });
+
+  it('a_monospace_stack_is_left_alone', () => {
+    const doc = page('p { font-family: "Courier New", monospace; }');
+    withFonts(doc, () => false);
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('p')!.hasAttribute('data-bk-fallback-font')).toBe(false);
   });
 });
