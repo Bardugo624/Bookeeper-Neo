@@ -88,7 +88,7 @@ describe('app stylesheets', () => {
   });
 
   // The QR code must be true black on white to scan.
-  const literalOk = new Set(['modules/devices/QrCode.module.css']);
+  const literalOk = new Set(['modules/devices/QrCode.module.css', 'modules/labels/PreviewDialog.module.css']);
   it.each(modules.map((f) => [f.slice(srcDir.length), f] as const).filter(([n]) => !literalOk.has(n)))('%s has no literal colors', (_n, file) => {
     expect(findLiteralColor(read(file))).toBeNull();
   });

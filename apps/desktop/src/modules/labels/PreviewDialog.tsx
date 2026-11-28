@@ -64,7 +64,9 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   const [attempt, setAttempt] = useState(0);
   const [pdf, setPdf] = useState<Uint8Array | null>(null);
   const [pages, setPages] = useState<number | null>(null);
-  const [problem, setProblem] = useState<unknown>(null);
+  const [fetchProblem, setFetchProblem] = useState<unknown>(null);
+  const [drawProblem, setDrawProblem] = useState<unknown>(null);
+  const problem = fetchProblem ?? drawProblem;
   const canvas = useRef<HTMLCanvasElement>(null);
 
   const count = items.length;
@@ -96,10 +98,10 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
         .then((r) => {
           if (!live) return;
           setPdf(r.bytes);
-          setProblem(null);
+          setFetchProblem(null);
         })
         .catch((error: unknown) => {
-          if (live) setProblem(error);
+          if (live) setFetchProblem(error);
         });
     }, wait);
     return () => {
@@ -116,10 +118,10 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
       .then((n) => {
         if (!live) return;
         setPages(n);
-        setProblem(null);
+        setDrawProblem(null);
       })
       .catch((error: unknown) => {
-        if (live && !(error instanceof DrawSuperseded)) setProblem(error);
+        if (live && !(error instanceof DrawSuperseded)) setDrawProblem(error);
       });
     return () => {
       live = false;
@@ -185,7 +187,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
     >
       <div className={styles.root}>
         <div className={styles.sheetCol}>
-          <div className={styles.sheet} style={{ aspectRatio: `${A4.w} / ${A4.h}` }}>
+          <div className={styles.sheet}>
             <canvas
               ref={canvas}
               className={styles.canvas}
@@ -221,7 +223,12 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                       onClick={() => chooseCell(n)}
                     >
                       {n === firstCell ? (
-                        <span className={styles.tag} aria-hidden="true">
+                        <span
+                          className={styles.tag}
+                          aria-hidden="true"
+                          data-h={grid.left + col * grid.pitchX + offset.x < A4.w / 2 ? 'left' : 'right'}
+                          data-v={row === 0 ? 'below' : 'above'}
+                        >
                           {t('labels.preview.startHere')}
                         </span>
                       ) : null}
@@ -302,7 +309,8 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                 onClick={() => {
                   if (create.error) create.mutate();
                   else {
-                    setProblem(null);
+                    setFetchProblem(null);
+                    setDrawProblem(null);
                     setAttempt((a) => a + 1);
                   }
                 }}

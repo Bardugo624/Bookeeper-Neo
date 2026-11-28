@@ -58,7 +58,18 @@
 }
 
 .cell {
+  position: relative;
   height: 26px;
+  border: 1px solid var(--bk-border-strong);
+  border-radius: 3px;
+}
+
+/* The printed frame, shifted by 2 px over the label's outline: the drawing explains the test. */
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  transform: translate(2px, 2px);
   border: 1px dashed var(--bk-accent-control);
   border-radius: 3px;
 }
