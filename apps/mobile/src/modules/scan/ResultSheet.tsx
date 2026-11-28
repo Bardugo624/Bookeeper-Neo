@@ -135,6 +135,7 @@ export function ResultSheet({ isbn, canWrite, onClose, onAdded }: ResultSheetPro
         <>
           <NoneBody
             isbn13={isbn.isbn13}
+            sourceFailed={data.providers.some((p) => ['error', 'timeout', 'rate_limited'].includes(p.status))}
             canWrite={canWrite}
             adding={add.isPending}
             error={addError}
