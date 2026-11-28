@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import it_ from '../../../../i18n/src/locales/it/reader.json';
-import { percentPhrase } from './format';
+import { formatPercent, percentOf, percentPhrase, percentText } from './format';
 
 const t = (key: string, vars?: Record<string, string | number>) => {
   const [, group, name] = key.split('.');
@@ -15,5 +15,14 @@ describe('format', () => {
     ];
     for (const [p, want] of cases) expect(percentPhrase(t, 'reader.bottom.jump_back', p)).toBe(`Torna ${want}`);
     expect(percentPhrase(t, 'reader.resume.go', 0)).toBe('Vai allo 0%');
+  });
+
+  it('the_percent_stays_below_100_until_the_end', () => {
+    expect(formatPercent(0.996)).toBe('99%');
+    expect(formatPercent(0.9999)).toBe('99%');
+    expect(formatPercent(1)).toBe('100%');
+    expect(percentOf(0.996)).toBe(99);
+    expect(percentOf(1)).toBe(100);
+    expect(percentText(99.7)).toBe('99%');
   });
 });

@@ -6,7 +6,7 @@ import type { Relocation, Target } from '../engine/protocol';
 import { decideResume, type LocalPosition, type ResumeSource } from '../model';
 import { useReaderLocale, useReaderT } from '../i18n';
 import type { Question } from '../ui/view';
-import { percentPhrase } from '../ui/view/format';
+import { percentPhrase, percentText } from '../ui/view/format';
 import { chapterAtFraction, sinceText } from './helpers';
 import type { Opened } from './useBookSession';
 
@@ -46,7 +46,8 @@ export function useQuestion({ backend, opened, relocation, localAtOpen, sources,
   const resumeOpen = !!offer && !stayed;
   const question = useMemo<Question | null>(() => {
     if (offer && resumeOpen) {
-      const percent = Math.round(offer.percent);
+      const written = percentText(offer.percent, locale);
+      const percent = written.slice(0, -1);
       const s = offer.source;
       const when = sinceText(t, locale, offer.at);
       const go = () => {
@@ -69,7 +70,7 @@ export function useQuestion({ backend, opened, relocation, localAtOpen, sources,
       };
       return {
         text: texts[s.deviceKind ?? ''] ?? t('reader.resume.question_other'),
-        detail: [`${percent}%`, chapter, when].filter(Boolean).join(' · '),
+        detail: [written, chapter, when].filter(Boolean).join(' · '),
         icon: s.deviceKind === 'mobile' ? 'phone' : s.deviceKind === 'desktop' ? 'computer' : undefined,
         actions,
       };
