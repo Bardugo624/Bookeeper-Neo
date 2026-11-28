@@ -1083,3 +1083,12 @@
 2026-11-28T21:46:10Z	bookeeper-fase-12	labels-scan	qa	opus	PASS	-	-	-	82
 2026-11-28T21:48:53Z	bookeeper-fase-12	labels-fill	dwarf	sonnet	-	-	-	-	154
 2026-11-28T21:50:41Z	bookeeper-fase-12	labels-fill	qa	opus	PASS	-	-	-	98
+2026-11-28T22:08:08Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	33
+2026-11-28T22:09:42Z	bookeeper-fase-12	labels-sheet-bar	qa	opus	PASS	-	-	-	83
+2026-11-28T22:14:43Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	trap	a fresh worktree has no node modules run npm ci offline at the root before any vitest tsc or vitest fails with cannot find package vitest	a fresh worktree has no node_modules: run `npm ci --offline` at the root before any vitest/tsc, or vitest fails with "Cannot find package 'vitest'" [package.json]	292	1
+2026-11-28T22:14:43Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	trap	apps desktop styles test ts fails any css module using a bk token that does not exist in packages ui src tokens css e g	apps/desktop `styles.test.ts` fails any CSS module using a `--bk-*` token that does not exist in packages/ui/src/tokens.css (e.g.… [apps/desktop/src/kit/styles.test.ts]	292	1
+2026-11-28T22:17:24Z	bookeeper-fase-12	labels-preview	qa	opus	FAIL	finding	a pdf js render on a reused canvas must cancel the previous rendertask in the effect cleanup pdf js 5 throws cannot use the same	a pdf.js render on a reused canvas must cancel the previous RenderTask in the effect cleanup; pdf.js 5 throws "Cannot use the same… [apps/desktop/src/modules/labels/pdfPreview.ts]	151	1
+2026-11-28T22:18:33Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	-	-	-	61
+2026-11-28T22:19:53Z	bookeeper-fase-12	labels-preview	qa	opus	PASS	-	-	-	71
+2026-11-28T22:21:16Z	bookeeper-fase-12	labels-entry	dwarf	sonnet	-	trap	a fresh worktree has no node modules run npm ci offline at the root before vitest or tsc in apps desktop	a fresh worktree has no node_modules; run `npm ci --offline` at the root before vitest or tsc in apps/desktop [package.json]	74	1
+2026-11-28T22:22:31Z	bookeeper-fase-12	labels-entry	qa	opus	PASS	-	-	-	64
