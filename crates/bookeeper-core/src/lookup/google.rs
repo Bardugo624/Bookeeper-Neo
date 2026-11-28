@@ -1,4 +1,4 @@
-//! google-books provider: the public anonymous Volumes API.
+//! google-books provider: the Volumes API, called with the server's key.
 
 use serde_json::Value;
 
@@ -12,6 +12,7 @@ const MAX_BODY: usize = 1 << 20;
 pub struct GoogleBooks {
     http: reqwest::Client,
     base_url: String,
+    key: Option<String>,
 }
 
 impl GoogleBooks {
@@ -24,7 +25,14 @@ impl GoogleBooks {
         Self {
             http,
             base_url: base_url.trim_end_matches('/').to_string(),
+            key: None,
         }
+    }
+
+    /// The API key; without one the provider is never called.
+    pub fn with_key(mut self, key: Option<String>) -> Self {
+        self.key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
+        self
     }
 }
 
@@ -34,24 +42,42 @@ impl Provider for GoogleBooks {
         NAME
     }
 
+    fn configured(&self) -> bool {
+        self.key.is_some()
+    }
+
     async fn lookup(&self, isbn_13: &str) -> Result<Option<Metadata>, ProviderError> {
+        let Some(key) = self.key.as_deref() else {
+            return Ok(None);
+        };
         let isbn: String = isbn_13
             .chars()
             .filter(|c| c.is_ascii_alphanumeric())
             .collect();
-        let url = format!("{}/books/v1/volumes?q=isbn:{}", self.base_url, isbn);
+        let url = format!(
+            "{}/books/v1/volumes?q=isbn:{}&key={}",
+            self.base_url,
+            isbn,
+            encode_component(key)
+        );
         let resp = self
             .http
             .get(&url)
             .header("Accept", "application/json")
             .send()
             .await
-            .map_err(|e| ProviderError(format!("google-books: request failed: {e}")))?;
+            // The error text would carry the URL, and the URL carries the key.
+            .map_err(|e| {
+                ProviderError(format!("google-books: request failed: {}", e.without_url()))
+            })?;
         let status = resp.status();
         if status.as_u16() == 404 {
             return Ok(None);
         }
-        if status.as_u16() == 429 || status.is_server_error() {
+        if status.as_u16() == 429 {
+            return Err(ProviderError::rate_limited(NAME));
+        }
+        if status.is_server_error() {
             return Err(ProviderError(format!(
                 "google-books: status {}",
                 status.as_u16()
@@ -66,6 +92,18 @@ impl Provider for GoogleBooks {
             .map_err(|e| ProviderError(format!("google-books: {e}")))?;
         parse(&body, isbn_13)
     }
+}
+
+fn encode_component(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// Pure: response body to result. No network access.

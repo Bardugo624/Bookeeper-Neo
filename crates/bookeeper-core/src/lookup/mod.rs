@@ -51,12 +51,64 @@ impl std::fmt::Display for ProviderError {
 
 impl std::error::Error for ProviderError {}
 
+const RATE_LIMITED_PREFIX: &str = "rate_limited: ";
+
+impl ProviderError {
+    /// The provider answered 429 (or equivalent).
+    pub fn rate_limited(provider: &str) -> Self {
+        ProviderError(format!("{RATE_LIMITED_PREFIX}{provider}: status 429"))
+    }
+
+    pub fn is_rate_limited(&self) -> bool {
+        self.0.starts_with(RATE_LIMITED_PREFIX)
+    }
+}
+
+/// Outcome of one source, as exposed by the report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceStatus {
+    Found,
+    Empty,
+    Error,
+    Timeout,
+    RateLimited,
+    NotConfigured,
+}
+
+impl SourceStatus {
+    /// The source answered (or has nothing to answer with): a "not found" is reliable.
+    fn settled(self) -> bool {
+        matches!(self, Self::Found | Self::Empty | Self::NotConfigured)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct ProviderStatus {
+    pub id: String,
+    pub status: SourceStatus,
+}
+
+/// Merged metadata plus the status of each visible source.
+#[derive(Debug, Clone, PartialEq, Serialize, ToSchema)]
+pub struct LookupReport {
+    pub metadata: Option<Metadata>,
+    pub providers: Vec<ProviderStatus>,
+}
+
+/// Anna's Archive works but is never listed.
+const HIDDEN_PROVIDER: &str = "annas-archive";
+
 #[async_trait::async_trait]
 pub trait Provider: Send + Sync {
     /// "google-books" | "sbn" | "open-library" | "loc" | "annas-archive"
     fn name(&self) -> &'static str;
     /// `Ok(None)` = no result. `Err` = provider failure.
     async fn lookup(&self, isbn_13: &str) -> Result<Option<Metadata>, ProviderError>;
+    /// `false` when the provider lacks required configuration (never called then).
+    fn configured(&self) -> bool {
+        true
+    }
 }
 
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(8);
@@ -66,6 +118,7 @@ const MAX_CACHE: usize = 5_000;
 
 struct CacheEntry {
     value: Option<Metadata>,
+    providers: Vec<ProviderStatus>,
     expires_at: i64,
     stored_at: i64,
     seq: u64,
@@ -86,8 +139,13 @@ pub struct LookupService {
 impl LookupService {
     /// Google Books, SBN, Open Library, Library of Congress, Anna's Archive, in this order.
     pub fn new(http: reqwest::Client) -> Self {
+        Self::with_google_key(http, None)
+    }
+
+    /// Same as [`new`](Self::new); Google Books is called only with a key.
+    pub fn with_google_key(http: reqwest::Client, google_key: Option<String>) -> Self {
         Self::with_providers(vec![
-            Arc::new(GoogleBooks::new(http.clone())),
+            Arc::new(GoogleBooks::new(http.clone()).with_key(google_key)),
             Arc::new(Sbn::new(http.clone())),
             Arc::new(OpenLibrary::new(http.clone())),
             Arc::new(LibraryOfCongress::new(http.clone())),
@@ -120,11 +178,19 @@ impl LookupService {
 
     /// Merged metadata for the ISBN.
     pub async fn lookup(&self, isbn_13: &str, fresh: bool, now: i64) -> Option<Metadata> {
+        self.lookup_report(isbn_13, fresh, now).await.metadata
+    }
+
+    /// Merged metadata and the status of each visible source.
+    pub async fn lookup_report(&self, isbn_13: &str, fresh: bool, now: i64) -> LookupReport {
         if !fresh {
             if let Ok(cache) = self.cache.lock() {
                 if let Some(e) = cache.map.get(isbn_13) {
                     if e.expires_at > now {
-                        return e.value.clone();
+                        return LookupReport {
+                            metadata: e.value.clone(),
+                            providers: e.providers.clone(),
+                        };
                     }
                 }
             }
@@ -136,40 +202,64 @@ impl LookupService {
             let isbn = isbn_13.to_string();
             let limit = self.timeout;
             tasks.push(tokio::spawn(async move {
+                if !p.configured() {
+                    return (SourceStatus::NotConfigured, None);
+                }
                 match tokio::time::timeout(limit, p.lookup(&isbn)).await {
-                    Ok(Ok(r)) => Ok(r),
+                    Ok(Ok(Some(m))) => (SourceStatus::Found, Some(m)),
+                    Ok(Ok(None)) => (SourceStatus::Empty, None),
                     Ok(Err(e)) => {
-                        tracing::debug!(provider = p.name(), error = %e, "lookup failed");
-                        Err(())
+                        tracing::debug!(provider = p.name(), "lookup failed");
+                        let st = if e.is_rate_limited() {
+                            SourceStatus::RateLimited
+                        } else {
+                            SourceStatus::Error
+                        };
+                        (st, None)
                     }
                     Err(_) => {
                         tracing::debug!(provider = p.name(), "lookup timed out");
-                        Err(())
+                        (SourceStatus::Timeout, None)
                     }
                 }
             }));
         }
         let mut results: Vec<(&'static str, Metadata)> = Vec::new();
-        let mut any_ok = false;
+        let mut providers = Vec::new();
         for (p, t) in self.providers.iter().zip(tasks) {
-            if let Ok(Ok(r)) = t.await {
-                any_ok = true;
-                if let Some(m) = r {
-                    results.push((p.name(), m));
-                }
+            let (status, m) = t.await.unwrap_or((SourceStatus::Error, None));
+            if let Some(m) = m {
+                results.push((p.name(), m));
+            }
+            if p.name() != HIDDEN_PROVIDER {
+                providers.push(ProviderStatus {
+                    id: p.name().to_string(),
+                    status,
+                });
             }
         }
 
+        let all_settled = providers.iter().all(|s| s.status.settled());
         let merged = merge(isbn_13, results);
         if merged.is_some() {
-            self.store(isbn_13, merged.clone(), now, POSITIVE_TTL);
-        } else if any_ok || self.providers.is_empty() {
-            self.store(isbn_13, None, now, NEGATIVE_TTL);
+            self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
+        } else if all_settled {
+            self.store(isbn_13, None, &providers, now, NEGATIVE_TTL);
         }
-        merged
+        LookupReport {
+            metadata: merged,
+            providers,
+        }
     }
 
-    fn store(&self, isbn: &str, value: Option<Metadata>, now: i64, ttl: i64) {
+    fn store(
+        &self,
+        isbn: &str,
+        value: Option<Metadata>,
+        providers: &[ProviderStatus],
+        now: i64,
+        ttl: i64,
+    ) {
         let Ok(mut c) = self.cache.lock() else { return };
         if !c.map.contains_key(isbn) && c.map.len() >= MAX_CACHE {
             c.map.retain(|_, e| e.expires_at > now);
@@ -191,6 +281,7 @@ impl LookupService {
             isbn.to_string(),
             CacheEntry {
                 value,
+                providers: providers.to_vec(),
                 expires_at: now + ttl,
                 stored_at: now,
                 seq,

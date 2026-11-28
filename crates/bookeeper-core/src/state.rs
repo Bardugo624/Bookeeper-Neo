@@ -141,6 +141,16 @@ impl AppState {
         setup_policy: SetupPolicy,
         data_dir: &Path,
     ) -> Result<AppState, DbError> {
+        Self::open_with_data_and_key(db, setup_policy, data_dir, None)
+    }
+
+    /// Same as [`open_with_data`](Self::open_with_data), with the Google Books key.
+    pub fn open_with_data_and_key(
+        db: Db,
+        setup_policy: SetupPolicy,
+        data_dir: &Path,
+        google_books_key: Option<String>,
+    ) -> Result<AppState, DbError> {
         let files = Files {
             covers_dir: data_dir.join("covers"),
             ebooks_dir: data_dir.join("ebooks"),
@@ -158,7 +168,10 @@ impl AppState {
             setup_policy,
             limiter: Arc::new(RateLimiter::default()),
             files: Arc::new(files),
-            lookup: Arc::new(LookupService::new(http.clone())),
+            lookup: Arc::new(LookupService::with_google_key(
+                http.clone(),
+                google_books_key,
+            )),
             http,
             allow_private_fetch: false,
             server: Arc::new(ServerInfo::local()),
