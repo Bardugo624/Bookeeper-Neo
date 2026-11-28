@@ -28,16 +28,24 @@ function NavBadge({ use, labelKey }: { use: () => number | null; labelKey: strin
   );
 }
 
-function NavGroup({ list }: { list: Entry[] }) {
+function NavEntry({ n }: { n: Entry }) {
   const t = useT();
+  const visible = n.useVisible ? n.useVisible() : true;
+  if (!visible) return null;
+  return (
+    <NavLink to={n.to} {...tourAnchor(`nav.${n.id}`)} className={({ isActive }) => cx(styles.item, isActive && styles.active)}>
+      <Icon name={n.icon} size={17} />
+      <span className={styles.label}>{t(n.labelKey)}</span>
+      {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} /> : null}
+    </NavLink>
+  );
+}
+
+function NavGroup({ list }: { list: Entry[] }) {
   return (
     <>
       {list.map((n) => (
-        <NavLink key={n.to} to={n.to} {...tourAnchor(`nav.${n.id}`)} className={({ isActive }) => cx(styles.item, isActive && styles.active)}>
-          <Icon name={n.icon} size={17} />
-          <span className={styles.label}>{t(n.labelKey)}</span>
-          {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} /> : null}
-        </NavLink>
+        <NavEntry key={n.to} n={n} />
       ))}
     </>
   );

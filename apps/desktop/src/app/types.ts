@@ -13,6 +13,8 @@ export interface NavItem {
   useBadge?: () => number | null;
   /** i18n key (with plural forms on `count`) of the badge's accessible name. */
   badgeLabelKey?: string;
+  /** Whether the entry shows at all (a hook: the sidebar calls it once per item). Absent means always. */
+  useVisible?: () => boolean;
 }
 
 export interface AppModule {
