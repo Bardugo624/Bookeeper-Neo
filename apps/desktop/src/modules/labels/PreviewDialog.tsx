@@ -226,7 +226,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                         <span
                           className={styles.tag}
                           aria-hidden="true"
-                          data-h={col === 0 ? 'left' : 'right'}
+                          data-h={grid.left + col * grid.pitchX + offset.x < A4.w / 2 ? 'left' : 'right'}
                           data-v={row === 0 ? 'below' : 'above'}
                         >
                           {t('labels.preview.startHere')}
