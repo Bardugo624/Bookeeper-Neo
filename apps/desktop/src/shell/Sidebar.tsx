@@ -17,12 +17,12 @@ function items(modules: AppModule[], group: NavItem['group']): Entry[] {
     .sort((a, b) => a.order - b.order);
 }
 
-function NavBadge({ use, labelKey }: { use: () => number | null; labelKey: string }) {
+function NavBadge({ use, labelKey, tone }: { use: () => number | null; labelKey: string; tone: 'warn' | 'accent' }) {
   const t = useT();
   const count = use();
   if (!count || count <= 0) return null;
   return (
-    <span className={styles.badge} role="img" aria-label={t(labelKey, { count })}>
+    <span className={cx(styles.badge, tone === 'accent' && styles.badgeAccent)} role="img" aria-label={t(labelKey, { count })}>
       {count}
     </span>
   );
@@ -36,7 +36,7 @@ function NavEntry({ n }: { n: Entry }) {
     <NavLink to={n.to} {...tourAnchor(`nav.${n.id}`)} className={({ isActive }) => cx(styles.item, isActive && styles.active)}>
       <Icon name={n.icon} size={17} />
       <span className={styles.label}>{t(n.labelKey)}</span>
-      {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} /> : null}
+      {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} tone={n.badgeTone ?? 'warn'} /> : null}
     </NavLink>
   );
 }
