@@ -44,7 +44,7 @@ export interface Camera {
   devices(): Promise<CameraDevice[]>;
 }
 
-export type BarcodeFormat = 'ean_13' | 'ean_8' | 'upc_a' | 'qr_code';
+export type BarcodeFormat = 'ean_13' | 'ean_8' | 'upc_a' | 'qr_code' | 'data_matrix';
 
 export interface BarcodeResult {
   text: string;

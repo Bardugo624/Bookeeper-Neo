@@ -23,13 +23,24 @@ afterEach(() => frame?.remove());
 
 describe('the Lora fallback', () => {
   it('a_page_with_only_a_generic_family_gets_lora', () => {
-    const doc = page('body { font-family: "Times New Roman", serif; }');
+    const doc = page('body { font-family: serif; }');
     applyFallbackFont(doc, layout);
     expect(doc.querySelector('style[data-bk-fallback-font]')?.textContent).toContain('Lora Variable');
     // Not with the publisher's styles off or another font chosen: bookCss decides then.
     const other = page('body { font-family: serif; }');
     applyFallbackFont(other, { ...layout, font: 'inter' });
     expect(other.querySelector('style[data-bk-fallback-font]')).toBeNull();
+  });
+
+  it('times_new_roman_counts_as_a_named_family', () => {
+    const doc = page('body { font-family: "Times New Roman", Times, serif; }');
+    withFonts(doc, () => true);
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('style[data-bk-fallback-font]')).toBeNull();
+    const gone = page('body { font-family: "Times New Roman", serif; }');
+    withFonts(gone, () => false);
+    applyFallbackFont(gone, layout);
+    expect(gone.querySelector('style[data-bk-fallback-font]')?.textContent).toContain('Lora Variable');
   });
 
   it('a_page_with_its_own_face_keeps_it', () => {

@@ -5,7 +5,6 @@ import { Button, IconButton } from '@bookeeper/ui/base';
 import { Menu, useToast } from '@bookeeper/ui/overlays';
 import { useT } from '../../app';
 import { ConfirmDialog, apiErrorMessage } from '../../kit';
-import { LabelsDialog } from '../labels';
 import { ReadButton } from './ReadButton';
 import { BookDialog } from './BookDialog';
 import { useBookWrites } from './useBookWrites';
@@ -21,7 +20,6 @@ export function DetailToolbar({ book, listPath }: { book: BookOut; listPath: To 
   const [editing, setEditing] = useState(false);
   // The "Edit" button: the dialog grows from it and gives the focus back.
   const [origin, setOrigin] = useState<HTMLElement | null>(null);
-  const [labelling, setLabelling] = useState(false);
 
   const confirm = () => {
     if (remove.isPending) return;
@@ -49,12 +47,11 @@ export function DetailToolbar({ book, listPath }: { book: BookOut; listPath: To 
       <Menu
         trigger={<IconButton icon="more" label={t('books.detail.more')} />}
         items={[
-          { id: 'label', label: t('labels.menu'), icon: 'grid', onSelect: () => setLabelling(true) },
+          { id: 'label', label: t('labels.menu'), icon: 'grid', onSelect: () => void navigate(`/labels?books=${book.id}`) },
           { id: 'delete', label: t('common.delete'), icon: 'trash', danger: true, onSelect: () => setConfirming(true) },
         ]}
       />
       <BookDialog open={editing} book={book} origin={origin} onClose={() => setEditing(false)} />
-      <LabelsDialog bookIds={[book.id]} open={labelling} onClose={() => setLabelling(false)} />
       <ConfirmDialog
         open={confirming}
         title={t('books.delete.title', { title: book.title })}

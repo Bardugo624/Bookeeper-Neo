@@ -50,7 +50,8 @@
     },
     "none": {
       "title": "No data found",
-      "text": "I found no information for this ISBN.",
+      "text": "No source knows this ISBN.",
+      "textRetry": "The sources that answered don't know this ISBN.",
       "readOnly": "You cannot add books to this library.",
       "titleLabel": "Title",
       "add": "Add with just the ISBN and title",
@@ -123,7 +124,11 @@
       "error": "It did not work for ISBN {isbn}.",
       "retry": "Retry",
       "fromShelf": "{shelf}, shelf {row}",
-      "fromRow": "shelf {row}"
+      "fromRow": "shelf {row}",
+      "rowLabel": "That is a shelf label: finish this one first.",
+      "unknownLabel": "No book with number {number}",
+      "errorLabel": "It did not work for label {number}.",
+      "reprint": "the label needs reprinting"
     },
     "none": {
       "text": "I found no information about this book.",
@@ -180,5 +185,20 @@
       "limit": "Limit reached",
       "key": "Key not set"
     }
+  },
+  "label": {
+    "title": "Label",
+    "looking": "Reading the label…",
+    "row": "Shelf",
+    "where": "{shelf}, shelf {row}",
+    "books": {
+      "one": "{count} book",
+      "other": "{count} books"
+    },
+    "fill": "Fill this shelf",
+    "see": "See the books",
+    "noBook": "No book with number {number}",
+    "noRow": "This shelf no longer exists",
+    "offline": "You need a connection to read labels."
   }
 }

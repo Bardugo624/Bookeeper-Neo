@@ -1,35 +1,135 @@
-//! PDF label generation: A4 sheets, 4 × 11 labels of 48 × 25 mm, each with a Data Matrix
-//! of the 12-digit label code and three lines of text.
+//! Label sheets: formats, codes, layout and the PDF.
 //!
-//! The PDF is written by hand (standard Helvetica fonts, no compression, no dates, no ids),
-//! so the same labels always produce the same bytes.
-use std::fmt::Write as _;
+//! `layout_sheet` computes everything (cells, codes, fitted text runs); `render_sheet`
+//! draws exactly that with krilla and Inter. The PDF has no dates and no random ids, so the
+//! same data always gives the same bytes.
+mod draw;
+mod text;
 
 use datamatrix::{DataMatrix, SymbolList};
+use serde::{Deserialize, Serialize};
 
-const MM: f64 = 72.0 / 25.4;
-const PAGE_W: f64 = 210.0 * MM;
-const PAGE_H: f64 = 297.0 * MM;
-const COLS: usize = 4;
-const ROWS: usize = 11;
-const LABEL_W: f64 = 48.0 * MM;
-const LABEL_H: f64 = 25.0 * MM;
-const PER_PAGE: usize = COLS * ROWS;
-const SYMBOL: f64 = 18.0 * MM; // symbol plus quiet zone
-const PAD: f64 = 1.5 * MM;
-const TEXT_GAP: f64 = 1.0 * MM;
+pub use draw::{render_sheet, render_test_page};
+
+pub const MM: f32 = 72.0 / 25.4;
+pub const PAGE_W_MM: f32 = 210.0;
+pub const PAGE_H_MM: f32 = 297.0;
+/// Calibration offsets go from -OFFSET_LIMIT_MM to OFFSET_LIMIT_MM.
+pub const OFFSET_LIMIT_MM: f32 = 5.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FormatId {
+    Dorso,
+    Striscia,
+    Grande,
+}
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Label {
-    pub progressive: i64,
-    pub title: String,
-    pub authors: String,
-    pub shelf_name: Option<String>,
-    pub shelf_code: i64,
-    /// Shelf row, counted from 1; 0 = not placed.
+pub struct SheetFormat {
+    pub id: FormatId,
+    pub cols: u32,
+    pub rows: u32,
+    pub label_w_mm: f32,
+    pub label_h_mm: f32,
+    pub margin_left_mm: f32,
+    pub margin_top_mm: f32,
+    pub pitch_x_mm: f32,
+    pub pitch_y_mm: f32,
+}
+
+impl SheetFormat {
+    pub fn cells(&self) -> u32 {
+        self.cols * self.rows
+    }
+}
+
+static FORMATS: [SheetFormat; 3] = [
+    SheetFormat {
+        id: FormatId::Dorso,
+        cols: 5,
+        rows: 13,
+        label_w_mm: 38.1,
+        label_h_mm: 21.2,
+        margin_left_mm: 4.75,
+        margin_top_mm: 10.7,
+        pitch_x_mm: 40.6,
+        pitch_y_mm: 21.2,
+    },
+    SheetFormat {
+        id: FormatId::Striscia,
+        cols: 4,
+        rows: 21,
+        label_w_mm: 46.0,
+        label_h_mm: 11.1,
+        margin_left_mm: 5.95,
+        margin_top_mm: 15.95,
+        pitch_x_mm: 50.7,
+        pitch_y_mm: 12.7,
+    },
+    SheetFormat {
+        id: FormatId::Grande,
+        cols: 4,
+        rows: 11,
+        label_w_mm: 48.0,
+        label_h_mm: 25.0,
+        margin_left_mm: 9.0,
+        margin_top_mm: 11.0,
+        pitch_x_mm: 48.0,
+        pitch_y_mm: 25.0,
+    },
+];
+
+pub fn sheet_format(id: FormatId) -> &'static SheetFormat {
+    match id {
+        FormatId::Dorso => &FORMATS[0],
+        FormatId::Striscia => &FORMATS[1],
+        FormatId::Grande => &FORMATS[2],
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Location {
+    pub label_code: i64,
+    /// Shelf row, counted from 1.
     pub row: i64,
-    /// Slot in the row, counted from 1; 0 = not placed.
-    pub slot: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum LabelItem {
+    Book {
+        progressive: i64,
+        title: String,
+        location: Option<Location>,
+    },
+    Row {
+        label_code: i64,
+        row: i64,
+        shelf_name: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Lang {
+    It,
+    En,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SheetOptions {
+    pub format: FormatId,
+    /// First cell used on the first page, from 1.
+    pub first_cell: u32,
+    pub offset_mm: (f32, f32),
+    pub outlines: bool,
+    pub lang: Lang,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParsedCode {
+    Book { progressive: i64 },
+    Row { label_code: i64, row: i64 },
 }
 
 #[derive(Debug)]
@@ -43,399 +143,369 @@ impl std::fmt::Display for LabelError {
 
 impl std::error::Error for LabelError {}
 
-fn placed(l: &Label) -> bool {
-    l.shelf_name.is_some() && l.row > 0 && l.slot > 0
+pub fn book_code(progressive: i64) -> String {
+    format!("BK:{progressive}")
 }
 
-/// `PPPP XX YY ZZZZ`: progressive, slot, row, shelf code. Always 12 digits; values that do
-/// not fit their field wrap modulo 10^n. A book that is not placed has zeros for the last 8.
-pub fn label_code(l: &Label) -> String {
-    let f = |v: i64, m: i64| v.rem_euclid(m);
-    let (slot, row, shelf) = if placed(l) {
-        (l.slot, l.row, l.shelf_code)
+pub fn row_code(label_code: i64, row: i64) -> String {
+    format!("SH:{label_code}.{row}")
+}
+
+fn number(s: &str, max_digits: usize) -> Option<i64> {
+    let ok = !s.is_empty()
+        && s.len() <= max_digits
+        && !s.starts_with('0')
+        && s.bytes().all(|b| b.is_ascii_digit());
+    if ok {
+        s.parse().ok()
     } else {
-        (0, 0, 0)
+        None
+    }
+}
+
+/// Accepts `BK:<n>` and `SH:<code>.<row>` (row 1..=12), after trimming; nothing else.
+pub fn parse_code(text: &str) -> Option<ParsedCode> {
+    let t = text.trim();
+    if let Some(rest) = t.strip_prefix("BK:") {
+        return number(rest, 10).map(|progressive| ParsedCode::Book { progressive });
+    }
+    let rest = t.strip_prefix("SH:")?;
+    let (code, row) = rest.split_once('.')?;
+    let label_code = number(code, 10)?;
+    let row = number(row, 2)?;
+    (1..=12)
+        .contains(&row)
+        .then_some(ParsedCode::Row { label_code, row })
+}
+
+/// `"{label_code} · {row}"`, with U+00B7 between two plain spaces.
+pub fn location_text(location: &Location) -> String {
+    format!("{} \u{b7} {}", location.label_code, location.row)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Weight {
+    Regular,
+    SemiBold,
+    Bold,
+}
+
+/// A line of text; `x_mm` and `baseline_mm` are page coordinates (origin top left).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextRun {
+    pub text: String,
+    pub x_mm: f32,
+    pub baseline_mm: f32,
+    pub size_pt: f32,
+    pub weight: Weight,
+}
+
+/// A label placed on a page. `page` counts from 0, `cell` from 1; `x_mm`/`y_mm` is the
+/// top left corner of the cell, offset included.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlacedLabel {
+    pub page: u32,
+    pub cell: u32,
+    pub x_mm: f32,
+    pub y_mm: f32,
+    pub code: String,
+    pub runs: Vec<TextRun>,
+}
+
+struct Style {
+    pad: f32,
+    code: f32,
+    gap: f32,
+    loc_max: f32,
+    loc_min: f32,
+    loc_base: f32,
+    num_size: f32,
+    /// `None`: the number sits on the first line (striscia).
+    num_base: Option<f32>,
+    title_size: f32,
+    title_base: f32,
+}
+
+fn style(id: FormatId) -> Style {
+    match id {
+        FormatId::Dorso => Style {
+            pad: 1.6,
+            code: 9.0,
+            gap: 2.0,
+            loc_max: 25.0,
+            loc_min: 12.0,
+            loc_base: 9.3,
+            num_size: 8.0,
+            num_base: Some(13.6),
+            title_size: 7.0,
+            title_base: 17.2,
+        },
+        FormatId::Striscia => Style {
+            pad: 1.3,
+            code: 8.4,
+            gap: 1.8,
+            loc_max: 15.0,
+            loc_min: 9.0,
+            loc_base: 6.0,
+            num_size: 7.5,
+            num_base: None,
+            title_size: 6.5,
+            title_base: 9.4,
+        },
+        FormatId::Grande => Style {
+            pad: 2.0,
+            code: 12.0,
+            gap: 2.5,
+            loc_max: 28.0,
+            loc_min: 12.0,
+            loc_base: 10.5,
+            num_size: 9.0,
+            num_base: Some(15.2),
+            title_size: 7.5,
+            title_base: 19.4,
+        },
+    }
+}
+
+/// Gap between the first-line text and the number on the striscia.
+const INLINE_GAP_MM: f32 = 1.6;
+
+/// (left inner margin, side of the Data Matrix box) in mm for a format.
+pub fn code_box(id: FormatId) -> (f32, f32) {
+    let st = style(id);
+    (st.pad, st.code)
+}
+
+fn n_text(lang: Lang, n: i64) -> String {
+    match lang {
+        Lang::It => format!("N. {n}"),
+        Lang::En => format!("No. {n}"),
+    }
+}
+
+fn shelf_text(lang: Lang, row: i64) -> String {
+    match lang {
+        Lang::It => format!("ripiano {row}"),
+        Lang::En => format!("shelf {row}"),
+    }
+}
+
+struct Ctx<'a> {
+    st: &'a Style,
+    y: f32,
+    text_x: f32,
+    text_w_pt: f32,
+}
+
+impl Ctx<'_> {
+    fn run(&self, text: String, x_mm: f32, base: f32, size_pt: f32, weight: Weight) -> TextRun {
+        TextRun {
+            text,
+            x_mm,
+            baseline_mm: self.y + base,
+            size_pt,
+            weight,
+        }
+    }
+}
+
+fn pt(mm: f32) -> f32 {
+    mm * MM
+}
+
+fn item_code_and_runs(item: &LabelItem, lang: Lang, c: &Ctx) -> (String, Vec<TextRun>) {
+    use text::{fit_size, truncate, width_pt};
+    let st = c.st;
+    let bold = Weight::Bold;
+    let semi = Weight::SemiBold;
+    let reg = Weight::Regular;
+    let mut runs = Vec::new();
+    // The first line: `first` in Bold, then optionally `second` inline (striscia).
+    let first_line = |first: String, second: Option<(String, Weight)>, runs: &mut Vec<_>| {
+        let reserve = match &second {
+            Some((s, w)) => {
+                let sw = width_pt(*w, s, st.num_size);
+                pt(INLINE_GAP_MM) + sw
+            }
+            None => 0.0,
+        };
+        let size = fit_size(bold, &first, c.text_w_pt - reserve, st.loc_max, st.loc_min);
+        let fw = width_pt(bold, &first, size);
+        let second_x = c.text_x + (fw + pt(INLINE_GAP_MM)) / MM;
+        runs.push(c.run(first, c.text_x, st.loc_base, size, bold));
+        if let Some((s, w)) = second {
+            let avail = c.text_w_pt - fw - pt(INLINE_GAP_MM);
+            let s = truncate(w, &s, st.num_size, avail);
+            runs.push(c.run(s, second_x, st.loc_base, st.num_size, w));
+        }
     };
-    format!(
-        "{:04}{:02}{:02}{:04}",
-        f(l.progressive, 10_000),
-        f(slot, 100),
-        f(row, 100),
-        f(shelf, 10_000)
+    let title_run = |title: &str| {
+        let t = truncate(reg, title, st.title_size, c.text_w_pt);
+        c.run(t, c.text_x, st.title_base, st.title_size, reg)
+    };
+    match item {
+        LabelItem::Book {
+            progressive,
+            title,
+            location,
+        } => {
+            let num = n_text(lang, *progressive);
+            match location {
+                Some(loc) => {
+                    let lt = location_text(loc);
+                    match st.num_base {
+                        Some(base) => {
+                            first_line(lt, None, &mut runs);
+                            runs.push(c.run(num, c.text_x, base, st.num_size, semi));
+                        }
+                        None => first_line(lt, Some((num, semi)), &mut runs),
+                    }
+                }
+                None => first_line(num, None, &mut runs),
+            }
+            runs.push(title_run(title));
+            (book_code(*progressive), runs)
+        }
+        LabelItem::Row {
+            label_code,
+            row,
+            shelf_name,
+        } => {
+            let lt = location_text(&Location {
+                label_code: *label_code,
+                row: *row,
+            });
+            match st.num_base {
+                Some(base) => {
+                    first_line(lt, None, &mut runs);
+                    let name = truncate(semi, shelf_name, st.num_size, c.text_w_pt);
+                    runs.push(c.run(name, c.text_x, base, st.num_size, semi));
+                    let sh = truncate(reg, &shelf_text(lang, *row), st.title_size, c.text_w_pt);
+                    runs.push(c.run(sh, c.text_x, st.title_base, st.title_size, reg));
+                }
+                None => {
+                    let both = format!("{shelf_name} \u{b7} {}", shelf_text(lang, *row));
+                    first_line(lt, Some((both, semi)), &mut runs);
+                }
+            }
+            (row_code(*label_code, *row), runs)
+        }
+    }
+}
+
+/// (page, cell) of the i-th label.
+fn slot(i: u32, first_cell: u32, cells: u32) -> (u32, u32) {
+    let first_page = cells - first_cell + 1;
+    if i < first_page {
+        (0, first_cell + i)
+    } else {
+        let j = i - first_page;
+        (1 + j / cells, 1 + j % cells)
+    }
+}
+
+/// Top-left corner (mm) of cell `cell` (from 1), offset included.
+pub fn cell_origin(f: &SheetFormat, cell: u32, offset_mm: (f32, f32)) -> (f32, f32) {
+    let k = cell - 1;
+    let (col, row) = (k % f.cols, k / f.cols);
+    (
+        f.margin_left_mm + col as f32 * f.pitch_x_mm + offset_mm.0,
+        f.margin_top_mm + row as f32 * f.pitch_y_mm + offset_mm.1,
     )
 }
 
-/// The Data Matrix of `code` as (row-major modules, side). `true` = dark. No quiet zone.
+pub(crate) fn check_options(o: &SheetOptions) -> Result<&'static SheetFormat, LabelError> {
+    let f = sheet_format(o.format);
+    if o.first_cell < 1 || o.first_cell > f.cells() {
+        return Err(LabelError(format!(
+            "first cell {} out of range",
+            o.first_cell
+        )));
+    }
+    for v in [o.offset_mm.0, o.offset_mm.1] {
+        if !(-OFFSET_LIMIT_MM..=OFFSET_LIMIT_MM).contains(&v) {
+            return Err(LabelError(format!("offset {v} out of range")));
+        }
+    }
+    Ok(f)
+}
+
+/// Places every item on its cell and fits its text.
+pub fn layout_sheet(
+    items: &[LabelItem],
+    options: &SheetOptions,
+) -> Result<Vec<PlacedLabel>, LabelError> {
+    let f = check_options(options)?;
+    let st = style(options.format);
+    let mut out = Vec::with_capacity(items.len());
+    for (i, item) in items.iter().enumerate() {
+        let (page, cell) = slot(i as u32, options.first_cell, f.cells());
+        let (x, y) = cell_origin(f, cell, options.offset_mm);
+        let text_x = x + st.pad + st.code + st.gap;
+        let text_w = f.label_w_mm - st.pad * 2.0 - st.code - st.gap;
+        let ctx = Ctx {
+            st: &st,
+            y,
+            text_x,
+            text_w_pt: pt(text_w),
+        };
+        let (code, runs) = item_code_and_runs(item, options.lang, &ctx);
+        out.push(PlacedLabel {
+            page,
+            cell,
+            x_mm: x,
+            y_mm: y,
+            code,
+            runs,
+        });
+    }
+    Ok(out)
+}
+
+/// The Data Matrix of `code` as (row-major modules, side). `true` = dark. No margin.
 pub fn datamatrix_bitmap(code: &str) -> Result<(Vec<bool>, usize), LabelError> {
-    let dm = DataMatrix::encode(code.as_bytes(), SymbolList::default())
+    let dm = DataMatrix::encode(code.as_bytes(), SymbolList::default().enforce_square())
         .map_err(|e| LabelError(format!("{e:?}")))?;
     let bm = dm.bitmap();
     Ok((bm.bits().to_vec(), bm.width()))
 }
 
-// Helvetica advance widths for 0x20..=0x7E, in 1/1000 em.
-const WIDTHS: [u16; 95] = [
-    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278,
-    278, // ' '..'/'
-    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, // digits
-    278, 278, 584, 584, 584, 556, 1015, // ':'..'@'
-    667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667,
-    611, 722, 667, 944, 667, 667, 611, // A-Z
-    278, 278, 278, 469, 556, 333, // '['..'`'
-    556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500,
-    278, 556, 500, 722, 500, 500, 500, // a-z
-    334, 260, 334, 584, // '{'..'~'
-];
-
-const ELLIPSIS: u8 = 0x85; // WinAnsi
-
-/// Maps text to WinAnsi bytes: Latin-1 is kept, everything else becomes `?`.
-fn encode_text(s: &str) -> Vec<u8> {
-    s.chars()
-        .map(|c| match c as u32 {
-            0x20..=0x7E | 0xA0..=0xFF => c as u32 as u8,
-            _ => b'?',
-        })
-        .collect()
+/// A label for the old `/labels/pdf` address.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Label {
+    pub progressive: i64,
+    pub title: String,
+    pub authors: String,
+    pub shelf_name: Option<String>,
+    pub shelf_code: i64,
+    /// Shelf row, counted from 1; 0 = not placed.
+    pub row: i64,
+    /// Slot in the row, counted from 1; 0 = not placed.
+    pub slot: i64,
 }
 
-/// Width of a WinAnsi letter in `0xC0..=0xFF`: its base letter's, never less than Helvetica's.
-fn latin1_letter_width(b: u8) -> u16 {
-    let base = match b {
-        0xC6 => return 1000,
-        0xE6 => return 889,
-        0xDF => return 611,
-        0xD0 => return 722,
-        0xF0 => return 556,
-        0xDE => return 667,
-        0xFE => return 556,
-        0xD7 | 0xF7 => return 584,
-        0xEC..=0xEF => return 278,
-        0xF8 => return 611,
-        // Helvetica-Bold is 556 here; the 1.1 bold factor on 500 gives only 550.
-        0xE7 | 0xFD | 0xFF => return 506,
-        0xC0..=0xC5 => b'A',
-        0xC7 => b'C',
-        0xC8..=0xCB => b'E',
-        0xCC..=0xCF => b'I',
-        0xD1 => b'N',
-        0xD2..=0xD6 | 0xD8 => b'O',
-        0xD9..=0xDC => b'U',
-        0xDD => b'Y',
-        0xE0..=0xE5 => b'a',
-        0xE8..=0xEB => b'e',
-        0xF1 => b'n',
-        0xF2..=0xF6 => b'o',
-        0xF9..=0xFC => b'u',
-        _ => return 1000,
-    };
-    WIDTHS[usize::from(base - 0x20)]
-}
-
-fn glyph_width(b: u8, bold: bool) -> f64 {
-    let w = match b {
-        0x20..=0x7E => f64::from(WIDTHS[usize::from(b - 0x20)]),
-        ELLIPSIS => 1000.0,
-        0x80..=0x9F => 1000.0,
-        0xA0..=0xBF => 840.0,
-        0xC0..=0xFF => f64::from(latin1_letter_width(b)),
-        _ => 600.0,
-    };
-    if bold {
-        w * 1.1
-    } else {
-        w
-    }
-}
-
-fn text_width(bytes: &[u8], size: f64, bold: bool) -> f64 {
-    bytes.iter().map(|&b| glyph_width(b, bold)).sum::<f64>() * size / 1000.0
-}
-
-/// Truncates to `max` points, ending with an ellipsis when something was cut.
-fn fit(s: &str, size: f64, bold: bool, max: f64) -> Vec<u8> {
-    let bytes = encode_text(s);
-    if text_width(&bytes, size, bold) <= max {
-        return bytes;
-    }
-    let ell = text_width(&[ELLIPSIS], size, bold);
-    let mut out = Vec::new();
-    let mut w = ell;
-    for &b in &bytes {
-        w += glyph_width(b, bold) * size / 1000.0;
-        if w > max {
-            break;
-        }
-        out.push(b);
-    }
-    while out.last() == Some(&b' ') {
-        out.pop();
-    }
-    out.push(ELLIPSIS);
-    out
-}
-
-fn pdf_string(bytes: &[u8]) -> String {
-    let mut s = String::from("(");
-    for &b in bytes {
-        match b {
-            b'(' | b')' | b'\\' => {
-                s.push('\\');
-                s.push(b as char);
-            }
-            0x20..=0x7E => s.push(b as char),
-            _ => {
-                let _ = write!(s, "\\{b:03o}");
-            }
-        }
-    }
-    s.push(')');
-    s
-}
-
-fn n(v: f64) -> String {
-    let s = format!("{v:.2}");
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    if s.is_empty() || s == "-" {
-        "0".into()
-    } else {
-        s.to_string()
-    }
-}
-
-fn draw_label(out: &mut String, l: &Label, x: f64, top: f64) -> Result<(), LabelError> {
-    // Data Matrix: dark modules, runs merged into rectangles.
-    let (bits, side) = datamatrix_bitmap(&label_code(l))?;
-    let module = SYMBOL / (side + 2) as f64; // one module of quiet zone each side
-    let sx = x + PAD + module;
-    let sy = top - (LABEL_H - SYMBOL) / 2.0 - module; // top edge of the symbol
-    out.push_str("0 g\n");
-    for r in 0..side {
-        let mut c = 0;
-        while c < side {
-            if !bits[r * side + c] {
-                c += 1;
-                continue;
-            }
-            let start = c;
-            while c < side && bits[r * side + c] {
-                c += 1;
-            }
-            let _ = writeln!(
-                out,
-                "{} {} {} {} re f",
-                n(sx + start as f64 * module),
-                n(sy - (r + 1) as f64 * module),
-                n((c - start) as f64 * module),
-                n(module)
-            );
-        }
-    }
-    // Text.
-    let tx = x + PAD + SYMBOL + TEXT_GAP;
-    let max = x + LABEL_W - PAD - tx;
-    let third = if placed(l) {
-        format!(
-            "{} \u{b7} M{} \u{b7} P{}",
-            l.shelf_name.as_deref().unwrap_or(""),
-            l.row,
-            l.slot
-        )
-    } else {
-        "non collocato".to_string()
-    };
-    let lines: [(&str, &str, f64, bool); 3] = [
-        ("F2", &format!("N. {}", l.progressive), 9.0, true),
-        ("F1", &l.title, 7.5, false),
-        ("F1", &third, 6.5, false),
-    ];
-    let mut y = top - 7.0 * MM;
-    for (font, text, size, bold) in lines {
-        let bytes = fit(text, size, bold, max);
-        let _ = writeln!(
-            out,
-            "BT /{font} {} Tf {} {} Td {} Tj ET",
-            n(size),
-            n(tx),
-            n(y),
-            pdf_string(&bytes)
-        );
-        y -= 5.5 * MM;
-    }
-    Ok(())
-}
-
-/// Renders the labels, 44 per A4 page. An empty slice gives one blank page.
+/// Renders the labels with `grande` from cell 1, in Italian. An empty slice gives one blank page.
 pub fn render_pdf(labels: &[Label]) -> Result<Vec<u8>, LabelError> {
-    let pages: Vec<&[Label]> = if labels.is_empty() {
-        vec![&[]]
-    } else {
-        labels.chunks(PER_PAGE).collect()
-    };
-    let mx = (PAGE_W - COLS as f64 * LABEL_W) / 2.0;
-    let my = (PAGE_H - ROWS as f64 * LABEL_H) / 2.0;
-
-    let mut contents = Vec::with_capacity(pages.len());
-    for page in &pages {
-        let mut s = String::new();
-        for (i, l) in page.iter().enumerate() {
-            let (c, r) = (i % COLS, i / COLS);
-            let x = mx + c as f64 * LABEL_W;
-            let top = PAGE_H - my - r as f64 * LABEL_H;
-            draw_label(&mut s, l, x, top)?;
-        }
-        contents.push(s);
-    }
-
-    // Objects: 1 catalog, 2 pages, 3 F1, 4 F2, then (page, content) pairs.
-    let mut out: Vec<u8> = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
-    let mut offsets: Vec<usize> = Vec::new();
-    let mut obj = |out: &mut Vec<u8>, body: &[u8]| {
-        offsets.push(out.len());
-        out.extend_from_slice(format!("{} 0 obj\n", offsets.len()).as_bytes());
-        out.extend_from_slice(body);
-        out.extend_from_slice(b"\nendobj\n");
-    };
-    obj(&mut out, b"<< /Type /Catalog /Pages 2 0 R >>");
-    let kids: Vec<String> = (0..pages.len())
-        .map(|i| format!("{} 0 R", 5 + 2 * i))
+    let items: Vec<LabelItem> = labels
+        .iter()
+        .map(|l| LabelItem::Book {
+            progressive: l.progressive,
+            title: l.title.clone(),
+            location: (l.shelf_name.is_some() && l.row > 0 && l.slot > 0 && l.shelf_code > 0)
+                .then_some(Location {
+                    label_code: l.shelf_code,
+                    row: l.row,
+                }),
+        })
         .collect();
-    obj(
-        &mut out,
-        format!(
-            "<< /Type /Pages /Kids [{}] /Count {} >>",
-            kids.join(" "),
-            pages.len()
-        )
-        .as_bytes(),
-    );
-    for base in ["Helvetica", "Helvetica-Bold"] {
-        obj(
-            &mut out,
-            format!(
-                "<< /Type /Font /Subtype /Type1 /BaseFont /{base} /Encoding /WinAnsiEncoding >>"
-            )
-            .as_bytes(),
-        );
-    }
-    for (i, content) in contents.iter().enumerate() {
-        obj(
-            &mut out,
-            format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] \
-                 /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {} 0 R >>",
-                n(PAGE_W),
-                n(PAGE_H),
-                6 + 2 * i
-            )
-            .as_bytes(),
-        );
-        let mut body = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
-        body.extend_from_slice(content.as_bytes());
-        body.extend_from_slice(b"endstream");
-        obj(&mut out, &body);
-    }
-    let xref = out.len();
-    out.extend_from_slice(format!("xref\n0 {}\n", offsets.len() + 1).as_bytes());
-    out.extend_from_slice(b"0000000000 65535 f \n");
-    for off in &offsets {
-        out.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
-    }
-    out.extend_from_slice(
-        format!(
-            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
-            offsets.len() + 1
-        )
-        .as_bytes(),
-    );
-    Ok(out)
-}
-
-#[cfg(test)]
-mod width_tests {
-    use super::*;
-
-    fn w(s: &str, bold: bool) -> f64 {
-        text_width(&encode_text(s), 10.0, bold)
-    }
-
-    #[test]
-    fn accented_letters_are_as_wide_as_their_base() {
-        for bold in [false, true] {
-            assert_eq!(w("ÈÀÒ", bold), w("EAO", bold));
-            assert_eq!(w("èàò", bold), w("eao", bold));
-        }
-    }
-
-    #[test]
-    fn symbols_are_never_underestimated() {
-        for c in ["©", "®", "¼"] {
-            assert!(w(c, false) * 100.0 >= 834.0, "{c}");
-        }
-        assert!(w("Æ", false) * 100.0 >= 1000.0);
-    }
-
-    #[test]
-    fn a_title_of_wide_accented_capitals_fits_its_box() {
-        let title = "Ò".repeat(40);
-        let out = fit(&title, 10.0, false, 100.0);
-        assert!(text_width(&out, 10.0, false) <= 100.0);
-        assert_eq!(out.last(), Some(&ELLIPSIS));
-    }
-
-    #[test]
-    fn latin1_widths_are_never_below_helvetica() {
-        // (first, last, Helvetica, Helvetica-Bold)
-        let t: [(u8, u8, u16, u16); 26] = [
-            (0xC0, 0xC5, 667, 722),
-            (0xC6, 0xC6, 1000, 1000),
-            (0xC7, 0xC7, 722, 722),
-            (0xC8, 0xCB, 667, 667),
-            (0xCC, 0xCF, 278, 278),
-            (0xD0, 0xD0, 722, 722),
-            (0xD1, 0xD1, 722, 722),
-            (0xD2, 0xD6, 778, 778),
-            (0xD7, 0xD7, 584, 584),
-            (0xD8, 0xD8, 778, 778),
-            (0xD9, 0xDC, 722, 722),
-            (0xDD, 0xDD, 667, 667),
-            (0xDE, 0xDE, 667, 667),
-            (0xDF, 0xDF, 611, 611),
-            (0xE0, 0xE5, 556, 556),
-            (0xE6, 0xE6, 889, 889),
-            (0xE7, 0xE7, 500, 556),
-            (0xE8, 0xEB, 556, 556),
-            (0xEC, 0xEF, 278, 278),
-            (0xF0, 0xF1, 556, 611),
-            (0xF2, 0xF6, 556, 611),
-            (0xF7, 0xF7, 584, 584),
-            (0xF8, 0xF8, 611, 611),
-            (0xF9, 0xFC, 556, 611),
-            (0xFD, 0xFF, 500, 556),
-            (0xFE, 0xFE, 556, 611),
-        ];
-        for (lo, hi, plain, bold) in t {
-            for b in lo..=hi {
-                assert!(glyph_width(b, false) >= f64::from(plain), "{b:#x} plain");
-                assert!(glyph_width(b, true) >= f64::from(bold), "{b:#x} bold");
-            }
-        }
-    }
-
-    #[test]
-    fn a_title_full_of_accented_i_fits() {
-        let title = "così lunedì sì ".repeat(20);
-        let out = fit(&title, 10.0, false, 100.0);
-        let real: f64 = out
-            .iter()
-            .map(|&b| match b {
-                0xEC => 278.0,
-                ELLIPSIS => 1000.0,
-                _ => glyph_width(b, false),
-            })
-            .sum::<f64>()
-            * 10.0
-            / 1000.0;
-        assert!(real <= 100.0, "{real}");
-    }
+    render_sheet(
+        &items,
+        &SheetOptions {
+            format: FormatId::Grande,
+            first_cell: 1,
+            offset_mm: (0.0, 0.0),
+            outlines: false,
+            lang: Lang::It,
+        },
+    )
 }

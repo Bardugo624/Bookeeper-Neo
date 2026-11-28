@@ -2,7 +2,9 @@ mod common;
 
 use axum::{body::Body, http::Request};
 use bookeeper_core::auth::Role;
-use bookeeper_core::labels::{datamatrix_bitmap, label_code, render_pdf, Label};
+use bookeeper_core::labels::{
+    layout_sheet, render_pdf, FormatId, Label, LabelItem, Lang, Location, SheetOptions,
+};
 use bookeeper_core::router;
 use common::*;
 use http_body_util::BodyExt;
@@ -21,52 +23,35 @@ fn label(p: i64, title: &str) -> Label {
     }
 }
 
-fn count(hay: &[u8], needle: &[u8]) -> usize {
-    hay.windows(needle.len()).filter(|w| *w == needle).count()
-}
-
 fn pages(pdf: &[u8]) -> usize {
-    count(pdf, b"/Type /Page ") + count(pdf, b"/Type /Page>") + count(pdf, b"/Type /Page/")
+    lopdf::Document::load_mem(pdf).unwrap().get_pages().len()
 }
 
-#[test]
-fn label_code_layout() {
-    assert_eq!(label_code(&label(42, "x")), "004207030012");
-}
-
-#[test]
-fn label_code_for_unplaced_books() {
-    let mut l = label(42, "x");
-    l.shelf_name = None;
-    l.row = 0;
-    l.slot = 0;
-    l.shelf_code = 0;
-    assert_eq!(label_code(&l), "004200000000");
-}
-
-#[test]
-fn label_code_wraps_oversized_values() {
-    let mut l = label(12345, "x");
-    l.slot = 123;
-    l.row = 456;
-    l.shelf_code = 98765;
-    let c = label_code(&l);
-    assert!(c.starts_with("2345"), "{c}");
-    assert_eq!(c.len(), 12);
-    assert!(c.bytes().all(|b| b.is_ascii_digit()));
-}
-
-#[test]
-fn datamatrix_round_trips() {
-    for code in ["004207030012", "000100000000", "999999999999"] {
-        let (bits, side) = datamatrix_bitmap(code).unwrap();
-        assert_eq!(bits.len(), side * side);
-        let decoded = datamatrix::DataMatrix::decode(&bits, side).unwrap();
-        assert_eq!(decoded, code.as_bytes());
-    }
-    let a = datamatrix_bitmap("004207030012").unwrap();
-    let b = datamatrix_bitmap("004207030013").unwrap();
-    assert_ne!(a.0, b.0);
+/// The text runs `render_pdf` draws for these labels: `grande`, cell 1, Italian.
+fn runs(labels: &[Label]) -> Vec<Vec<String>> {
+    let items: Vec<LabelItem> = labels
+        .iter()
+        .map(|l| LabelItem::Book {
+            progressive: l.progressive,
+            title: l.title.clone(),
+            location: l.shelf_name.as_ref().map(|_| Location {
+                label_code: l.shelf_code,
+                row: l.row,
+            }),
+        })
+        .collect();
+    let o = SheetOptions {
+        format: FormatId::Grande,
+        first_cell: 1,
+        offset_mm: (0.0, 0.0),
+        outlines: false,
+        lang: Lang::It,
+    };
+    layout_sheet(&items, &o)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.runs.into_iter().map(|r| r.text).collect())
+        .collect()
 }
 
 #[test]
@@ -92,9 +77,9 @@ fn long_and_non_latin_titles_do_not_fail() {
     let long = "Lungo ".repeat(50);
     let pdf = render_pdf(&[label(1, &long), label(2, "Война и мир 戦争と平和")]).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
-    // The cut title ends with the WinAnsi ellipsis and no line is longer than the label.
-    assert!(count(&pdf, b"\\205) Tj") >= 1);
-    assert!(count(&pdf, b"(?????") >= 1);
+    let r = runs(&[label(1, &long), label(2, "Война и мир 戦争と平和")]);
+    assert!(r[0][2].ends_with('\u{2026}'), "{:?}", r[0]);
+    assert_eq!(r[1][2], "Война и мир 戦争と平和");
 }
 
 async fn set_progressive(s: &Seeded, book: &str, n: Option<i64>) {
@@ -169,8 +154,7 @@ async fn route_returns_a_pdf_with_the_skipped_count() {
     assert!(cd.contains("etichette-") && cd.ends_with(".pdf\""), "{cd}");
     assert!(body.starts_with(b"%PDF-"));
     assert_eq!(pages(&body), 1);
-    assert!(count(&body, b"(N. 1)") == 1);
-    assert!(count(&body, b"M2") == 1 && count(&body, b"P5") == 1);
+    assert_eq!(runs(&[label(1, "Dune")])[0][..2], ["12 \u{b7} 3", "N. 1"]);
 }
 
 #[tokio::test]
@@ -205,7 +189,19 @@ async fn duplicates_produce_one_label() {
     let (st, h, body) = pdf_call(&s, json!({"book_ids": [a, a, a]})).await;
     assert_eq!(st, 200);
     assert_eq!(h["x-labels-skipped"], "0");
-    assert_eq!(count(&body, b"(N. 9)"), 1);
+    assert_eq!(pages(&body), 1);
+    let doc = lopdf::Document::load_mem(&body).unwrap();
+    let page = *doc.get_pages().values().next().unwrap();
+    let ops = lopdf::content::Content::decode(&doc.get_page_content(page))
+        .unwrap()
+        .operations;
+    // One label, not placed: two text lines (number and title).
+    assert_eq!(
+        ops.iter()
+            .filter(|o| o.operator == "Tj" || o.operator == "TJ")
+            .count(),
+        2
+    );
 }
 
 #[tokio::test]
@@ -243,4 +239,403 @@ async fn route_needs_a_token() {
     let s = seed(Role::Owner, None, None).await;
     let (st, _, _) = post_raw(&s, None, json!({"book_ids": ["a"]})).await;
     assert_eq!(st, 401);
+}
+
+// ---- queue, sheet, printed, resolve ----
+
+use bookeeper_core::labels::render_sheet;
+
+async fn place(s: &Seeded, book: &str, shelf: &str, row: i64, slot: i64) {
+    let (b, sh) = (book.to_string(), shelf.to_string());
+    s.state
+        .db
+        .run(move |c| {
+            c.execute("DELETE FROM shelf_books WHERE book_id = ?1", [&b])?;
+            c.execute(
+                "INSERT INTO shelf_books (book_id, shelf_id, row_index, slot_index, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, 1)",
+                rusqlite::params![b, sh, row, slot],
+            )
+        })
+        .await
+        .unwrap();
+}
+
+async fn progressive_of(s: &Seeded, book: &str) -> Option<i64> {
+    let b = book.to_string();
+    s.state
+        .db
+        .run(move |c| {
+            c.query_row(
+                "SELECT progressive_number FROM books WHERE id = ?1",
+                [b],
+                |r| r.get(0),
+            )
+        })
+        .await
+        .unwrap()
+}
+
+fn tok(s: &Seeded) -> &str {
+    &s.session.access_token
+}
+
+async fn get(s: &Seeded, path: &str) -> (u16, serde_json::Value) {
+    let (st, _, b) = call(&s.state, "GET", path, Some(tok(s)), None).await;
+    (st, b)
+}
+
+async fn sheet(s: &Seeded, body: serde_json::Value) -> (u16, axum::http::HeaderMap, Vec<u8>) {
+    let resp = router(s.state.clone())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/labels/sheet")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {}", tok(s)))
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let st = resp.status().as_u16();
+    let h = resp.headers().clone();
+    let b = resp
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .to_vec();
+    (st, h, b)
+}
+
+fn req(mode: &str, items: serde_json::Value) -> serde_json::Value {
+    json!({"mode": mode, "format": "dorso", "first_cell": 1,
+           "offset_mm": {"x": 0, "y": 0}, "outlines": false, "lang": "it", "items": items})
+}
+
+fn opts(first_cell: u32) -> SheetOptions {
+    SheetOptions {
+        format: FormatId::Dorso,
+        first_cell,
+        offset_mm: (0.0, 0.0),
+        outlines: false,
+        lang: Lang::It,
+    }
+}
+
+fn book_item(p: i64, title: &str) -> LabelItem {
+    LabelItem::Book {
+        progressive: p,
+        title: title.into(),
+        location: None,
+    }
+}
+
+#[tokio::test]
+async fn queue_lists_new_books_moved_books_and_rows() {
+    let s = seed(Role::Owner, None, None).await;
+    let shelf = insert_shelf(&s.state, &s.library_id, "Studio", 2, 10).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let b = insert_book(&s.state, &s.library_id, "Beta").await;
+    place(&s, &a, &shelf, 0, 0).await;
+    let (st, _, _) = call(
+        &s.state,
+        "POST",
+        "/api/v1/labels/printed",
+        Some(tok(&s)),
+        Some(json!({"books": [b]})),
+    )
+    .await;
+    assert_eq!(st, 204);
+    place(&s, &b, &shelf, 1, 2).await;
+    let (st, q) = get(&s, "/api/v1/labels/queue").await;
+    assert_eq!(st, 200);
+    let books = q["books"].as_array().unwrap();
+    assert_eq!(books.len(), 2);
+    assert_eq!(books[0]["book_id"], a);
+    assert_eq!(books[0]["reason"], "new");
+    assert_eq!(books[0]["location"]["row"], 1);
+    assert_eq!(books[0]["location"]["slot"], 1);
+    assert_eq!(books[1]["reason"], "moved");
+    assert!(books[1]["printed"]["printed_at"].is_i64());
+    assert!(books[1]["printed"]["label_code"].is_null());
+    assert_eq!(q["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(q["rows"][0]["shelf_name"], "Studio");
+    assert!(q["last_printed_at"].is_i64());
+}
+
+#[tokio::test]
+async fn count_matches_the_queue() {
+    let s = seed(Role::Owner, None, None).await;
+    insert_shelf(&s.state, &s.library_id, "Studio", 3, 10).await;
+    insert_book(&s.state, &s.library_id, "Alfa").await;
+    insert_book(&s.state, &s.library_id, "Beta").await;
+    let (_, q) = get(&s, "/api/v1/labels/queue").await;
+    let (st, c) = get(&s, "/api/v1/labels/count").await;
+    assert_eq!(st, 200);
+    assert_eq!(c["books"], q["books"].as_array().unwrap().len());
+    assert_eq!(c["rows"], q["rows"].as_array().unwrap().len());
+    assert_eq!(c["total"], 5);
+}
+
+#[tokio::test]
+async fn guests_cannot_see_the_queue() {
+    let s = seed(Role::Owner, None, None).await;
+    let (_, guest) = add_user(&s.state, &s.library_id, Role::Guest, "Ospite").await;
+    for (m, p, b) in [
+        ("GET", "/api/v1/labels/queue", None),
+        ("GET", "/api/v1/labels/count", None),
+        (
+            "POST",
+            "/api/v1/labels/books",
+            Some(json!({"book_ids": ["a"]})),
+        ),
+        ("POST", "/api/v1/labels/sheet", Some(req("test", json!([])))),
+        ("POST", "/api/v1/labels/printed", Some(json!({"books": []}))),
+    ] {
+        let (st, _, _) = call(&s.state, m, p, Some(&guest.access_token), b).await;
+        assert_eq!(st, 403, "{m} {p}");
+    }
+}
+
+#[tokio::test]
+async fn books_route_keeps_order_and_drops_unknown() {
+    let s = seed(Role::Owner, None, None).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let b = insert_book(&s.state, &s.library_id, "Beta").await;
+    let (st, _, v) = call(
+        &s.state,
+        "POST",
+        "/api/v1/labels/books",
+        Some(tok(&s)),
+        Some(json!({"book_ids": [b, "nope", a]})),
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(v["books"][0]["book_id"], b);
+    assert_eq!(v["books"][1]["book_id"], a);
+    assert_eq!(v["books"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn sheet_preview_does_not_number_books() {
+    let s = seed(Role::Owner, None, None).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let (st, h, body) = sheet(&s, req("preview", json!([{"book": a}]))).await;
+    assert_eq!(st, 200);
+    assert_eq!(h["content-type"], "application/pdf");
+    assert_eq!(h["x-labels-count"], "1");
+    assert_eq!(h["x-labels-numbered"], "0");
+    assert_eq!(h["x-labels-skipped"], "0");
+    assert_eq!(progressive_of(&s, &a).await, None);
+    let want = render_sheet(&[book_item(1, "Alfa")], &opts(1)).unwrap();
+    assert_eq!(body, want);
+}
+
+#[tokio::test]
+async fn sheet_print_numbers_books_and_reports_it() {
+    let s = seed(Role::Owner, None, None).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let b = insert_book(&s.state, &s.library_id, "Beta").await;
+    let c = insert_book(&s.state, &s.library_id, "Gamma").await;
+    set_progressive(&s, &c, Some(7)).await;
+    let (st, h, body) = sheet(
+        &s,
+        req("print", json!([{"book": b}, {"book": c}, {"book": a}])),
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(h["x-labels-count"], "3");
+    assert_eq!(h["x-labels-numbered"], "2");
+    assert_eq!(progressive_of(&s, &b).await, Some(8));
+    assert_eq!(progressive_of(&s, &a).await, Some(9));
+    let want = render_sheet(
+        &[
+            book_item(8, "Beta"),
+            book_item(7, "Gamma"),
+            book_item(9, "Alfa"),
+        ],
+        &opts(1),
+    )
+    .unwrap();
+    assert_eq!(body, want);
+}
+
+#[tokio::test]
+async fn sheet_keeps_the_item_order() {
+    let s = seed(Role::Owner, None, None).await;
+    let shelf = insert_shelf(&s.state, &s.library_id, "Studio", 3, 10).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    set_progressive(&s, &a, Some(1)).await;
+    let items = json!([{"row": {"label_code": 1, "row": 2}}, {"book": a}]);
+    let (st, _, body) = sheet(&s, req("preview", items)).await;
+    assert_eq!(st, 200);
+    let want = render_sheet(
+        &[
+            LabelItem::Row {
+                label_code: 1,
+                row: 2,
+                shelf_name: "Studio".into(),
+            },
+            book_item(1, "Alfa"),
+        ],
+        &opts(1),
+    )
+    .unwrap();
+    assert_eq!(body, want);
+    let _ = shelf;
+}
+
+#[tokio::test]
+async fn sheet_rejects_a_bad_first_cell_or_offset() {
+    let s = seed(Role::Owner, None, None).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let mut cases = Vec::new();
+    for fc in [0, 66] {
+        let mut b = req("preview", json!([{"book": a}]));
+        b["first_cell"] = json!(fc);
+        cases.push(b);
+    }
+    let mut b = req("preview", json!([{"book": a}]));
+    b["offset_mm"] = json!({"x": 5.5, "y": 0});
+    cases.push(b);
+    let mut b = req("print", json!([{"book": a}]));
+    b["offset_mm"] = json!({"x": 0, "y": -5.1});
+    cases.push(b);
+    cases.push(req("preview", json!([])));
+    for b in cases {
+        let (st, _, _) = sheet(&s, b).await;
+        assert_eq!(st, 422);
+    }
+    let mut ok = req("preview", json!([{"book": a}]));
+    ok["first_cell"] = json!(65);
+    assert_eq!(sheet(&s, ok).await.0, 200);
+    assert_eq!(progressive_of(&s, &a).await, None);
+}
+
+#[tokio::test]
+async fn sheet_skips_unknown_items() {
+    let s = seed(Role::Owner, None, None).await;
+    insert_shelf(&s.state, &s.library_id, "Studio", 2, 10).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    let items = json!([{"book": "nope"}, {"row": {"label_code": 9, "row": 1}},
+                       {"row": {"label_code": 1, "row": 3}}, {"book": a}]);
+    let (st, h, _) = sheet(&s, req("preview", items)).await;
+    assert_eq!(st, 200);
+    assert_eq!(h["x-labels-count"], "1");
+    assert_eq!(h["x-labels-skipped"], "3");
+    let (st, _, _) = sheet(&s, req("preview", json!([{"book": "nope"}]))).await;
+    assert_eq!(st, 422);
+}
+
+#[tokio::test]
+async fn test_page_ignores_items() {
+    let s = seed(Role::Owner, None, None).await;
+    let (st, h, body) = sheet(&s, req("test", json!([{"book": "nope"}]))).await;
+    assert_eq!(st, 200);
+    assert!(body.starts_with(b"%PDF-"));
+    assert_eq!(h["x-labels-count"], "0");
+    let (st2, _, body2) = sheet(&s, req("test", json!([]))).await;
+    assert_eq!(st2, 200);
+    assert_eq!(body, body2);
+}
+
+#[tokio::test]
+async fn printed_takes_books_and_rows_off_the_queue() {
+    let s = seed(Role::Owner, None, None).await;
+    let shelf = insert_shelf(&s.state, &s.library_id, "Studio", 2, 10).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    place(&s, &a, &shelf, 0, 0).await;
+    let (st, _, _) = call(
+        &s.state,
+        "POST",
+        "/api/v1/labels/printed",
+        Some(tok(&s)),
+        Some(json!({"books": [a, "nope"],
+                    "rows": [{"label_code": 1, "row": 1}, {"label_code": 1, "row": 3}, {"label_code": 9, "row": 1}]})),
+    )
+    .await;
+    assert_eq!(st, 204);
+    let (_, q) = get(&s, "/api/v1/labels/queue").await;
+    assert!(q["books"].as_array().unwrap().is_empty());
+    assert_eq!(q["rows"].as_array().unwrap().len(), 1);
+    assert_eq!(q["rows"][0]["row"], 2);
+    // A reprint overwrites without error.
+    let (st, _, _) = call(
+        &s.state,
+        "POST",
+        "/api/v1/labels/printed",
+        Some(tok(&s)),
+        Some(json!({"books": [a], "rows": [{"label_code": 1, "row": 1}]})),
+    )
+    .await;
+    assert_eq!(st, 204);
+}
+
+#[tokio::test]
+async fn resolve_book_and_row_codes() {
+    let s = seed(Role::Owner, None, None).await;
+    let shelf = insert_shelf(&s.state, &s.library_id, "Studio", 2, 10).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    set_progressive(&s, &a, Some(412)).await;
+    place(&s, &a, &shelf, 1, 0).await;
+    let (st, v) = get(&s, "/api/v1/labels/resolve?code=BK:412").await;
+    assert_eq!(st, 200);
+    assert_eq!(v, json!({"kind": "book", "book_id": a, "title": "Alfa"}));
+    let (st, v) = get(&s, "/api/v1/labels/resolve?code=SH:1.2").await;
+    assert_eq!(st, 200);
+    assert_eq!(v["kind"], "row");
+    assert_eq!(v["shelf_id"], shelf);
+    assert_eq!(v["shelf_name"], "Studio");
+    assert!(v["room_name"].is_null());
+    assert_eq!(
+        (v["label_code"].as_i64(), v["row"].as_i64()),
+        (Some(1), Some(2))
+    );
+    assert_eq!(v["book_count"], 1);
+    // Open to guests.
+    let (_, guest) = add_user(&s.state, &s.library_id, Role::Guest, "Ospite").await;
+    let (st, _, _) = call(
+        &s.state,
+        "GET",
+        "/api/v1/labels/resolve?code=BK:412",
+        Some(&guest.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+}
+
+#[tokio::test]
+async fn resolve_unknown_is_404() {
+    let s = seed(Role::Owner, None, None).await;
+    insert_shelf(&s.state, &s.library_id, "Studio", 2, 10).await;
+    for code in ["BK:999", "SH:9.1", "SH:1.3"] {
+        let (st, _) = get(&s, &format!("/api/v1/labels/resolve?code={code}")).await;
+        assert_eq!(st, 404, "{code}");
+    }
+}
+
+#[tokio::test]
+async fn resolve_text_is_422() {
+    let s = seed(Role::Owner, None, None).await;
+    for code in ["hello", "BK:0", "SH:1.13", "9788804668237", ""] {
+        let (st, _) = get(&s, &format!("/api/v1/labels/resolve?code={code}")).await;
+        assert_eq!(st, 422, "{code}");
+    }
+    let (st, _) = get(&s, "/api/v1/labels/resolve").await;
+    assert_eq!(st, 422);
+}
+
+#[tokio::test]
+async fn old_pdf_route_still_works() {
+    let s = seed(Role::Owner, None, None).await;
+    let a = insert_book(&s.state, &s.library_id, "Alfa").await;
+    set_progressive(&s, &a, Some(3)).await;
+    let (st, h, body) = pdf_call(&s, json!({"book_ids": [a, "nope"]})).await;
+    assert_eq!(st, 200);
+    assert_eq!(h["x-labels-skipped"], "1");
+    assert!(body.starts_with(b"%PDF-"));
 }

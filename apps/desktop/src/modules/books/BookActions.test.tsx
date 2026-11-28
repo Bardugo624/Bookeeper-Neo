@@ -213,20 +213,18 @@ describe('selection', () => {
 });
 
 describe('labels', () => {
-  it('the selection bar opens the labels dialog with the selected ids', async () => {
-    const { platform } = renderWithWrites({ books: [stored(), book(2)] });
+  it('selection_bar_opens_the_labels_page_with_the_books', async () => {
+    const { router } = renderWithWrites({ books: [stored(), book(2)] });
     await userEvent.click(await screen.findByRole('button', { name: 'Seleziona' }));
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleziona «Dune»' }));
     await userEvent.click(screen.getByRole('button', { name: 'Etichette' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Etichette' });
-    expect(within(dialog).getByText('1 libro')).toBeInTheDocument();
-    expect(platform.calls.filter((c) => c.path.endsWith('/labels/pdf'))).toHaveLength(0);
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/labels?books=b1'));
   });
 
-  it('the book page "Altro" menu has "Etichetta"', async () => {
-    renderWithWrites({ books: [stored()] }, {}, '/books/b1');
+  it('reprint_label_opens_the_labels_page_with_one_book', async () => {
+    const { router } = renderWithWrites({ books: [stored()] }, {}, '/books/b1');
     await userEvent.click(await screen.findByRole('button', { name: 'Altro' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Etichetta' }));
-    expect(await screen.findByRole('dialog', { name: 'Etichette' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('menuitem', { name: "Ristampa l'etichetta" }));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/labels?books=b1'));
   });
 });

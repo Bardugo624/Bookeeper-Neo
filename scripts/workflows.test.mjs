@@ -276,3 +276,15 @@ test("the_google_key_reaches_the_server_without_being_printed", () => {
   assert.doesNotMatch(text, /ssh vps '[^']*GOOGLE_BOOKS/);
   assert.doesNotMatch(text, /echo[^\n]*GOOGLE_BOOKS/);
 });
+
+test("the_env_file_is_written_through_a_private_temporary_file", () => {
+  const lines = code(wf("vps-deploy.yml"));
+  const cmd = lines.find((l) => l.includes("mktemp"));
+  assert.ok(cmd, "an ssh command uses mktemp");
+  assert.match(cmd, /^\s*ssh vps '/);
+  assert.match(cmd, /umask 077/);
+  assert.match(cmd, /mktemp \/opt\/bookeeper\/\.env\.XXXXXX/);
+  assert.match(cmd, /mv -f "\$t" \/opt\/bookeeper\/\.env/);
+  assert.ok(cmd.indexOf("mktemp") < cmd.indexOf("cat >") && cmd.indexOf("cat >") < cmd.indexOf("mv -f"));
+  assert.doesNotMatch(cmd, /cat > \/opt\/bookeeper\/\.env/);
+});

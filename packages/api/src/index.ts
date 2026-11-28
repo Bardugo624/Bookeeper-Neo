@@ -31,7 +31,25 @@ export type { Metadata } from './resources/lookup';
 export type { CoverColor, CoverFetched, FetchCover } from './resources/covers';
 export type { ImportReport, ImportRequest, ImportFormat, ImportRowError, ImportedBook, ExportJson, ExportBook } from './resources/transfer';
 export type { ConfirmOut, ConfirmRequest, RestoreReport, BackupList, BackupItem, BackupConfig } from './resources/backup';
-export type { LabelsRequest } from './resources/labels';
+export type {
+  LabelsRequest,
+  LabelQueue,
+  LabelBook,
+  LabelRow,
+  LabelLocation,
+  LabelPrinted,
+  LabelReason,
+  LabelCount,
+  LabelBooks,
+  SheetMode,
+  SheetItem,
+  SheetRequest,
+  SheetResult,
+  PrintedRequest,
+  ResolvedCode,
+  LabelFormat,
+  LabelLang,
+} from './resources/labels';
 export type { ServerInfo, TlsMode } from './resources/server';
 export type { ReadingOut, PutReading, ReadingList, ReadingSummary, ListReadingParams } from './resources/reading';
 export type { TagOut, TagList, TagSummary, CreateTag, PatchTag } from './resources/tags';

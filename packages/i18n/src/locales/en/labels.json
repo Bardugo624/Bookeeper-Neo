@@ -1,28 +1,181 @@
 {
-  "title": "Labels",
-  "summary": {
-    "one": "{count} book",
-    "other": "{count} books"
-  },
-  "sheet": "A4 sheet · 4 × 11 labels, with a Data Matrix code per book",
-  "note": "Labels start from the first box of the sheet.",
   "preview": {
-    "label": "Sheet preview: {used} of {total} boxes used",
-    "sheets": {
-      "one": "{count} sheet",
-      "other": "{count} sheets"
+    "title": "Preview",
+    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "sheetOf": "Sheet {n} of {total}",
+    "prev": "Previous sheet",
+    "next": "Next sheet",
+    "alt": "Preview of sheet {n} of {total}",
+    "loading": "Preparing the preview…",
+    "firstCell": "First free cell",
+    "dec": "One cell less",
+    "inc": "One cell more",
+    "firstHintNone": "Tap on the sheet the first cell still free on the one you are holding.",
+    "firstHint": {
+      "one": "Tap on the sheet the first cell still free on the one you are holding. The cell before it stays empty.",
+      "other": "Tap on the sheet the first cell still free on the one you are holding. The {n} before it stay empty."
+    },
+    "onSheet": "On the sheet",
+    "mine": {
+      "one": "{n} label in this print",
+      "other": "{n} labels in this print"
+    },
+    "range": "{from} – {to}",
+    "free": "Still free",
+    "outlines": "Draw the cell outlines",
+    "outlinesHint": "For a test on plain paper",
+    "noteBefore": "Print at 100%, not «Fit to page». If the labels come out shifted, ",
+    "noteLink": "calibrate the printer",
+    "noteAfter": ".",
+    "startHere": "Start here",
+    "cell": {
+      "start": "Cell {n}: start here",
+      "used": "Cell {n}: already used",
+      "free": "Cell {n}"
     }
   },
   "create": "Create the PDF",
   "creating": "Creating the PDF…",
-  "tooMany": "Too many books for one request: the limit is {max}. Select fewer.",
-  "toast": {
-    "saved": "Labels saved",
-    "skipped": {
-      "one": "Labels saved: {count} book skipped (no progressive number or not found)",
-      "other": "Labels saved: {count} books skipped (no progressive number or not found)"
+  "action": "Labels",
+  "menu": "Reprint the label",
+  "nav": "Labels",
+  "badge": {
+    "one": "{count} label to print",
+    "other": "{count} labels to print"
+  },
+  "loading": "Loading the labels",
+  "counts": {
+    "books": {
+      "one": "{n} book",
+      "other": "{n} books"
+    },
+    "rows": {
+      "one": "{n} shelf",
+      "other": "{n} shelves"
+    },
+    "sheets": {
+      "one": "{n} sheet",
+      "other": "{n} sheets"
     }
   },
-  "action": "Labels",
-  "menu": "Label"
+  "header": {
+    "toPrint": "{n} to print",
+    "lastOn": "last printed on {date}",
+    "lastToday": "last printed today",
+    "firstUse": "{items} without a label · nothing printed yet",
+    "and": "{a} and {b}",
+    "emptyOn": "Last printed on {date}",
+    "emptyToday": "Last printed today",
+    "emptyNever": "Nothing printed yet",
+    "picked": {
+      "one": "{n} label",
+      "other": "{n} labels"
+    },
+    "calibrate": "Calibrate the printer"
+  },
+  "filter": {
+    "label": "Cabinet",
+    "all": "All"
+  },
+  "groups": {
+    "new": "No label yet",
+    "newHint": "In shelf order",
+    "moved": "Moved since printing",
+    "movedHint": "The label on the spine still shows the old place",
+    "rows": "New shelves",
+    "rowsHint": "For the edge of the shelf",
+    "books": "To print",
+    "booksHint": "In the order you picked them",
+    "select": "Select {title}",
+    "more": "{count} more",
+    "less": "Show less"
+  },
+  "row": {
+    "select": "Select {title}",
+    "title": "{name} · shelf {row}",
+    "sub": "shelf label",
+    "unplaced": "Not placed",
+    "number": "No. {n}",
+    "newNumber": "new number",
+    "was": "was {old}, now {now}"
+  },
+  "picked": {
+    "title": "Picked from Books · {count}",
+    "back": "Back to the queue",
+    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks."
+  },
+  "firstUse": {
+    "title": "One cabinet at a time",
+    "text": "Labels come out in the order of the books on the shelves, left to right, so you can stick them on as you walk along the cabinet. Choose where to start.",
+    "others": {
+      "one": "{count} other cabinet",
+      "other": "{count} other cabinets"
+    },
+    "list": "Cabinets to start from",
+    "counts": "{books} · {sheets}"
+  },
+  "empty": {
+    "title": "All the labels are up to date",
+    "text": "New books, moved books and new shelves will show up here. To redo a damaged label, open the book and choose “Reprint the label”."
+  },
+  "oldServer": {
+    "title": "Server out of date",
+    "text": "The server is on an older version: update it to print labels."
+  },
+  "bar": {
+    "format": "Format",
+    "option": "{name} · {w} × {h} mm · {per} per sheet",
+    "formats": {
+      "dorso": "Spine",
+      "striscia": "Strip",
+      "grande": "Large"
+    },
+    "meter": "Sheet cells",
+    "none": "No labels selected",
+    "oneSheet": {
+      "one": "{n} label, from cell {from}",
+      "other": "{n} labels, from cell {from}"
+    },
+    "manySheets": {
+      "one": "{n} label, {sheets} sheets",
+      "other": "{n} labels, {sheets} sheets"
+    },
+    "cells": "{n} of {total} cells",
+    "lastSheet": "last sheet {n} of {total}",
+    "legend": {
+      "used": "already used",
+      "mine": "this print",
+      "free": "free"
+    },
+    "missing": "{n} more to fill the sheet",
+    "full": "The sheet is full",
+    "preview": "Preview",
+    "asked": "Did you print them?",
+    "savedAs": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue.",
+    "yes": "Yes, they're printed",
+    "notYet": "Not yet",
+    "saving": "Recording the print…",
+    "removed": {
+      "one": "{n} label removed from the queue",
+      "other": "{n} labels removed from the queue"
+    }
+  },
+  "calibrate": {
+    "title": "Calibrate the printer",
+    "subtitle": "Once only, for each computer. It applies to every format.",
+    "step1": "Print the test page on plain paper, at 100%.",
+    "testPage": "Create the test page",
+    "step2": "Hold it against a sheet of labels, up to the light.",
+    "step2Hint": "The dashed frames should fall on the labels.",
+    "step3": "If they are shifted, correct by how much.",
+    "horizontal": "Horizontal",
+    "horizontalHint": "+ moves right",
+    "vertical": "Vertical",
+    "verticalHint": "+ moves down",
+    "less": "{axis}: a little less",
+    "more": "{axis}: a little more",
+    "value": "{v} mm",
+    "reset": "Reset",
+    "save": "Save"
+  }
 }

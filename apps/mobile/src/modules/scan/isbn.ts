@@ -61,9 +61,19 @@ export function parseIsbn(raw: string): Isbn | null {
  * What a barcode reader delivered: an ISBN, a real EAN-13 that is not a book (price tags, groceries),
  * or noise (a misread, which is dropped without a word).
  */
-export type CodeKind = { kind: 'isbn'; isbn: Isbn } | { kind: 'other' } | { kind: 'noise' };
+export type CodeKind = { kind: 'isbn'; isbn: Isbn } | { kind: 'label'; code: string } | { kind: 'other' } | { kind: 'noise' };
+
+/** Same shapes as the core's `parse_code`: `BK:412` and `SH:12.3` (shelf 1 to 12). */
+export function labelCode(text: string): string | null {
+  const v = text.trim();
+  if (/^BK:[1-9][0-9]{0,9}$/.test(v)) return v;
+  const row = /^SH:[1-9][0-9]{0,9}\.([1-9][0-9]?)$/.exec(v);
+  return row && Number(row[1]) <= 12 ? v : null;
+}
 
 export function classifyCode(text: string): CodeKind {
+  const label = labelCode(text);
+  if (label) return { kind: 'label', code: label };
   const isbn = parseIsbn(text);
   if (isbn) return { kind: 'isbn', isbn };
   const v = text.trim();

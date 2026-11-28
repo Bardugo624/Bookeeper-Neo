@@ -4009,13 +4009,146 @@
         ]
       }
     },
+    "/api/v1/labels/books": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The given books as queue entries, in the given order.",
+        "description": "Unknown ids and ids of other libraries are left out.",
+        "operationId": "labels_books",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelBooksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The books found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelBooks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: 1 to 2000 ids",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/count": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "How many labels the queue holds.",
+        "operationId": "labels_count",
+        "responses": {
+          "200": {
+            "description": "Books, rows and their total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/labels/pdf": {
       "post": {
         "tags": [
           "labels"
         ],
         "summary": "A4 sheet of labels (4 × 11) with a Data Matrix per book.",
-        "description": "Books that are unknown, in another library or without a progressive number are skipped;\ntheir count is in the `X-Labels-Skipped` header.",
+        "description": "Deprecated: use `POST /labels/sheet`.\n\nBooks that are unknown, in another library or without a progressive number are skipped;\ntheir count is in the `X-Labels-Skipped` header.",
         "operationId": "labels_pdf",
         "requestBody": {
           "content": {
@@ -4075,6 +4208,293 @@
           },
           "422": {
             "description": "validation: invalid ids or nothing to print",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true,
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/printed": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Records that these labels were printed.",
+        "description": "For each book the placement of now (or none) is saved with the server's time; for\neach row the shelf is found by its label code. Unknown books, shelves and rows\nbeyond the shelf's rows are ignored. A reprint overwrites.",
+        "operationId": "labels_printed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: malformed body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/queue": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Books and shelf rows that still need a label.",
+        "operationId": "labels_queue",
+        "responses": {
+          "200": {
+            "description": "The label queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelQueue"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/resolve": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Finds what a scanned label code points to: a book or a shelf row.",
+        "description": "Open to every role. 404 when nothing has that code, 422 when the text is not a\nlabel code.",
+        "operationId": "labels_resolve",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "description": "A label code: `BK:412` or `SH:12.3`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The book or the shelf row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedCode"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no book or row has this code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: not a label code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/sheet": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The PDF of a sheet of labels.",
+        "description": "`preview` shows the numbers the books would get without saving them; `print` saves\nthem; `test` draws the calibration page and ignores `items`. Unknown books, shelves\nand rows are skipped. The headers `X-Labels-Count`, `X-Labels-Numbered` and\n`X-Labels-Skipped` say how many labels were drawn, how many books were numbered and\nhow many items were skipped.",
+        "operationId": "labels_sheet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "PDF file; headers X-Labels-Count, X-Labels-Numbered, X-Labels-Skipped",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: bad items, first_cell or offset, or nothing to print",
             "content": {
               "application/json": {
                 "schema": {
@@ -9176,6 +9596,243 @@
           }
         }
       },
+      "LabelBook": {
+        "type": "object",
+        "required": [
+          "book_id",
+          "title",
+          "authors",
+          "reason"
+        ],
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "book_id": {
+            "type": "string"
+          },
+          "location": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LabelLocation"
+              }
+            ]
+          },
+          "printed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LabelPrinted"
+              }
+            ]
+          },
+          "progressive_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/LabelReason"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "LabelBooks": {
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelBook"
+            }
+          }
+        }
+      },
+      "LabelBooksRequest": {
+        "type": "object",
+        "required": [
+          "book_ids"
+        ],
+        "properties": {
+          "book_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "1 to 2000 book ids."
+          }
+        }
+      },
+      "LabelCount": {
+        "type": "object",
+        "required": [
+          "books",
+          "rows",
+          "total"
+        ],
+        "properties": {
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LabelLocation": {
+        "type": "object",
+        "required": [
+          "shelf_id",
+          "shelf_name",
+          "label_code",
+          "row",
+          "slot"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "room_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "row": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Row, counted from 1."
+          },
+          "shelf_id": {
+            "type": "string"
+          },
+          "shelf_name": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Slot, counted from 1."
+          }
+        }
+      },
+      "LabelPrinted": {
+        "type": "object",
+        "required": [
+          "printed_at"
+        ],
+        "properties": {
+          "label_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "printed_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix seconds."
+          },
+          "row": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "LabelQueue": {
+        "type": "object",
+        "required": [
+          "books",
+          "rows"
+        ],
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelBook"
+            }
+          },
+          "last_printed_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelRow"
+            }
+          }
+        }
+      },
+      "LabelReason": {
+        "type": "string",
+        "enum": [
+          "new",
+          "moved",
+          "current"
+        ]
+      },
+      "LabelRow": {
+        "type": "object",
+        "required": [
+          "shelf_id",
+          "shelf_name",
+          "label_code",
+          "row"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "room_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "row": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Row, counted from 1."
+          },
+          "shelf_id": {
+            "type": "string"
+          },
+          "shelf_name": {
+            "type": "string"
+          }
+        }
+      },
       "LabelsRequest": {
         "type": "object",
         "required": [
@@ -9833,6 +10490,23 @@
           }
         }
       },
+      "OffsetMm": {
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "float"
+          },
+          "y": {
+            "type": "number",
+            "format": "float"
+          }
+        }
+      },
       "Overview": {
         "type": "object",
         "required": [
@@ -10406,6 +11080,23 @@
           },
           "value": {
             "type": "string"
+          }
+        }
+      },
+      "PrintedRequest": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowRef"
+            }
           }
         }
       },
@@ -11061,6 +11752,75 @@
           "librarything"
         ]
       },
+      "ResolvedCode": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "book_id",
+              "title",
+              "kind"
+            ],
+            "properties": {
+              "book_id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "book"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "shelf_id",
+              "shelf_name",
+              "label_code",
+              "row",
+              "book_count",
+              "kind"
+            ],
+            "properties": {
+              "book_count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "row"
+                ]
+              },
+              "label_code": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "room_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "row": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "shelf_id": {
+                "type": "string"
+              },
+              "shelf_name": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
       "RestoreReport": {
         "type": "object",
         "required": [
@@ -11177,6 +11937,24 @@
           }
         }
       },
+      "RowRef": {
+        "type": "object",
+        "required": [
+          "label_code",
+          "row"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "row": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Shelf row, counted from 1."
+          }
+        }
+      },
       "ServerOut": {
         "type": "object",
         "description": "How clients can reach this server.",
@@ -11281,6 +12059,87 @@
             "type": "boolean"
           },
           "needs_setup": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SheetItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A book id.",
+            "required": [
+              "book"
+            ],
+            "properties": {
+              "book": {
+                "type": "string",
+                "description": "A book id."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "row"
+            ],
+            "properties": {
+              "row": {
+                "$ref": "#/components/schemas/RowRef"
+              }
+            }
+          }
+        ]
+      },
+      "SheetMode": {
+        "type": "string",
+        "enum": [
+          "preview",
+          "print",
+          "test"
+        ]
+      },
+      "SheetRequest": {
+        "type": "object",
+        "required": [
+          "mode",
+          "format",
+          "first_cell",
+          "offset_mm"
+        ],
+        "properties": {
+          "first_cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "First cell used on the first page, from 1.",
+            "minimum": 0
+          },
+          "format": {
+            "type": "string",
+            "example": "dorso"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetItem"
+            },
+            "description": "Up to 2000 items, in print order. Ignored in `test` mode."
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`it` when missing.",
+            "example": "it"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SheetMode"
+          },
+          "offset_mm": {
+            "$ref": "#/components/schemas/OffsetMm"
+          },
+          "outlines": {
             "type": "boolean"
           }
         }
