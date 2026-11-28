@@ -106,21 +106,19 @@ describe('the reader without a network', () => {
     expect(sent.some((s) => s.startsWith('PUT') && s.includes('/files/f1/position'))).toBe(true);
   });
 
-  it('install_steps_keep_icon_and_name_together', () => {
+  it('only_the_icon_and_the_first_word_stay_together', () => {
     render(
       <LocaleProvider locale="it">
         <InstallSheet open onOpenChange={() => {}} />
       </LocaleProvider>,
     );
     const items = screen.getAllByRole('listitem');
-    for (const [i, name] of [[0, 'Condividi'], [1, 'Aggiungi alla schermata Home']] as const) {
-      const strong = items[i]!.querySelector('strong')!;
-      expect(strong).toHaveTextContent(name);
-      const group = strong.parentElement!;
-      expect(group).not.toBe(items[i]);
-      expect(group.querySelector('svg')).not.toBeNull();
-      expect(group.firstElementChild).toContainElement(group.querySelector('svg') as SVGElement);
-    }
+    const share = items[0]!.querySelector('svg')!.parentElement!.parentElement!;
+    expect(share).toHaveTextContent('Condividi');
+    const add = items[1]!.querySelector('svg')!.parentElement!.parentElement!;
+    expect(add).toHaveTextContent(/^Aggiungi$/);
+    expect(add.querySelector('strong')).toHaveTextContent('Aggiungi');
+    expect(items[1]).toHaveTextContent('Scegli Aggiungi alla schermata Home.');
     expect(items[0]).toHaveTextContent('Tocca Condividi, in basso.');
   });
 });

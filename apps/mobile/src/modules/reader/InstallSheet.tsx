@@ -9,9 +9,14 @@ function rich(text: string, icons: Record<string, ReactNode>): ReactNode[] {
   return text.split(/(\{\w+\} \*\*[^*]+\*\*|\*\*[^*]+\*\*|\{\w+\})/).map((part, i) => {
     const pair = /^\{(\w+)\} \*\*([^*]+)\*\*$/.exec(part);
     if (pair && pair[1]! in icons) {
+      // Only the icon and the first word stay together; the rest of the name wraps on its own.
+      const [first = '', ...rest] = pair[2]!.split(' ');
       return (
-        <span key={i} className={styles.pair}>
-          <span className={styles.icon}>{icons[pair[1]!]}</span> <strong>{pair[2]}</strong>
+        <span key={i}>
+          <span className={styles.pair}>
+            <span className={styles.icon}>{icons[pair[1]!]}</span> <strong>{first}</strong>
+          </span>
+          {rest.length > 0 && <strong>{` ${rest.join(' ')}`}</strong>}
         </span>
       );
     }
