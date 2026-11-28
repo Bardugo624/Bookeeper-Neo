@@ -93,6 +93,11 @@ export class Engine {
     this.#post({ type: 'search-stop' });
   }
 
+  /** Hides or shows the marks of the last search on the page, without searching again. */
+  showSearchMarks(show: boolean): void {
+    this.#post({ type: 'search-marks', show });
+  }
+
   clearSelection(): void {
     this.#post({ type: 'clear-selection' });
   }

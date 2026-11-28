@@ -133,7 +133,26 @@
     "notFound": "Nessun fornitore conosce questo ISBN. Compila i dati a mano.",
     "failed": "Non riesco a cercare l'ISBN. {reason} Puoi compilare i dati a mano.",
     "exists": "Questo ISBN è già in libreria: «{title}».",
-    "openExisting": "Apri il libro esistente"
+    "openExisting": "Apri il libro esistente",
+    "sources": {
+      "title": "Fonti",
+      "retry": "Riprova",
+      "retryName": "Riprova le fonti",
+      "retrying": "Riprovo…",
+      "names": {
+        "sbn": "SBN (catalogo nazionale)",
+        "google-books": "Google Books",
+        "open-library": "Open Library",
+        "loc": "Library of Congress"
+      },
+      "status": {
+        "found": "Trovato",
+        "empty": "Nessun dato",
+        "down": "Non risponde",
+        "limit": "Limite raggiunto",
+        "notSet": "Chiave da configurare"
+      }
+    }
   },
   "form": {
     "groups": {

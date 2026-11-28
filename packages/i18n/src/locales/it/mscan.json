@@ -162,5 +162,23 @@
       "again": "Un altro ripiano",
       "close": "Chiudi"
     }
+  },
+  "sources": {
+    "title": "Fonti",
+    "retry": "Riprova",
+    "retryName": "Riprova le fonti",
+    "name": {
+      "sbn": "SBN (catalogo nazionale)",
+      "google": "Google Books",
+      "openLibrary": "Open Library",
+      "loc": "Library of Congress"
+    },
+    "status": {
+      "found": "Trovato",
+      "empty": "Nessun dato",
+      "down": "Non risponde",
+      "limit": "Limite raggiunto",
+      "key": "Chiave da configurare"
+    }
   }
 }

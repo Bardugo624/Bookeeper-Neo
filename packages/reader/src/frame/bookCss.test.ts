@@ -95,4 +95,30 @@ describe('bookCss', () => {
     const out = css({ font: 'publisher', publisherStyles: true });
     expect(out).not.toMatch(/font-family: [^;]*!important/);
   });
+
+  it('the_chosen_font_beats_an_important_book_rule', () => {
+    const out = css({ font: 'lora' });
+    // jsdom has no cascade layers, so the cascade itself cannot be computed here. Per CSS Cascade 4 a layered
+    // `!important` declaration beats an unlayered one (`.testi { font-family: Georgia, serif !important }`); so every
+    // font-family `!important` of ours must sit inside the layer, and none outside it.
+    const m = /@layer reader-font \{/.exec(out)!;
+    expect(m).not.toBeNull();
+    let depth = 0;
+    let end = m.index;
+    for (let i = m.index; i < out.length; i++) {
+      if (out[i] === '{') depth++;
+      else if (out[i] === '}' && --depth === 0) { end = i; break; }
+    }
+    const layered = out.slice(m.index, end);
+    const outside = out.slice(0, m.index) + out.slice(end);
+    expect(layered).toMatch(/font-family: inherit !important/);
+    expect(layered).toMatch(/body \{[^}]*font-family: 'Lora Variable'/);
+    expect(outside).not.toMatch(/font-family: [^;]*!important/);
+  });
+
+  it('images_are_dimmed_only_in_dark_themes', () => {
+    expect(css({ colors: { ...layout.colors, page: '#101112' } })).toContain('brightness(0.85)');
+    expect(css({ colors: { ...layout.colors, page: '#000000' } })).toContain('brightness(0.85)');
+    expect(css({ colors: { ...layout.colors, page: '#fbf7ef' } })).not.toContain('brightness');
+  });
 });

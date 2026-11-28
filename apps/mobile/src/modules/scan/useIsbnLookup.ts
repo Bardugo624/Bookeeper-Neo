@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type BookOut, type Metadata } from '@bookeeper/api';
 import { usePlatform } from '../../platform';
 import { useClient, type Client } from '../../session';
@@ -13,8 +13,13 @@ export type Lookup =
   | { kind: 'local'; entry: IndexEntry }
   /** Not in the copy kept on the phone, and no network to ask further. */
   | { kind: 'offline'; syncedAt: number | null }
-  | { kind: 'found'; meta: Metadata }
-  | { kind: 'none' };
+  | { kind: 'found'; meta: Metadata; providers: Providers }
+  | { kind: 'none'; providers: Providers };
+
+type LookupReport = Awaited<ReturnType<Client['lookupIsbnReport']>>;
+
+/** What each source answered, in the order the server gives. Empty when the server did not say. */
+export type Providers = LookupReport['providers'];
 
 /** The book already in the library with this ISBN, searched in both forms; the exact match wins over the fuzzy one. */
 export async function findOwned(client: Client, isbn: Isbn): Promise<BookOut | null> {
@@ -27,16 +32,28 @@ export async function findOwned(client: Client, isbn: Isbn): Promise<BookOut | n
   return null;
 }
 
+/** A bare metadata answer (no `providers`) is a report without a word on the sources. */
+function asReport(r: LookupReport | Metadata): LookupReport {
+  return 'providers' in r && Array.isArray(r.providers) ? r : { metadata: r as Metadata, providers: [] };
+}
+
+async function report(client: Client, isbn: Isbn, fresh: boolean): Promise<Lookup> {
+  try {
+    const r = asReport(await client.lookupIsbnReport(isbn.isbn13, fresh ? { fresh: true } : {}));
+    const meta = r.metadata;
+    return meta?.title?.trim()
+      ? { kind: 'found', meta, providers: r.providers }
+      : { kind: 'none', providers: r.providers };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { kind: 'none', providers: [] };
+    throw e;
+  }
+}
+
 async function resolve(client: Client, isbn: Isbn): Promise<Lookup> {
   const book = await findOwned(client, isbn);
   if (book) return { kind: 'owned', book };
-  try {
-    const meta = await client.lookupIsbn(isbn.isbn13);
-    return meta.title?.trim() ? { kind: 'found', meta } : { kind: 'none' };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return { kind: 'none' };
-    throw e;
-  }
+  return report(client, isbn, false);
 }
 
 /** The phone's own copy first: it answers at once and without the network. */
@@ -71,6 +88,7 @@ export function useIsbnLookup(isbn: Isbn | null) {
   const { network } = usePlatform();
   const online = useSyncExternalStore(network.subscribe, network.online, () => true);
   const libraryId = useLibraryId();
+  const queryClient = useQueryClient();
   const local = useLocalEntry(isbn);
   const remote = useQuery({
     queryKey: ['scan', libraryId, isbn?.isbn13],
@@ -94,6 +112,15 @@ export function useIsbnLookup(isbn: Isbn | null) {
     isError: error !== null,
     error,
     refetch: () => remote.refetch(),
+    /** Asks the sources again, past the server's memory. */
+    retrySources: async () => {
+      if (!isbn) return;
+      try {
+        queryClient.setQueryData(['scan', libraryId, isbn.isbn13], await report(client, isbn, true));
+      } catch {
+        // The retry failed: the answer on screen stays and the button comes back.
+      }
+    },
     isPending: waiting,
   };
 }

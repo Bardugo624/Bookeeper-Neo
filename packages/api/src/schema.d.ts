@@ -789,6 +789,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lookup/isbn/{isbn}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Merged book metadata plus the status of each visible source. */
+        get: operations["lookup_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1848,6 +1865,11 @@ export interface components {
             page_count: number;
             title: string;
         };
+        /** @description Merged metadata plus the status of each visible source. */
+        LookupReport: {
+            metadata?: null | components["schemas"]["Metadata"];
+            providers: components["schemas"]["ProviderStatus"][];
+        };
         MeOut: {
             device: components["schemas"]["DeviceOut"];
             library: components["schemas"]["LibraryOut"];
@@ -2093,6 +2115,10 @@ export interface components {
             /** Format: int64 */
             updated_at: number;
             value: string;
+        };
+        ProviderStatus: {
+            id: string;
+            status: components["schemas"]["SourceStatus"];
         };
         /** @description Body of `PUT /books/{id}/annotations/{annotation_id}`. */
         PutAnnotation: {
@@ -2466,6 +2492,11 @@ export interface components {
             id: string;
             name: string;
         };
+        /**
+         * @description Outcome of one source, as exposed by the report.
+         * @enum {string}
+         */
+        SourceStatus: "found" | "empty" | "error" | "timeout" | "rate_limited" | "not_configured";
         Stats: {
             additions_by_month: components["schemas"]["MonthCount"][];
             by_decade: components["schemas"]["CountBy"][];
@@ -6039,6 +6070,59 @@ export interface operations {
                 };
             };
             /** @description isbn_not_found: no provider knows the ISBN */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: invalid ISBN */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    lookup_report: {
+        parameters: {
+            query?: {
+                /** @description Skip the cache and refresh it */
+                fresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description ISBN-13 or ISBN-10, hyphens allowed */
+                isbn: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metadata (null when unknown) and source statuses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupReport"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found: unknown route; an unknown ISBN is a 200 with metadata null */
             404: {
                 headers: {
                     [name: string]: unknown;

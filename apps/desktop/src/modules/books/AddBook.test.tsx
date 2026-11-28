@@ -30,11 +30,11 @@ describe('ISBN step', () => {
     expect(title()).toHaveValue('Il nome della rosa');
     expect(screen.getByRole('textbox', { name: 'Autore 1' })).toHaveValue('Umberto Eco');
     expect(screen.getByRole('textbox', { name: 'Editore' })).toHaveValue('Bompiani');
-    expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}`)).toHaveLength(1);
+    expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)).toHaveLength(1);
   });
 
   it('keeps the typed ISBN on an empty form when nothing is found', async () => {
-    renderWithWrites({ books: [] }, { [`GET /api/v1/lookup/isbn/${ISBN}`]: () => ({ status: 404, body: { error_code: 'isbn_not_found', message: 'x' } }) });
+    renderWithWrites({ books: [] }, { [`GET /api/v1/lookup/isbn/${ISBN}/report`]: () => ({ status: 404, body: { error_code: 'isbn_not_found', message: 'x' } }) });
     await openNewBook();
     await lookUp();
     expect(await screen.findByText(/Nessun fornitore conosce questo ISBN/)).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('ISBN step', () => {
 
   it('says so on rate_limited and leaves the form usable', async () => {
     renderWithWrites({ books: [] }, {
-      [`GET /api/v1/lookup/isbn/${ISBN}`]: () => ({ status: 429, body: { error_code: 'rate_limited', message: 'x' }, retryAfter: 30 } as never),
+      [`GET /api/v1/lookup/isbn/${ISBN}/report`]: () => ({ status: 429, body: { error_code: 'rate_limited', message: 'x' }, retryAfter: 30 } as never),
     });
     await openNewBook();
     await lookUp();
@@ -55,7 +55,7 @@ describe('ISBN step', () => {
 
   it('says so on a network error and leaves the form usable', async () => {
     renderWithWrites({ books: [] }, {
-      [`GET /api/v1/lookup/isbn/${ISBN}`]: () => ({ status: 0, body: { error_code: 'network', message: 'x' } }),
+      [`GET /api/v1/lookup/isbn/${ISBN}/report`]: () => ({ status: 0, body: { error_code: 'network', message: 'x' } }),
     });
     await openNewBook();
     await lookUp();
@@ -92,7 +92,7 @@ describe('duplicate by either form of the ISBN', () => {
   it('finds the copy filed under the ISBN-13 when the ISBN-10 is looked up', async () => {
     renderWithWrites(
       { books: [book(5, { title: 'Già qui', isbn_13: ISBN })] },
-      { 'GET /api/v1/lookup/isbn/8845292614': () => ok(METADATA) },
+      { 'GET /api/v1/lookup/isbn/8845292614/report': () => ok({ metadata: METADATA, providers: [] }) },
     );
     await openNewBook();
     await lookUp('8845292614');

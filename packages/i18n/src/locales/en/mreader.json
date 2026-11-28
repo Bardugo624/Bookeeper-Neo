@@ -13,7 +13,7 @@
     "remove": "Remove from phone",
     "failed": "Couldn't download the book. Try again.",
     "install": {
-      "title": "To read offline, add Bookeeper to your Home Screen",
+      "title": "To read offline, add Bookeeper to the Home Screen",
       "why": "On iPhone, downloaded books stay only in the app on the Home Screen. In Safari they can disappear after a few days.",
       "one": "Tap {share} **Share**, at the bottom.",
       "two": "Choose {plus} **Add to Home Screen**.",

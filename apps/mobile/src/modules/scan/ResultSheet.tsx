@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Spinner } from '@bookeeper/ui/base';
+import { SourceList, type SourceStatus } from '@bookeeper/ui/book';
 import { useT } from '../../app/i18n';
 import { BottomSheet, ErrorState, apiErrorMessage } from '../../kit';
 import { AddWishSheet } from '../wishlist';
@@ -11,7 +12,7 @@ import { NoneBody } from './NoneBody';
 import { OfflineBody } from './OfflineBody';
 import { OwnedBody } from './OwnedBody';
 import { useAddBook } from './useAddBook';
-import { useIsbnLookup } from './useIsbnLookup';
+import { useIsbnLookup, type Providers } from './useIsbnLookup';
 import styles from './Sheet.module.css';
 
 export interface ResultSheetProps {
@@ -21,6 +22,49 @@ export interface ResultSheetProps {
   onClose: () => void;
   /** A book was created (not a duplicate). */
   onAdded: () => void;
+}
+
+const NAMES: Record<string, string> = {
+  sbn: 'mscan.sources.name.sbn',
+  'google-books': 'mscan.sources.name.google',
+  'open-library': 'mscan.sources.name.openLibrary',
+  loc: 'mscan.sources.name.loc',
+};
+const WORDS: Record<SourceStatus, string> = {
+  found: 'found',
+  empty: 'empty',
+  error: 'down',
+  timeout: 'down',
+  rate_limited: 'limit',
+  not_configured: 'key',
+};
+
+function Sources({ providers, onRetry }: { providers: Providers; onRetry: () => Promise<void> }) {
+  const t = useT();
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => setRetrying(false), [providers]);
+  if (providers.length === 0) return null;
+  return (
+    <SourceList
+      title={t('mscan.sources.title')}
+      retryLabel={t('mscan.sources.retry')}
+      retryName={t('mscan.sources.retryName')}
+      onRetry={
+        retrying
+          ? undefined
+          : () => {
+              setRetrying(true);
+              void onRetry().finally(() => setRetrying(false));
+            }
+      }
+      sources={providers.map((p) => ({
+        id: p.id,
+        name: t(NAMES[p.id] ?? p.id),
+        status: p.status,
+        statusLabel: t(`mscan.sources.status.${WORDS[p.status]}`),
+      }))}
+    />
+  );
 }
 
 export function ResultSheet({ isbn, canWrite, onClose, onAdded }: ResultSheetProps) {
@@ -66,26 +110,38 @@ export function ResultSheet({ isbn, canWrite, onClose, onAdded }: ResultSheetPro
     } else if (data.kind === 'found') {
       title = data.meta.title ?? '';
       body = (
-        <FoundBody
-          meta={data.meta}
-          isbn13={isbn.isbn13}
-          canWrite={canWrite}
-          adding={add.isPending}
-          error={addError}
-          onAdd={() => add.mutate({ isbn, meta: data.meta, title: data.meta.title ?? '' })}
-          onWish={() => setWishing(true)}
-        />
+        <>
+          <FoundBody
+            meta={data.meta}
+            isbn13={isbn.isbn13}
+            canWrite={canWrite}
+            adding={add.isPending}
+            error={addError}
+            onAdd={() =>
+              add.mutate({
+                isbn,
+                meta: data.meta,
+                title: data.meta.title ?? '',
+              })
+            }
+            onWish={() => setWishing(true)}
+          />
+          <Sources providers={data.providers} onRetry={() => lookup.retrySources()} />
+        </>
       );
     } else {
       title = t('mscan.sheet.none.title');
       body = (
-        <NoneBody
-          isbn13={isbn.isbn13}
-          canWrite={canWrite}
-          adding={add.isPending}
-          error={addError}
-          onAdd={(typed) => add.mutate({ isbn, title: typed })}
-        />
+        <>
+          <NoneBody
+            isbn13={isbn.isbn13}
+            canWrite={canWrite}
+            adding={add.isPending}
+            error={addError}
+            onAdd={(typed) => add.mutate({ isbn, title: typed })}
+          />
+          <Sources providers={data.providers} onRetry={() => lookup.retrySources()} />
+        </>
       );
     }
   }
@@ -100,7 +156,11 @@ export function ResultSheet({ isbn, canWrite, onClose, onAdded }: ResultSheetPro
       </BottomSheet>
       {wish && isbn ? (
         <AddWishSheet
-          initial={{ isbn: isbn.isbn13, title: wish.title ?? '', authors: wish.authors }}
+          initial={{
+            isbn: isbn.isbn13,
+            title: wish.title ?? '',
+            authors: wish.authors,
+          }}
           onDone={() => {
             setWishing(false);
             onClose();

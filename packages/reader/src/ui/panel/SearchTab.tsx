@@ -33,6 +33,12 @@ function group(results: readonly SearchHit[]): Group[] {
   return groups;
 }
 
+/**
+ * The chosen row, per results array. The panel unmounts this tab when it closes or the
+ * tab changes, while the results (the same array) are kept; this brings the row back.
+ */
+const keptActive = new WeakMap<readonly SearchHit[], number>();
+
 export const ANNOUNCE_EVERY_MS = 2000;
 
 /**
@@ -67,7 +73,11 @@ export function SearchTab({ query, onQueryChange, results, progress, done, onPic
   const locale = useReaderLocale();
   const base = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [active, setActive] = useState(0);
+  const [active, setActiveState] = useState(() => keptActive.get(results) ?? 0);
+  const setActive = (i: number) => {
+    keptActive.set(results, i);
+    setActiveState(i);
+  };
   const ready = query.trim().length >= MIN_QUERY;
   const groups = useMemo(() => group(results), [results]);
   const current = Math.min(active, results.length - 1);

@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
 import type { BookOut } from '@bookeeper/api';
+import { SourceList, type SourceStatus } from '@bookeeper/ui/book';
 import { useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
 import { detailPath } from './format';
-import type { LookupOutcome } from './useIsbnLookup';
+import type { LookupOutcome, LookupProviders } from './useIsbnLookup';
 import styles from './BookForm.module.css';
 
 const PROVIDERS: Record<string, string> = {
@@ -11,6 +12,38 @@ const PROVIDERS: Record<string, string> = {
   'open-library': 'Open Library',
   'annas-archive': "Anna's Archive",
 };
+
+const STATUS_KEY: Record<SourceStatus, string> = {
+  found: 'found',
+  empty: 'empty',
+  error: 'down',
+  timeout: 'down',
+  rate_limited: 'limit',
+  not_configured: 'notSet',
+};
+
+/** The "Sources" box: one row per source the core asked, in its order. */
+function Sources({ providers, onRetry, retrying }: { providers: LookupProviders; onRetry?: () => void; retrying?: boolean }) {
+  const t = useT();
+  if (providers.length === 0) return null;
+  return (
+    <SourceList
+      title={t('books.lookup.sources.title')}
+      sources={providers.map((p) => {
+        const status = p.status as SourceStatus;
+        return {
+          id: p.id,
+          name: t(`books.lookup.sources.names.${p.id}`, { defaultValue: p.id }),
+          status,
+          statusLabel: t(`books.lookup.sources.status.${STATUS_KEY[status] ?? 'down'}`),
+        };
+      })}
+      retryLabel={t(retrying ? 'books.lookup.sources.retrying' : 'books.lookup.sources.retry')}
+      retryName={t('books.lookup.sources.retryName')}
+      onRetry={onRetry}
+    />
+  );
+}
 
 /** What the ISBN lookup said, above the form: the provider, "not found", an error, a duplicate. */
 export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
@@ -24,11 +57,13 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
           {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => PROVIDERS[s] ?? s).join(', ') })}
         </p>
       ) : null}
+      {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'notFound' ? (
         <p className={styles.notice} role="status">
           {t('books.lookup.notFound')}
         </p>
       ) : null}
+      {outcome.kind === 'notFound' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'failed' ? (
         <p className={`${styles.notice} ${styles.warn}`} role="alert">
           {t('books.lookup.failed', { reason: apiErrorMessage(t, outcome.error) })}

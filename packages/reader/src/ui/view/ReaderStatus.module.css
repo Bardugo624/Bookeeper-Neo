@@ -7,7 +7,7 @@
   padding: 24px;
   background: var(--rd-page);
   color: var(--rd-ink);
-  font-family: var(--bk-font-sans, 'Inter Variable', system-ui, sans-serif);
+  font-family: var(--bk-font-ui);
 }
 
 .loading,
@@ -48,7 +48,7 @@
   min-height: 36px;
   padding: 0 16px;
   border: 1px solid var(--rd-accent-text);
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   background: var(--rd-accent-strong);
   color: var(--rd-on-accent);
   font: inherit;

@@ -22,4 +22,11 @@ describe('BookCard ring', () => {
     expect(rule).not.toMatch(/box-shadow/);
     expect(rule).toMatch(/drop-shadow\(/);
   });
+
+  it('the_cover_ring_track_reads_on_dark_covers', () => {
+    const css = readFileSync(join(process.cwd(), 'src/modules/books/BookCard.module.css'), 'utf8');
+    const rule = /\.ring\s*\{([^}]*)\}/.exec(css.replace(/\/\*[\s\S]*?\*\//g, ''))?.[1] ?? '';
+    expect(rule).toMatch(/--ring-track:\s*color-mix\(in srgb, var\(--bk-cover-light\) 60%, transparent\)/);
+    expect(rule).toMatch(/drop-shadow\(/);
+  });
 });

@@ -1,0 +1,79 @@
+.box {
+    padding: 12px 14px;
+    border-radius: var(--bk-radius);
+    background: var(--bk-inset);
+    font-family: var(--bk-font-ui);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 28px;
+}
+
+.title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--bk-text-muted);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 28px;
+}
+
+.who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.dot {
+    flex: none;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.found {
+    background: var(--bk-ok);
+}
+
+.warn {
+    background: var(--bk-warn);
+}
+
+.hollow {
+    border: 1.5px solid var(--bk-border-strong);
+}
+
+.name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--bk-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.state {
+    flex: none;
+    font-size: 13px;
+    color: var(--bk-text-muted);
+}
