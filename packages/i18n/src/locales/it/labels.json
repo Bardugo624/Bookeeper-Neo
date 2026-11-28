@@ -80,6 +80,7 @@
   "groups": {
     "new": "Senza etichetta",
     "newHint": "In ordine di scaffale",
+    "newHintUnit": "{unit}, in ordine di scaffale",
     "moved": "Spostati dopo la stampa",
     "movedHint": "L'etichetta sul dorso dice ancora il posto vecchio",
     "rows": "Ripiani nuovi",
@@ -117,6 +118,14 @@
   "empty": {
     "title": "Tutte le etichette sono a posto",
     "text": "I libri nuovi, quelli spostati e i ripiani nuovi compariranno qui. Per rifare un'etichetta rovinata, apri il libro e scegli «Ristampa l'etichetta»."
+  },
+  "started": {
+    "format": "{name} · {w} × {h} mm",
+    "line": {
+      "one": "Sul foglio avviato {format} resta {n} casella: la prossima stampa parte dalla {m}.",
+      "other": "Sul foglio avviato {format} restano {n} caselle: la prossima stampa parte dalla {m}."
+    },
+    "alt": "Foglio avviato: caselle usate e libere"
   },
   "oldServer": {
     "title": "Server non aggiornato",

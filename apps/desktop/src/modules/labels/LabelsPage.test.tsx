@@ -1,10 +1,11 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { LabelBook, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
 import { renderApp } from '../../app/testing';
 import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
+import { DEFAULT_DEVICE, writeDevice } from './labelsDevice';
 import { module } from './routes';
 
 // Radix Select needs these in jsdom.
@@ -219,6 +220,44 @@ describe('first use and empty queue', () => {
     expect(screen.getByText(/Ristampa l'etichetta/)).toBeInTheDocument();
     expect(screen.getByText('Ultima stampa oggi')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('empty queue and the started sheet', () => {
+  afterEach(() => writeDevice(DEFAULT_DEVICE));
+  const emptyNow: LabelQueue = { books: [], rows: [], last_printed_at: NOW };
+
+  it('empty_queue_shows_the_started_sheet', async () => {
+    writeDevice({ ...DEFAULT_DEVICE, format: 'dorso', nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 47 } });
+    show({ queue: emptyNow });
+    const line = await screen.findByText(/restano 19 caselle/);
+    expect(line).toHaveTextContent('Sul foglio avviato Dorso · 38 × 21 mm restano 19 caselle');
+    expect(line).toHaveTextContent('dalla 47');
+    expect(screen.getByText('Ultima stampa oggi')).toBeInTheDocument();
+  });
+
+  it('empty_queue_without_a_started_sheet_has_no_line', async () => {
+    show({ queue: emptyNow });
+    expect(await screen.findByText('Tutte le etichette sono a posto')).toBeInTheDocument();
+    expect(screen.queryByText(/Sul foglio avviato/)).not.toBeInTheDocument();
+  });
+});
+
+describe('filter hint and header', () => {
+  it('filtered_hint_names_the_unit', async () => {
+    const user = userEvent.setup();
+    show({ queue: threeGroups });
+    expect(await screen.findByText('In ordine di scaffale')).toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Mobile' }));
+    await user.click(await screen.findByRole('option', { name: 'Mobile 4' }));
+    expect(await screen.findByText('Mobile 4, in ordine di scaffale')).toBeInTheDocument();
+  });
+
+  it('calibrate_is_a_secondary_button', async () => {
+    show({ queue: threeGroups });
+    const button = await screen.findByRole('button', { name: 'Calibra la stampante' });
+    expect(button.className).toMatch(/secondary/);
+    expect(button.className).not.toMatch(/ghost/);
   });
 });
 
