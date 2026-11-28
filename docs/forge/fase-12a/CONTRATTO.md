@@ -39,14 +39,14 @@ La revisione da correggere è in `docs/forge/fase-12a/REVISIONE.md`. I numeri «
   - si dimensiona sull'altezza: `aspect-ratio: 210 / 297`, la larghezza segue;
   - si vede intero, con il margine dell'incasso intorno, a 1280×800 e a 960×600.
 - **«Si comincia da qui» (fix 3):**
-  - nella prima colonna l'etichetta si appoggia a sinistra della casella;
-  - nella prima riga sta sotto la casella;
-  - altrove sta sopra, a destra come oggi;
-  - non esce mai dal foglio bianco.
+  - nella metà sinistra del foglio l'etichetta si appoggia al bordo sinistro della casella, nella metà destra al bordo destro;
+  - nella prima riga sta sotto la casella, altrove sopra;
+  - non esce mai dal foglio bianco, a ogni dimensione e in ogni formato.
 - **La carta (fix 7):**
   - il foglio è bianco `#ffffff` in tutti e due i temi;
   - le caselle già usate non lo ricoprono con `--bk-surface`: hanno un tratteggio grigio fisso (`rgb(0 0 0 / 0.12)`) su fondo trasparente e un bordo tratteggiato `#b9b2a6`;
-  - si leggono su bianco nei due temi.
+  - si leggono su bianco nei due temi;
+  - `PreviewDialog.module.css` entra in `literalOk` di `apps/desktop/src/kit/styles.test.ts`: i colori fissi della carta sono voluti.
 - **Un errore dell'anteprima:** se una richiesta del PDF fallisce, l'errore e «Riprova» restano finché una richiesta dopo non riesce. Un disegno riuscito di un PDF vecchio non li nasconde.
 - **Il disegno della calibrazione:** in ogni casella, il contorno pieno dell'etichetta (`--bk-border-strong`) e sopra, spostata di 2 px, la cornice tratteggiata (`--bk-accent-control`), così il disegno spiega la prova.
 
@@ -65,18 +65,19 @@ La revisione da correggere è in `docs/forge/fase-12a/REVISIONE.md`. I numeri «
 
 ## Telefono
 
-- **La conferma dopo un'etichetta di libro, mentre riempi un ripiano (8c):**
+- **La conferma dopo un'etichetta di libro, mentre riempi un ripiano (8c).** Vale solo per le etichette: una lettura da codice a barre resta la riga di oggi («Libro 2 è già qui · posto 1»). Il risultato del posizionamento dice se viene da un'etichetta o da un codice a barre.
   - è una scheda con un cerchio e l'icona di spunta, il titolo in grassetto e sotto, in grigio, «~~9 · 1~~ → 12 · 3 · l'etichetta va rifatta» (schizzo `08-telefono.png`, a destra);
   - se il libro era già lì: il titolo e «Già su questo ripiano».
 - **L'intestazione della sessione:** comincia con la collocazione, «1 · 1» in Inter 700 a cifre tabellari, poi «Libreria grande, ripiano 1».
 - **Il suggerimento della fotocamera:**
-  - in `/scan`: «Inquadra il codice a barre del libro o un'etichetta» (`en`: «Point at the book's barcode or a label»);
-  - mentre riempi un ripiano: «Inquadra l'etichetta o il codice a barre del libro» (`en`: «Point at the book's label or barcode»).
+  - in `/scan` resta quello di oggi;
+  - mentre riempi un ripiano: «Inquadra l'etichetta o il codice a barre del libro» (`en`: «Point at the book's label or barcode»);
+  - `CameraView` riceve il testo da chi la usa; senza, mostra quello di oggi.
 - **Il riquadro del mirino:**
   - è sempre chiaro sulla fotocamera, `rgb(255 255 255 / 0.9)`, anche nel tema scuro;
   - oggi usa `--bk-surface` e nel tema scuro diventa nero.
 - **Codice morto:** `.kicker` di `RowSheet.module.css` se ne va (8f). «Ripiano» resta il titolo del foglio, perché i sovratitoli non si usano.
-- **Dopo un errore di rete:** se poi si legge un'etichetta di ripiano, l'avviso non nasconde «Riprova» del codice che è fallito.
+- **Dopo un errore di rete:** se poi si legge un'etichetta di ripiano, l'avviso compare e «Riprova» del codice che è fallito resta, finché quel codice non si riprova o se ne legge un altro.
 
 ## Nucleo e API
 
