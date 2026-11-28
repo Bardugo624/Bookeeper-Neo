@@ -7,6 +7,39 @@
   "sheet": "A4 sheet · 4 × 11 labels, with a Data Matrix code per book",
   "note": "Labels start from the first box of the sheet.",
   "preview": {
+    "title": "Preview",
+    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "sheetOf": "Sheet {n} of {total}",
+    "prev": "Previous sheet",
+    "next": "Next sheet",
+    "alt": "Preview of sheet {n} of {total}",
+    "loading": "Preparing the preview…",
+    "firstCell": "First free cell",
+    "dec": "One cell less",
+    "inc": "One cell more",
+    "firstHintNone": "Tap on the sheet the first cell still free on the one you are holding.",
+    "firstHint": {
+      "one": "Tap on the sheet the first cell still free on the one you are holding. The cell before it stays empty.",
+      "other": "Tap on the sheet the first cell still free on the one you are holding. The {n} before it stay empty."
+    },
+    "onSheet": "On the sheet",
+    "mine": {
+      "one": "{n} label in this print",
+      "other": "{n} labels in this print"
+    },
+    "range": "{from} – {to}",
+    "free": "Still free",
+    "outlines": "Draw the cell outlines",
+    "outlinesHint": "For a test on plain paper",
+    "noteBefore": "Print at 100%, not «Fit to page». If the labels come out shifted, ",
+    "noteLink": "calibrate the printer",
+    "noteAfter": ".",
+    "startHere": "Start here",
+    "cell": {
+      "start": "Cell {n}: start here",
+      "used": "Cell {n}: already used",
+      "free": "Cell {n}"
+    },
     "label": "Sheet preview: {used} of {total} boxes used",
     "sheets": {
       "one": "{count} sheet",
@@ -57,7 +90,8 @@
     "picked": {
       "one": "{n} label",
       "other": "{n} labels"
-    }
+    },
+    "calibrate": "Calibrate the printer"
   },
   "filter": {
     "label": "Cabinet",
@@ -145,5 +179,23 @@
       "one": "{n} label removed from the queue",
       "other": "{n} labels removed from the queue"
     }
+  },
+  "calibrate": {
+    "title": "Calibrate the printer",
+    "subtitle": "Once only, for each computer. It applies to every format.",
+    "step1": "Print the test page on plain paper, at 100%.",
+    "testPage": "Create the test page",
+    "step2": "Hold it against a sheet of labels, up to the light.",
+    "step2Hint": "The dashed frames should fall on the labels.",
+    "step3": "If they are shifted, correct by how much.",
+    "horizontal": "Horizontal",
+    "horizontalHint": "+ moves right",
+    "vertical": "Vertical",
+    "verticalHint": "+ moves down",
+    "less": "{axis}: a little less",
+    "more": "{axis}: a little more",
+    "value": "{v} mm",
+    "reset": "Reset",
+    "save": "Save"
   }
 }

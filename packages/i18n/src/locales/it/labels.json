@@ -7,6 +7,39 @@
   "sheet": "Foglio A4 · 4 × 11 etichette, con un codice Data Matrix per libro",
   "note": "Le etichette partono dalla prima casella del foglio.",
   "preview": {
+    "title": "Anteprima",
+    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "sheetOf": "Foglio {n} di {total}",
+    "prev": "Foglio precedente",
+    "next": "Foglio successivo",
+    "alt": "Anteprima del foglio {n} di {total}",
+    "loading": "Preparo l'anteprima…",
+    "firstCell": "Prima casella libera",
+    "dec": "Una casella in meno",
+    "inc": "Una casella in più",
+    "firstHintNone": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano.",
+    "firstHint": {
+      "one": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano. La casella prima resta vuota.",
+      "other": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano. Le {n} prima restano vuote."
+    },
+    "onSheet": "Sul foglio",
+    "mine": {
+      "one": "{n} etichetta di questa stampa",
+      "other": "{n} etichette di questa stampa"
+    },
+    "range": "{from} – {to}",
+    "free": "Restano libere",
+    "outlines": "Disegna i bordi delle caselle",
+    "outlinesHint": "Per una prova su carta normale",
+    "noteBefore": "Stampa al 100%, senza «Adatta alla pagina». Se le etichette escono spostate, ",
+    "noteLink": "calibra la stampante",
+    "noteAfter": ".",
+    "startHere": "Si comincia da qui",
+    "cell": {
+      "start": "Casella {n}: si comincia da qui",
+      "used": "Casella {n}: già usata",
+      "free": "Casella {n}"
+    },
     "label": "Anteprima del foglio: {used} caselle su {total} usate",
     "sheets": {
       "one": "{count} foglio",
@@ -57,7 +90,8 @@
     "picked": {
       "one": "{n} etichetta",
       "other": "{n} etichette"
-    }
+    },
+    "calibrate": "Calibra la stampante"
   },
   "filter": {
     "label": "Mobile",
@@ -145,5 +179,23 @@
       "one": "{n} etichetta tolta dalla coda",
       "other": "{n} etichette tolte dalla coda"
     }
+  },
+  "calibrate": {
+    "title": "Calibra la stampante",
+    "subtitle": "Una volta sola, per ogni computer. Vale per tutti i formati.",
+    "step1": "Stampa la pagina di prova su un foglio normale, al 100%.",
+    "testPage": "Crea la pagina di prova",
+    "step2": "Appoggiala su un foglio di etichette e guardala in controluce.",
+    "step2Hint": "Le cornici tratteggiate devono cadere sulle etichette.",
+    "step3": "Se sono spostate, correggi di quanto.",
+    "horizontal": "In orizzontale",
+    "horizontalHint": "+ sposta a destra",
+    "vertical": "In verticale",
+    "verticalHint": "+ sposta in basso",
+    "less": "{axis}: un po' meno",
+    "more": "{axis}: un po' di più",
+    "value": "{v} mm",
+    "reset": "Azzera",
+    "save": "Salva"
   }
 }
