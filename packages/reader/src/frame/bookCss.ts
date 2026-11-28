@@ -13,6 +13,15 @@ export function bookFontBefore(layout: FrameLayout): string {
   return layout.font === 'publisher' && layout.publisherStyles ? `body { font-family: ${FONT_STACKS.lora}; }` : '';
 }
 
+/** Whether a `#rrggbb` page color is dark (the Dark and Black themes). */
+function isDark(hex: string): boolean {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const h = m[1]!.length === 3 ? m[1]!.replace(/./g, '$&$&') : m[1]!;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255 < 0.5;
+}
+
 /**
  * The reader's style sheet for the book's pages. With the publisher's styles on, the book keeps its own
  * rules and ours only fill the gaps; with them off, ours win. Colors always win: a dark theme must never
@@ -72,10 +81,15 @@ body *:not(img):not(svg):not(video) {
 a:any-link { color: ${colors.link} !important; }`);
   }
   if (chosen) {
-    // The chosen family reaches every element but images and fixed-width text, whatever the book names.
-    rules.push(`body *:not(img):not(svg):not(video):not(code):not(pre):not(kbd):not(samp):not(tt) {
-  font-family: inherit !important;
+    // The chosen family reaches every element but images and fixed-width text, whatever the book names. In a layer,
+    // its !important beats the book's own !important rules, which are unlayered.
+    rules.push(`@layer reader-font {
+  body { font-family: ${family} !important; }
+  body *:not(img):not(svg):not(video):not(code):not(pre):not(kbd):not(samp):not(tt) {
+    font-family: inherit !important;
+  }
 }`);
   }
+  if (isDark(colors.page)) rules.push('img { filter: brightness(0.85); }');
   return rules.join('\n');
 }

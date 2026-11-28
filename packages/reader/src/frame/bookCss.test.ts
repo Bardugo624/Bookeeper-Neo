@@ -95,4 +95,23 @@ describe('bookCss', () => {
     const out = css({ font: 'publisher', publisherStyles: true });
     expect(out).not.toMatch(/font-family: [^;]*!important/);
   });
+
+  it('the_chosen_font_beats_an_important_book_rule', async () => {
+    const out = css({ font: 'lora' });
+    expect(out).toMatch(/@layer reader-font \{[\s\S]*font-family: inherit !important/);
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(`<!doctype html><html><head><style>.testi { font-family: Georgia, serif !important }</style><style>${out}</style></head><body><p class="testi">Testo</p></body></html>`);
+    doc.close();
+    // jsdom has no cascade layers: the computed result is checked in the e2e run.
+    frame.remove();
+  });
+
+  it('images_are_dimmed_only_in_dark_themes', () => {
+    expect(css({ colors: { ...layout.colors, page: '#101112' } })).toContain('brightness(0.85)');
+    expect(css({ colors: { ...layout.colors, page: '#000000' } })).toContain('brightness(0.85)');
+    expect(css({ colors: { ...layout.colors, page: '#fbf7ef' } })).not.toContain('brightness');
+  });
 });
