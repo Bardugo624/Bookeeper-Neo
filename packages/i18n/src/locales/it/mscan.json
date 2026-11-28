@@ -50,7 +50,8 @@
     },
     "none": {
       "title": "Nessun dato trovato",
-      "text": "Non ho trovato informazioni per questo ISBN.",
+      "text": "Nessuna fonte conosce questo ISBN.",
+      "textRetry": "Le fonti che hanno risposto non conoscono questo ISBN.",
       "readOnly": "Non puoi aggiungere libri a questa libreria.",
       "titleLabel": "Titolo",
       "add": "Aggiungi con il solo ISBN e titolo",

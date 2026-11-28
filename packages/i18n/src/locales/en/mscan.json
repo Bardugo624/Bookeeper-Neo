@@ -50,7 +50,8 @@
     },
     "none": {
       "title": "No data found",
-      "text": "I found no information for this ISBN.",
+      "text": "No source knows this ISBN.",
+      "textRetry": "The sources that answered don't know this ISBN.",
       "readOnly": "You cannot add books to this library.",
       "titleLabel": "Title",
       "add": "Add with just the ISBN and title",
