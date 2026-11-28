@@ -28,7 +28,7 @@
   height: 36px;
   padding: 0 10px 0 6px;
   border: 0;
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   background: transparent;
   color: var(--rd-muted);
   font: inherit;
@@ -79,7 +79,7 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   background: transparent;
   color: var(--rd-muted);
   cursor: pointer;
@@ -147,7 +147,7 @@
 }
 
 .times {
-  /* Inline, not flex: a flex item drops the space at the start of its text, eating the one before «·». */
+  /* Block, not flex: the spans inside stay inline, so the space at the start of their text is kept. A flex container would make them items, and a flex item drops that space, eating the one before «·». */
   display: block;
   flex: none;
   margin: 0;
@@ -206,7 +206,7 @@
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -265,14 +265,3 @@
   width: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .button,
-  .backButton,
-  .plain,
-  .primary,
-  .jumpBack {
-    transition:
-      background-color var(--bk-dur-fast) var(--bk-ease),
-      color var(--bk-dur-fast) var(--bk-ease);
-  }
-}
