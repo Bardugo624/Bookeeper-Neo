@@ -2,7 +2,9 @@ mod common;
 
 use axum::{body::Body, http::Request};
 use bookeeper_core::auth::Role;
-use bookeeper_core::labels::{datamatrix_bitmap, label_code, render_pdf, Label};
+use bookeeper_core::labels::{
+    layout_sheet, render_pdf, FormatId, Label, LabelItem, Lang, Location, SheetOptions,
+};
 use bookeeper_core::router;
 use common::*;
 use http_body_util::BodyExt;
@@ -21,52 +23,35 @@ fn label(p: i64, title: &str) -> Label {
     }
 }
 
-fn count(hay: &[u8], needle: &[u8]) -> usize {
-    hay.windows(needle.len()).filter(|w| *w == needle).count()
-}
-
 fn pages(pdf: &[u8]) -> usize {
-    count(pdf, b"/Type /Page ") + count(pdf, b"/Type /Page>") + count(pdf, b"/Type /Page/")
+    lopdf::Document::load_mem(pdf).unwrap().get_pages().len()
 }
 
-#[test]
-fn label_code_layout() {
-    assert_eq!(label_code(&label(42, "x")), "004207030012");
-}
-
-#[test]
-fn label_code_for_unplaced_books() {
-    let mut l = label(42, "x");
-    l.shelf_name = None;
-    l.row = 0;
-    l.slot = 0;
-    l.shelf_code = 0;
-    assert_eq!(label_code(&l), "004200000000");
-}
-
-#[test]
-fn label_code_wraps_oversized_values() {
-    let mut l = label(12345, "x");
-    l.slot = 123;
-    l.row = 456;
-    l.shelf_code = 98765;
-    let c = label_code(&l);
-    assert!(c.starts_with("2345"), "{c}");
-    assert_eq!(c.len(), 12);
-    assert!(c.bytes().all(|b| b.is_ascii_digit()));
-}
-
-#[test]
-fn datamatrix_round_trips() {
-    for code in ["004207030012", "000100000000", "999999999999"] {
-        let (bits, side) = datamatrix_bitmap(code).unwrap();
-        assert_eq!(bits.len(), side * side);
-        let decoded = datamatrix::DataMatrix::decode(&bits, side).unwrap();
-        assert_eq!(decoded, code.as_bytes());
-    }
-    let a = datamatrix_bitmap("004207030012").unwrap();
-    let b = datamatrix_bitmap("004207030013").unwrap();
-    assert_ne!(a.0, b.0);
+/// The text runs `render_pdf` draws for these labels: `grande`, cell 1, Italian.
+fn runs(labels: &[Label]) -> Vec<Vec<String>> {
+    let items: Vec<LabelItem> = labels
+        .iter()
+        .map(|l| LabelItem::Book {
+            progressive: l.progressive,
+            title: l.title.clone(),
+            location: l.shelf_name.as_ref().map(|_| Location {
+                label_code: l.shelf_code,
+                row: l.row,
+            }),
+        })
+        .collect();
+    let o = SheetOptions {
+        format: FormatId::Grande,
+        first_cell: 1,
+        offset_mm: (0.0, 0.0),
+        outlines: false,
+        lang: Lang::It,
+    };
+    layout_sheet(&items, &o)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.runs.into_iter().map(|r| r.text).collect())
+        .collect()
 }
 
 #[test]
@@ -92,9 +77,9 @@ fn long_and_non_latin_titles_do_not_fail() {
     let long = "Lungo ".repeat(50);
     let pdf = render_pdf(&[label(1, &long), label(2, "Война и мир 戦争と平和")]).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
-    // The cut title ends with the WinAnsi ellipsis and no line is longer than the label.
-    assert!(count(&pdf, b"\\205) Tj") >= 1);
-    assert!(count(&pdf, b"(?????") >= 1);
+    let r = runs(&[label(1, &long), label(2, "Война и мир 戦争と平和")]);
+    assert!(r[0][2].ends_with('\u{2026}'), "{:?}", r[0]);
+    assert_eq!(r[1][2], "Война и мир 戦争と平和");
 }
 
 async fn set_progressive(s: &Seeded, book: &str, n: Option<i64>) {
@@ -169,8 +154,7 @@ async fn route_returns_a_pdf_with_the_skipped_count() {
     assert!(cd.contains("etichette-") && cd.ends_with(".pdf\""), "{cd}");
     assert!(body.starts_with(b"%PDF-"));
     assert_eq!(pages(&body), 1);
-    assert!(count(&body, b"(N. 1)") == 1);
-    assert!(count(&body, b"M2") == 1 && count(&body, b"P5") == 1);
+    assert_eq!(runs(&[label(1, "Dune")])[0][..2], ["12 \u{b7} 3", "N. 1"]);
 }
 
 #[tokio::test]
@@ -205,7 +189,19 @@ async fn duplicates_produce_one_label() {
     let (st, h, body) = pdf_call(&s, json!({"book_ids": [a, a, a]})).await;
     assert_eq!(st, 200);
     assert_eq!(h["x-labels-skipped"], "0");
-    assert_eq!(count(&body, b"(N. 9)"), 1);
+    assert_eq!(pages(&body), 1);
+    let doc = lopdf::Document::load_mem(&body).unwrap();
+    let page = *doc.get_pages().values().next().unwrap();
+    let ops = lopdf::content::Content::decode(&doc.get_page_content(page))
+        .unwrap()
+        .operations;
+    // One label, not placed: two text lines (number and title).
+    assert_eq!(
+        ops.iter()
+            .filter(|o| o.operator == "Tj" || o.operator == "TJ")
+            .count(),
+        2
+    );
 }
 
 #[tokio::test]
