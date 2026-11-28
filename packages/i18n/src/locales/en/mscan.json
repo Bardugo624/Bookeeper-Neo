@@ -181,5 +181,20 @@
       "limit": "Limit reached",
       "key": "Key not set"
     }
+  },
+  "label": {
+    "title": "Label",
+    "looking": "Reading the label…",
+    "row": "Shelf",
+    "where": "{shelf}, shelf {row}",
+    "books": {
+      "one": "{count} book",
+      "other": "{count} books"
+    },
+    "fill": "Fill this shelf",
+    "see": "See the books",
+    "noBook": "No book with number {number}",
+    "noRow": "This shelf no longer exists",
+    "offline": "You need a connection to read labels."
   }
 }

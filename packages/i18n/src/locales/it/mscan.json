@@ -181,5 +181,20 @@
       "limit": "Limite raggiunto",
       "key": "Chiave da configurare"
     }
+  },
+  "label": {
+    "title": "Etichetta",
+    "looking": "Leggo l'etichetta…",
+    "row": "Ripiano",
+    "where": "{shelf}, ripiano {row}",
+    "books": {
+      "one": "{count} libro",
+      "other": "{count} libri"
+    },
+    "fill": "Riempi questo ripiano",
+    "see": "Vedi i libri",
+    "noBook": "Nessun libro con il numero {number}",
+    "noRow": "Questo ripiano non c'è più",
+    "offline": "Serve la rete per leggere le etichette."
   }
 }
