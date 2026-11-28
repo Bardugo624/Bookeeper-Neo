@@ -124,7 +124,11 @@
       "error": "Non è andata a buon fine per l'ISBN {isbn}.",
       "retry": "Riprova",
       "fromShelf": "{shelf}, ripiano {row}",
-      "fromRow": "ripiano {row}"
+      "fromRow": "ripiano {row}",
+      "rowLabel": "È l'etichetta di un ripiano: finisci prima questo.",
+      "unknownLabel": "Nessun libro con il numero {number}",
+      "errorLabel": "Non è andata a buon fine per l'etichetta {number}.",
+      "reprint": "l'etichetta va rifatta"
     },
     "none": {
       "text": "Non ho trovato informazioni per questo libro.",

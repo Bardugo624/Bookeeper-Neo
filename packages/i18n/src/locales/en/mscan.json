@@ -124,7 +124,11 @@
       "error": "It did not work for ISBN {isbn}.",
       "retry": "Retry",
       "fromShelf": "{shelf}, shelf {row}",
-      "fromRow": "shelf {row}"
+      "fromRow": "shelf {row}",
+      "rowLabel": "That is a shelf label: finish this one first.",
+      "unknownLabel": "No book with number {number}",
+      "errorLabel": "It did not work for label {number}.",
+      "reprint": "the label needs reprinting"
     },
     "none": {
       "text": "I found no information about this book.",
