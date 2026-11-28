@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { t } from '@bookeeper/i18n';
 import type { FakePlatform } from '../../platform/testing';
 import { CODES, owned, shelfPlatform, world } from './shelfKit';
 import { renderScan } from './testkit';
@@ -17,7 +18,7 @@ describe('retry after a shelf label', () => {
     renderScan(platform, '/scan/shelf');
     await user.click(await screen.findByRole('button', { name: /Libreria/ }));
     await user.click(await screen.findByRole('button', { name: /Ripiano 1/ }));
-    await screen.findByText('Inquadra il codice a barre sul retro del libro');
+    await screen.findByText(t('it', 'mscan.shelf.session.hint'));
 
     read(platform, CODES[0]!);
     await screen.findByText(`Non è andata a buon fine per l'ISBN ${CODES[0]}.`);

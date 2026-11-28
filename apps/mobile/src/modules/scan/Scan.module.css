@@ -22,7 +22,7 @@
   width: min(80%, 320px);
   aspect-ratio: 3 / 2;
   translate: -50% -50%;
-  border: 2px solid rgb(255 255 255 / 0.9);
+  border: 2px solid color-mix(in srgb, var(--bk-on-primary) 90%, transparent);
   border-radius: var(--bk-radius);
   pointer-events: none;
 }
