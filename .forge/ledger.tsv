@@ -1057,3 +1057,15 @@
 2026-11-28T20:35:18Z	bookeeper-fase-11a1	found-names	qa	opus	FAIL	trap	the desktop t from bookeeper i18n ignores defaultvalue and returns the key path itself for a missing key a fallback has to be coded	the desktop `t()` from @bookeeper/i18n ignores `{ defaultValue }` and returns the key path itself for a missing key; a fallback has to be coded… [packages/i18n/src/index.ts]	52	1
 2026-11-28T20:36:27Z	bookeeper-fase-11a1	found-names	dwarf	sonnet	-	trap	the desktop t from bookeeper i18n ignores defaultvalue and returns the key path itself for a missing key a fallback has to be coded	the desktop `t()` from @bookeeper/i18n ignores `{ defaultValue }` and returns the key path itself for a missing key; a fallback has to be coded… [packages/i18n/src/index.ts]	62	1
 2026-11-28T20:37:16Z	bookeeper-fase-11a1	found-names	qa	opus	PASS	-	-	-	39
+2026-11-28T21:12:58Z	bookeeper-fase-12	labels-kit	dwarf	sonnet	-	verify	npm ci offline at the root then npm test w bookeeper ui and cd apps desktop npx vitest run src shell	npm ci --offline at the root, then `npm test -w @bookeeper/ui` and `cd apps/desktop && npx vitest run src/shell` [package.json]	57	1
+2026-11-28T21:13:49Z	bookeeper-fase-12	labels-kit	qa	opus	PASS	-	-	-	42
+2026-11-28T21:15:02Z	bookeeper-fase-12	labels-store	dwarf	sonnet	-	-	-	-	182
+2026-11-28T21:15:47Z	bookeeper-fase-12	hotfix-reader	dwarf	sonnet	-	-	-	-	106
+2026-11-28T21:16:44Z	bookeeper-fase-12	labels-store	qa	opus	PASS	-	-	-	86
+2026-11-28T21:16:45Z	bookeeper-fase-12	hotfix-reader	qa	opus	PASS	-	-	-	49
+2026-11-28T21:17:27Z	bookeeper-fase-12	hotfix-vps-env	dwarf	sonnet	-	-	-	-	31
+2026-11-28T21:17:28Z	bookeeper-fase-12	labels-render	dwarf	sonnet	-	-	-	-	327
+2026-11-28T21:18:29Z	bookeeper-fase-12	hotfix-vps-env	qa	opus	PASS	-	-	-	51
+2026-11-28T21:19:01Z	bookeeper-fase-12	hotfix-lookup-copy	dwarf	sonnet	-	-	-	-	125
+2026-11-28T21:19:54Z	bookeeper-fase-12	labels-render	qa	opus	PASS	-	-	-	135
+2026-11-28T21:20:01Z	bookeeper-fase-12	hotfix-lookup-copy	qa	opus	FAIL	-	-	-	49

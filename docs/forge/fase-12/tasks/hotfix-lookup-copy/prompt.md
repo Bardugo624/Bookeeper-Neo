@@ -4,7 +4,7 @@ Leggi prima `docs/forge/fase-12/CONTRATTO.md`.
 
 ## File
 - `apps/desktop/src/modules/books/LookupNotice.tsx` e `isbnSources.test.tsx`.
-- `apps/mobile/src/modules/scan/NoneBody.tsx` e `result.test.tsx`.
+- `apps/mobile/src/modules/scan/NoneBody.tsx`, `ResultSheet.tsx` (che passa a `NoneBody` lo stato delle fonti) e `result.test.tsx`.
 - I testi in `books.json` e `mscan.json` (it ed en).
 
 ## Cosa fare
