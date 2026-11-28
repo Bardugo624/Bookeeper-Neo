@@ -302,17 +302,20 @@ fn is_author(name: &Node) -> bool {
             .any(|r| r == "author" || r == "creator" || r == "aut" || r == "cre")
 }
 
-/// «Austen, Jane,» → «Jane Austen»; «Penguin Books» stays as it is.
+/// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Penguin Books» stays as it is.
 fn natural_name(s: &str) -> Option<String> {
     let s = s.trim().trim_end_matches([',', '.', ' ']);
-    let out = match s.split_once(',') {
-        Some((last, first)) if !first.trim().is_empty() => {
-            let first = first.trim();
-            // A trailing "Jr." style suffix keeps its dot; dates are not part of the name.
-            format!("{first} {}", last.trim())
-        }
-        _ => s.to_string(),
+    let mut parts = s.split(',').map(str::trim);
+    let last = parts.next().unwrap_or("");
+    let first = parts
+        .next()
+        .filter(|f| !f.is_empty() && !f.starts_with(|c: char| c.is_ascii_digit()));
+    let out = match first {
+        // Anything after the second comma (dates, titles) is not part of the name.
+        Some(first) => format!("{first} {last}"),
+        None => s.split(',').next().unwrap_or("").trim().to_string(),
     };
+    let out = out.trim_end_matches([',', ' ']).to_string();
     (!out.is_empty()).then_some(out)
 }
 

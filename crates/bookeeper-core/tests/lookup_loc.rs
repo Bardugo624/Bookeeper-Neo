@@ -226,3 +226,15 @@ async fn loc_garbage_is_an_error() {
     let p = LibraryOfCongress::with_base_url(reqwest::Client::new(), &base);
     assert!(p.lookup(ISBN13).await.is_err());
 }
+
+#[test]
+fn loc_author_with_dates_in_the_same_name_part() {
+    let body = RECORD.replace(
+        "<namePart>Austen, Jane,</namePart>\n    <namePart type=\"date\">1775-1817</namePart>",
+        "<namePart>Austen, Jane, 1775-1817.</namePart>",
+    );
+    let m = bookeeper_core::lookup::loc::parse(&body, ISBN13)
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.authors[0], "Jane Austen");
+}

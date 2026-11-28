@@ -71,3 +71,17 @@ async fn sbn_garbage_is_an_error() {
     let p = Sbn::with_base_url(reqwest::Client::new(), &base);
     assert!(p.lookup(ISBN).await.is_err());
 }
+
+#[test]
+fn sbn_matches_a_record_listing_isbn10_or_several_isbns() {
+    for field in [
+        "88-04-73949-X",
+        "9788804739494 8804739495",
+        "88-04-73949-5; 978-88-04-73949-4",
+    ] {
+        let body = RECORD.replace("978-88-04-73949-4", field);
+        let m = bookeeper_core::lookup::sbn::parse(&body, "9788804739494").unwrap();
+        // 8804739495 is the real ISBN-10 of 9788804739494; the X form is a different book.
+        assert_eq!(m.is_some(), !field.contains('X'), "{field}");
+    }
+}

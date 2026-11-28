@@ -76,7 +76,7 @@ pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderErro
     let Some(rec) = records.iter().find(|r| {
         r.get("isbn")
             .and_then(Value::as_str)
-            .is_some_and(|s| digits(s) == isbn_13)
+            .is_some_and(|s| lists_isbn(s, isbn_13))
     }) else {
         return Ok(None);
     };
@@ -105,8 +105,18 @@ pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderErro
     }))
 }
 
-fn digits(s: &str) -> String {
-    s.chars().filter(char::is_ascii_digit).collect()
+/// True when the field holds the ISBN-13, or its ISBN-10 form, among possibly several ISBNs.
+fn lists_isbn(field: &str, isbn_13: &str) -> bool {
+    let isbn_10 = super::isbn10_from_13(isbn_13);
+    field
+        .split(|c: char| c.is_whitespace() || matches!(c, ';' | ',' | '/' | '|'))
+        .map(|t| {
+            t.chars()
+                .filter(|c| c.is_ascii_digit() || matches!(c, 'x' | 'X'))
+                .collect::<String>()
+                .to_ascii_uppercase()
+        })
+        .any(|t| t == isbn_13 || isbn_10.as_deref() == Some(t.as_str()))
 }
 
 fn clean(s: &str) -> Option<String> {
