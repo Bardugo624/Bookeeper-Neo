@@ -62,12 +62,19 @@ it('animations_only_move_transform_and_opacity_and_respect_reduced_motion', () =
   expect(problems).toEqual([]);
 });
 
-it('progress_fill_has_no_radius_of_its_own', () => {
+const sliderRule = (sel: string) => {
   const css = readFileSync(join(here, 'ui', 'view', 'ProgressSlider.module.css'), 'utf8');
-  const rule = (sel: string) => new RegExp(`(?:^|\\})\\s*${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-  expect(rule('.fill')).not.toMatch(/radius/);
-  expect(rule('.rail')).toMatch(/border-radius/);
-  expect(rule('.rail')).toMatch(/overflow:\s*hidden/);
+  return new RegExp(`(?:^|\\})\\s*${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+};
+
+it('rail_does_not_clip_the_ticks', () => {
+  expect(sliderRule('.rail')).not.toMatch(/overflow/);
+  expect(sliderRule('.fill')).not.toMatch(/radius/);
+});
+
+it('fill_clip_has_the_radius', () => {
+  expect(sliderRule('.fillClip')).toMatch(/border-radius/);
+  expect(sliderRule('.fillClip')).toMatch(/overflow:\s*hidden/);
 });
 
 it('every_bk_token_is_defined', () => {
