@@ -51,7 +51,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto 72px;
+  grid-template-columns: 18px minmax(0, 1fr) auto minmax(72px, auto);
   align-items: center;
   column-gap: 14px;
   height: 46px;
@@ -125,6 +125,7 @@
 }
 
 .number {
+  white-space: nowrap;
   text-align: end;
   font-size: 13px;
   font-variant-numeric: tabular-nums;

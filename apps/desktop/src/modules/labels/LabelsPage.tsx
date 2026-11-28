@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import type { SheetItem } from '@bookeeper/api';
 import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
@@ -10,6 +9,7 @@ import { useClient } from '../../session';
 import { CalibrateDialog } from './CalibrateDialog';
 import { FirstUse } from './FirstUse';
 import { PreviewDialog } from './PreviewDialog';
+import { StartedSheet } from './StartedSheet';
 import { QueueList } from './QueueList';
 import { SheetBar, type SavedSheet } from './SheetBar';
 import {
@@ -24,15 +24,6 @@ import {
   type LabelsData,
 } from './useLabelsQueue';
 import styles from './LabelsPage.module.css';
-
-/** What the sheet bar prints: the ticked entries in page order, and the cabinet filter. */
-export interface LabelsSelection {
-  items: SheetItem[];
-  /** Shelf id of the cabinet picked in the filter; `null` for all of them. */
-  unit: string | null;
-  /** True in «Scelti da Libri» (`?books=`). */
-  picked: boolean;
-}
 
 const ALL = 'all';
 
@@ -161,12 +152,17 @@ function LabelsBody() {
   if (picked && data.books.length === 0) {
     body = <EmptyState icon="tags" title={t('labels.picked.title', { count: 0 })} text={t('labels.picked.none')} />;
   } else if (!picked && empty) {
-    body = <EmptyState icon="tags" title={t('labels.empty.title')} text={t('labels.empty.text')} />;
+    body = (
+      <>
+        <EmptyState icon="tags" title={t('labels.empty.title')} text={t('labels.empty.text')} />
+        <StartedSheet />
+      </>
+    );
   } else {
     body = (
       <>
         {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
-        <QueueList groups={groups} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+        <QueueList groups={groups} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
       </>
     );
   }
@@ -177,7 +173,7 @@ function LabelsBody() {
         title={t('labels.nav')}
         count={count}
         actions={
-          <Button variant="ghost" icon="ruler" onClick={() => setCalibrating(true)}>
+          <Button variant="secondary" icon="ruler" onClick={() => setCalibrating(true)}>
             {t('labels.header.calibrate')}
           </Button>
         }

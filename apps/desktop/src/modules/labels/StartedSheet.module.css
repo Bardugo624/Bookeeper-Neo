@@ -1,0 +1,39 @@
+.sheet {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 16px;
+  max-width: 520px;
+  padding: 14px 18px;
+  background: var(--bk-surface);
+  border: 1px solid var(--bk-border);
+  border-radius: 12px;
+}
+
+.grid {
+  display: grid;
+  flex: none;
+  width: 56px;
+  gap: 2px;
+}
+
+.used,
+.free {
+  height: 5px;
+  border-radius: 1px;
+}
+
+.used {
+  background: var(--bk-border-strong);
+}
+
+.free {
+  border: 1px solid var(--bk-border-strong);
+}
+
+.text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bk-text-muted);
+}

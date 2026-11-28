@@ -87,6 +87,8 @@ function Row({ e, on, onToggle }: { e: Entry; on: boolean; onToggle(): void }) {
 
 export interface QueueListProps {
   groups: Group[];
+  /** Name of the cabinet picked in the filter; it leads the hint of «Senza etichetta». */
+  unitName?: string | null;
   /** Keys of the entries that are not ticked. */
   off: ReadonlySet<string>;
   open: ReadonlySet<GroupId>;
@@ -95,7 +97,7 @@ export interface QueueListProps {
   onToggleOpen(id: GroupId): void;
 }
 
-function GroupSection({ group, off, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
+function GroupSection({ group, unitName, off, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
   const t = useT();
   const headId = useId();
   const total = group.entries.length;
@@ -113,7 +115,7 @@ function GroupSection({ group, off, open, onToggleEntry, onToggleGroup, onToggle
           {title}
         </h2>
         <span className={styles.headCount}>{total}</span>
-        <span className={styles.hint}>{t(`labels.groups.${group.id}Hint`)}</span>
+        <span className={styles.hint}>{group.id === 'new' && unitName ? t('labels.groups.newHintUnit', { unit: unitName }) : t(`labels.groups.${group.id}Hint`)}</span>
       </div>
       <ul className={styles.list} aria-labelledby={headId}>
         {shown.map((e) => (
