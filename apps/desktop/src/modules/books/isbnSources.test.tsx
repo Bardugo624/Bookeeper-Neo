@@ -66,4 +66,48 @@ describe('the sources box in the ISBN step', () => {
     expect(reqs[1]!.path).toContain('fresh=true');
     expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Riprova le fonti' })).toBeNull();
   });
+
+  /** A report route whose second answer (the retry) waits until `release()` is called. */
+  function slowRetry() {
+    let calls = 0;
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const route = () => {
+      calls += 1;
+      if (calls === 1) return ok({ metadata: null, providers: providers('timeout') });
+      // The fake transport awaits whatever the handler returns.
+      return gate.then(() => ok({ metadata: METADATA, providers: providers('found') })) as unknown as ReturnType<typeof ok>;
+    };
+    return { route, release: () => release() };
+  }
+
+  it('a_retry_answering_after_save_and_add_another_is_ignored', async () => {
+    const slow = slowRetry();
+    const { platform } = renderWithWrites({ books: [] }, { [REPORT]: slow.route });
+    await openNewBook();
+    await lookUp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Riprova le fonti' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Titolo' }), 'Dune');
+    await userEvent.click(screen.getByRole('button', { name: 'Salva e aggiungi un altro' }));
+    await waitFor(() => expect(sent(platform, 'POST', '/api/v1/books')).toHaveLength(1));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuovo libro' });
+    expect(await within(dialog).findByRole('textbox', { name: 'ISBN' })).toHaveValue('');
+    slow.release();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(within(dialog).queryByRole('heading', { name: 'Fonti' })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Inserisci a mano' }));
+    expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('');
+  });
+
+  it('what_is_typed_while_a_retry_runs_stays', async () => {
+    const slow = slowRetry();
+    renderWithWrites({ books: [] }, { [REPORT]: slow.route });
+    await openNewBook();
+    await lookUp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Riprova le fonti' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Titolo' }), 'Dune');
+    slow.release();
+    await waitFor(() => expect(screen.getByLabelText('Google Books: trovato')).toBeInTheDocument());
+    expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('Dune');
+  });
 });
