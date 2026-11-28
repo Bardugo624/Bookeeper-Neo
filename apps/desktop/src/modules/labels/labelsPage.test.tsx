@@ -1,0 +1,272 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { LabelBook, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
+import { renderApp } from '../../app/testing';
+import { fakeConnection, fakePlatform } from '../../platform/testing';
+import { ME, ok } from '../../session/fixtures';
+import { module } from './routes';
+
+// Radix Select needs these in jsdom.
+const proto = window.HTMLElement.prototype as unknown as Record<string, unknown>;
+proto.hasPointerCapture ??= () => false;
+proto.setPointerCapture ??= () => undefined;
+proto.releasePointerCapture ??= () => undefined;
+proto.scrollIntoView ??= () => undefined;
+
+const NOW = Math.floor(Date.now() / 1000);
+
+function lbook(id: string, over: Partial<LabelBook> = {}, spot?: { unit: number; row: number; slot: number }): LabelBook {
+  return {
+    book_id: id,
+    title: `Libro ${id}`,
+    authors: [`Autore ${id}`],
+    progressive_number: null,
+    location: spot
+      ? { shelf_id: `s${spot.unit}`, shelf_name: `Mobile ${spot.unit}`, room_name: 'Soggiorno', label_code: spot.unit, row: spot.row, slot: spot.slot }
+      : null,
+    printed: null,
+    reason: 'new',
+    ...over,
+  };
+}
+
+function lrow(unit: number, row: number): LabelRow {
+  return { shelf_id: `s${unit}`, shelf_name: `Mobile ${unit}`, room_name: 'Soggiorno', label_code: unit, row };
+}
+
+const emptyQueue: LabelQueue = { books: [], rows: [], last_printed_at: NOW };
+
+interface World {
+  queue?: LabelQueue;
+  role?: 'owner' | 'member' | 'guest';
+  oldServer?: boolean;
+  failQueue?: boolean;
+  shelves?: ShelfOut[];
+}
+
+const shelf = (i: number, rows = 3): ShelfOut =>
+  ({ id: `s${i}`, name: `Mobile ${i}`, rows, slots_per_row: 10, color: 'sage', icon: null, label_code: i, room_id: null, capacity: rows * 10, book_count: 0, created_at: 0, updated_at: 0 }) as ShelfOut;
+
+function show(w: World, route = '/labels') {
+  const platform = fakePlatform({
+    connections: { active: 'c1', items: [fakeConnection()] },
+    handler: (r) => {
+      const url = new URL(r.path, 'http://x');
+      const p = url.pathname;
+      if (p === '/api/v1/me') return ok({ ...ME, user: { ...ME.user, role: w.role ?? 'owner' } });
+      if (p === '/api/v1/labels/queue') {
+        if (w.oldServer) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
+        if (w.failQueue) return { status: 500, body: { error_code: 'internal', message: 'x' } };
+        return ok(w.queue ?? emptyQueue);
+      }
+      if (p === '/api/v1/labels/count') {
+        const q = w.queue ?? emptyQueue;
+        return ok({ books: q.books.length, rows: q.rows.length, total: q.books.length + q.rows.length });
+      }
+      if (p === '/api/v1/labels/books') {
+        const ids = (r.body as { book_ids: string[] }).book_ids;
+        const all = (w.queue?.books ?? []).concat([lbook('x9', { reason: 'current' })]);
+        return ok({ books: ids.map((id) => all.find((b) => b.book_id === id)).filter(Boolean) });
+      }
+      if (p === '/api/v1/shelves') return ok({ items: w.shelves ?? [shelf(1), shelf(2), shelf(3), shelf(4), shelf(5)], total: 5 });
+      return { status: 404, body: { error_code: 'not_found', message: 'x' } };
+    },
+  });
+  return { ...renderApp({ platform, modules: [module], route }), platform };
+}
+
+const rowTitles = () => screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'));
+
+const threeGroups: LabelQueue = {
+  last_printed_at: NOW - 5 * 86_400,
+  books: [
+    lbook('a', { progressive_number: 412 }, { unit: 4, row: 1, slot: 1 }),
+    lbook('b', {}, { unit: 4, row: 2, slot: 1 }),
+    lbook('m', { reason: 'moved', progressive_number: 87, printed: { label_code: 7, row: 2, printed_at: 1 } }, { unit: 9, row: 1, slot: 1 }),
+    lbook('n', {}),
+  ],
+  rows: [lrow(12, 5), lrow(12, 6)],
+};
+
+describe('the queue', () => {
+  it('groups_the_queue_in_three_sections_in_shelf_order', async () => {
+    show({ queue: threeGroups });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Etichette' })).toBeInTheDocument();
+    const heads = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent);
+    expect(heads).toEqual(['Senza etichetta', 'Spostati dopo la stampa', 'Ripiani nuovi']);
+    const first = screen.getByRole('list', { name: 'Senza etichetta' });
+    expect(within(first).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual([
+      'Seleziona Libro a',
+      'Seleziona Libro b',
+      'Seleziona Libro n',
+    ]);
+    expect(within(first).getByText('N. 412')).toBeInTheDocument();
+    expect(within(first).getAllByText('nuovo numero')).toHaveLength(2);
+    expect(within(first).getByText('Non collocato')).toBeInTheDocument();
+    const rows = screen.getByRole('list', { name: 'Ripiani nuovi' });
+    expect(within(rows).getByText('Mobile 12 · ripiano 5')).toBeInTheDocument();
+    expect(screen.getByText('12 · 6')).toBeInTheDocument();
+    expect(screen.getByText(/^6 da stampare · ultima stampa il /)).toBeInTheDocument();
+  });
+
+  it('moved_rows_show_the_old_place_struck_through', async () => {
+    show({ queue: threeGroups });
+    const moved = await screen.findByRole('list', { name: 'Spostati dopo la stampa' });
+    const old = within(moved).getByText('7 · 2');
+    expect(old.tagName).toBe('S');
+    expect(within(moved).getByText('era 7 · 2, ora 9 · 1')).toBeInTheDocument();
+    expect(within(moved).getByText('9 · 1')).toBeInTheDocument();
+  });
+
+  it('everything_starts_selected_and_groups_are_tristate', async () => {
+    const user = userEvent.setup();
+    show({ queue: threeGroups });
+    await screen.findByRole('list', { name: 'Senza etichetta' });
+    for (const c of screen.getAllByRole('checkbox')) expect(c).toBeChecked();
+    const group = screen.getByRole('checkbox', { name: 'Seleziona Senza etichetta' });
+    await user.click(screen.getByRole('checkbox', { name: 'Seleziona Libro b' }));
+    expect(screen.getByRole('checkbox', { name: 'Seleziona Libro b' })).not.toBeChecked();
+    expect(group).toBePartiallyChecked();
+    expect(group).toHaveAttribute('aria-checked', 'mixed');
+    // A partly ticked group ticks completely, then clears.
+    await user.click(group);
+    expect(group).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Seleziona Libro b' })).toBeChecked();
+    await user.click(group);
+    expect(group).not.toBeChecked();
+    for (const t of ['a', 'b', 'n']) expect(screen.getByRole('checkbox', { name: `Seleziona Libro ${t}` })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Seleziona Libro m' })).toBeChecked();
+  });
+
+  it('opens_the_rest_of_a_long_group', async () => {
+    const user = userEvent.setup();
+    const books = Array.from({ length: 6 }, (_, i) => lbook(`k${i}`, {}, { unit: 1, row: 1, slot: i + 1 }));
+    show({ queue: { books, rows: [], last_printed_at: NOW } });
+    const list = await screen.findByRole('list', { name: 'Senza etichetta' });
+    expect(within(list).getAllByRole('checkbox')).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Altri 3' }));
+    expect(within(screen.getByRole('list', { name: 'Senza etichetta' })).getAllByRole('checkbox')).toHaveLength(6);
+  });
+
+  it('filtering_by_unit_keeps_only_its_rows', async () => {
+    const user = userEvent.setup();
+    const queue: LabelQueue = {
+      last_printed_at: NOW,
+      books: [
+        lbook('a', {}, { unit: 4, row: 1, slot: 1 }),
+        lbook('b', {}, { unit: 4, row: 2, slot: 1 }),
+        lbook('c', {}, { unit: 7, row: 1, slot: 1 }),
+      ],
+      rows: [lrow(4, 1), lrow(4, 2), lrow(7, 1)],
+    };
+    show({ queue });
+    await screen.findByRole('list', { name: 'Senza etichetta' });
+    await user.click(screen.getByRole('combobox', { name: 'Mobile' }));
+    await user.click(await screen.findByRole('option', { name: 'Mobile 4' }));
+    await user.click(await screen.findByRole('button', { name: 'Altri 1' }));
+    // The label of each shelf comes before its books.
+    await waitFor(() =>
+      expect(rowTitles()).toEqual([
+        'Seleziona Senza etichetta',
+        'Seleziona Mobile 4 · ripiano 1',
+        'Seleziona Libro a',
+        'Seleziona Mobile 4 · ripiano 2',
+        'Seleziona Libro b',
+      ]),
+    );
+    expect(screen.queryByText('Ripiani nuovi')).not.toBeInTheDocument();
+  });
+});
+
+describe('first use and empty queue', () => {
+  const firstQueue: LabelQueue = {
+    last_printed_at: null,
+    books: [
+      ...Array.from({ length: 3 }, (_, i) => lbook(`u1-${i}`, {}, { unit: 1, row: 1, slot: i + 1 })),
+      lbook('u2', {}, { unit: 2, row: 1, slot: 1 }),
+      lbook('u3', {}, { unit: 3, row: 1, slot: 1 }),
+      lbook('u4', {}, { unit: 4, row: 1, slot: 1 }),
+      lbook('u5', {}, { unit: 5, row: 1, slot: 1 }),
+    ],
+    rows: [lrow(1, 1)],
+  };
+
+  it('first_use_offers_the_units', async () => {
+    const user = userEvent.setup();
+    show({ queue: firstQueue });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Un mobile alla volta' })).toBeInTheDocument();
+    expect(screen.getByText('7 libri e 1 ripiano senza etichetta · nessuna stampa finora')).toBeInTheDocument();
+    const units = screen.getByRole('group', { name: 'Mobili da cui cominciare' });
+    const buttons = within(units).getAllByRole('button');
+    expect(buttons).toHaveLength(4);
+    expect(within(buttons[0]!).getByText('Mobile 1')).toBeInTheDocument();
+    expect(await within(buttons[0]!).findByText('Soggiorno · 3 ripiani')).toBeInTheDocument();
+    expect(within(buttons[0]!).getByText('3 libri · 1 foglio')).toBeInTheDocument();
+    expect(buttons[3]).toHaveTextContent('Altri 2 mobili');
+    // Picking a unit is picking it in the filter: its shelf label comes first.
+    await user.click(buttons[0]!);
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(rowTitles()[1]).toBe('Seleziona Mobile 1 · ripiano 1'));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1 + 3); // the group box and three rows shown
+    await user.click(buttons[3]!);
+    expect(within(screen.getByRole('group', { name: 'Mobili da cui cominciare' })).getAllByRole('button')).toHaveLength(5);
+  });
+
+  it('empty_queue_says_everything_is_up_to_date', async () => {
+    show({ queue: { books: [], rows: [], last_printed_at: NOW } });
+    expect(await screen.findByText('Tutte le etichette sono a posto')).toBeInTheDocument();
+    expect(screen.getByText(/Ristampa l'etichetta/)).toBeInTheDocument();
+    expect(screen.getByText('Ultima stampa oggi')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('books from the library', () => {
+  it('books_from_the_library_view_replace_the_queue', async () => {
+    const user = userEvent.setup();
+    const queue: LabelQueue = {
+      last_printed_at: NOW,
+      books: [lbook('a', {}, { unit: 1, row: 2, slot: 1 }), lbook('b', {}, { unit: 1, row: 1, slot: 1 }), lbook('c', {})],
+      rows: [lrow(1, 1)],
+    };
+    const { platform, router } = show({ queue }, '/labels?books=b,a');
+    expect(await screen.findByText('Scelti da Libri · 2')).toBeInTheDocument();
+    // One group, in the order asked; the queue and its shelves stay out.
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(rowTitles()).toEqual(['Seleziona Da stampare', 'Seleziona Libro b', 'Seleziona Libro a']);
+    expect(platform.calls.some((c) => c.path.startsWith('/api/v1/labels/queue'))).toBe(false);
+    expect(platform.calls.find((c) => c.path === '/api/v1/labels/books')?.body).toEqual({ book_ids: ['b', 'a'] });
+    await user.click(screen.getByRole('button', { name: 'Torna alla coda' }));
+    await screen.findByRole('list', { name: 'Senza etichetta' });
+    expect(router.state.location.search).toBe('');
+  });
+});
+
+describe('errors', () => {
+  it('old_server_shows_the_update_message', async () => {
+    show({ oldServer: true });
+    expect(await screen.findByText('Il server è a una versione precedente: aggiornalo per stampare le etichette.')).toBeInTheDocument();
+  });
+
+  it('shows_the_error_state_when_the_queue_cannot_be_read', async () => {
+    show({ failQueue: true });
+    expect(await screen.findByRole('button', { name: /Riprova/ })).toBeInTheDocument();
+  });
+});
+
+describe('sidebar entry', () => {
+  it('nav_item_hidden_for_guests', async () => {
+    show({ role: 'guest', queue: threeGroups }, '/labels');
+    await screen.findByRole('heading', { level: 1, name: 'Etichette' });
+    expect(screen.queryByRole('link', { name: /Etichette/ })).not.toBeInTheDocument();
+  });
+
+  it('badge_counts_the_queue', async () => {
+    show({ role: 'member', queue: threeGroups }, '/labels');
+    const link = await screen.findByRole('link', { name: /Etichette/ });
+    expect(await within(link).findByText('6')).toBeInTheDocument();
+    expect(link).toHaveAccessibleName(/6 etichette da stampare/);
+    await act(async () => {});
+  });
+});

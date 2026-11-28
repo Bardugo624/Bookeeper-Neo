@@ -24,5 +24,90 @@
     }
   },
   "action": "Labels",
-  "menu": "Label"
+  "menu": "Label",
+  "nav": "Labels",
+  "badge": {
+    "one": "{count} label to print",
+    "other": "{count} labels to print"
+  },
+  "loading": "Loading the labels",
+  "counts": {
+    "books": {
+      "one": "{n} book",
+      "other": "{n} books"
+    },
+    "rows": {
+      "one": "{n} shelf",
+      "other": "{n} shelves"
+    },
+    "sheets": {
+      "one": "{n} sheet",
+      "other": "{n} sheets"
+    },
+    "units": {
+      "one": "{n} cabinet",
+      "other": "{n} cabinets"
+    }
+  },
+  "header": {
+    "toPrint": "{n} to print",
+    "lastOn": "last printed on {date}",
+    "lastToday": "last printed today",
+    "firstUse": "{items} without a label · nothing printed yet",
+    "and": "{a} and {b}",
+    "emptyOn": "Last printed on {date}",
+    "emptyToday": "Last printed today",
+    "emptyNever": "Nothing printed yet",
+    "picked": "{n} labels"
+  },
+  "filter": {
+    "label": "Cabinet",
+    "all": "All"
+  },
+  "groups": {
+    "new": "No label yet",
+    "newHint": "In shelf order",
+    "moved": "Moved since printing",
+    "movedHint": "The label on the spine still shows the old place",
+    "rows": "New shelves",
+    "rowsHint": "For the edge of the shelf",
+    "books": "To print",
+    "booksHint": "In the order you picked them",
+    "select": "Select {title}",
+    "more": "{count} more",
+    "less": "Show less"
+  },
+  "row": {
+    "select": "Select {title}",
+    "title": "{name} · shelf {row}",
+    "sub": "shelf label",
+    "unplaced": "Not placed",
+    "number": "No. {n}",
+    "newNumber": "new number",
+    "was": "was {old}, now {now}"
+  },
+  "picked": {
+    "title": "Picked from Books · {count}",
+    "back": "Back to the queue",
+    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks."
+  },
+  "firstUse": {
+    "title": "One cabinet at a time",
+    "text": "Labels come out in the order of the books on the shelves, left to right, so you can stick them on as you walk along the cabinet. Choose where to start.",
+    "others": {
+      "one": "{count} other cabinet",
+      "other": "{count} other cabinets"
+    },
+    "list": "Cabinets to start from",
+    "meta": "{room} · {shelves}",
+    "counts": "{books} · {sheets}"
+  },
+  "empty": {
+    "title": "All the labels are up to date",
+    "text": "New books, moved books and new shelves will show up here. To redo a damaged label, open the book and choose “Reprint the label”."
+  },
+  "oldServer": {
+    "title": "Server out of date",
+    "text": "The server is on an older version: update it to print labels."
+  }
 }
