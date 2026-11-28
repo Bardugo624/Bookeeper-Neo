@@ -281,6 +281,7 @@ Tutte le chiamate richiedono `who.require(Role::Member)`, tranne `resolve` e il 
   - `UPDATE_OPENAPI=1 cargo test -p bookeeper-core --test openapi -- --include-ignored`, poi `npm run gen -w @bookeeper/api`;
   - `cargo test -p bookeeper-core --test openapi_errors` deve passare: ogni operazione con un parametro nel percorso documenta il 404.
 - **JS:** `npm test -w <pacchetto>` e `npm run typecheck -w <pacchetto>`.
+- **Nomi dei file:** un test porta il nome del suo componente con le stesse maiuscole (`SheetBar.test.tsx`). `caseCollisions.test.ts` vieta due nomi che differiscono solo per le maiuscole.
 - **Lancio:** con `CARGO_TARGET_DIR=/home/user/.cache/bk-cargo-target CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0`.
 
 ## Hotfix (i P3 della 11A)

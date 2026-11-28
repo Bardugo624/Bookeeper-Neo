@@ -1077,3 +1077,9 @@
 2026-11-28T21:34:32Z	bookeeper-fase-12	labels-page	qa	opus	PASS	-	-	-	60
 2026-11-28T21:36:52Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	134
 2026-11-28T21:40:23Z	bookeeper-fase-12	hotfix-lookup-copy	dwarf	sonnet	-	-	-	-	49
+2026-11-28T21:41:40Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	98
+2026-11-28T21:42:46Z	bookeeper-fase-12	hotfix-lookup-copy	qa	opus	PASS	-	-	-	58
+2026-11-28T21:44:38Z	bookeeper-fase-12	labels-scan	dwarf	sonnet	-	-	-	-	102
+2026-11-28T21:46:10Z	bookeeper-fase-12	labels-scan	qa	opus	PASS	-	-	-	82
+2026-11-28T21:48:53Z	bookeeper-fase-12	labels-fill	dwarf	sonnet	-	-	-	-	154
+2026-11-28T21:50:41Z	bookeeper-fase-12	labels-fill	qa	opus	PASS	-	-	-	98
