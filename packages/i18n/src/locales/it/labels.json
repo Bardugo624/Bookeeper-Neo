@@ -24,5 +24,88 @@
     }
   },
   "action": "Etichette",
-  "menu": "Etichetta"
+  "menu": "Etichetta",
+  "nav": "Etichette",
+  "badge": {
+    "one": "{count} etichetta da stampare",
+    "other": "{count} etichette da stampare"
+  },
+  "loading": "Caricamento delle etichette",
+  "counts": {
+    "books": {
+      "one": "{n} libro",
+      "other": "{n} libri"
+    },
+    "rows": {
+      "one": "{n} ripiano",
+      "other": "{n} ripiani"
+    },
+    "sheets": {
+      "one": "{n} foglio",
+      "other": "{n} fogli"
+    }
+  },
+  "header": {
+    "toPrint": "{n} da stampare",
+    "lastOn": "ultima stampa il {date}",
+    "lastToday": "ultima stampa oggi",
+    "firstUse": "{items} senza etichetta · nessuna stampa finora",
+    "and": "{a} e {b}",
+    "emptyOn": "Ultima stampa il {date}",
+    "emptyToday": "Ultima stampa oggi",
+    "emptyNever": "Nessuna stampa finora",
+    "picked": {
+      "one": "{n} etichetta",
+      "other": "{n} etichette"
+    }
+  },
+  "filter": {
+    "label": "Mobile",
+    "all": "Tutti"
+  },
+  "groups": {
+    "new": "Senza etichetta",
+    "newHint": "In ordine di scaffale",
+    "moved": "Spostati dopo la stampa",
+    "movedHint": "L'etichetta sul dorso dice ancora il posto vecchio",
+    "rows": "Ripiani nuovi",
+    "rowsHint": "Per il bordo del ripiano",
+    "books": "Da stampare",
+    "booksHint": "Nell'ordine in cui li hai scelti",
+    "select": "Seleziona {title}",
+    "more": "Altri {count}",
+    "less": "Mostra meno"
+  },
+  "row": {
+    "select": "Seleziona {title}",
+    "title": "{name} · ripiano {row}",
+    "sub": "etichetta del ripiano",
+    "unplaced": "Non collocato",
+    "number": "N. {n}",
+    "newNumber": "nuovo numero",
+    "was": "era {old}, ora {now}"
+  },
+  "picked": {
+    "title": "Scelti da Libri · {count}",
+    "back": "Torna alla coda",
+    "none": "Nessuno di questi libri può avere un'etichetta: forse non ci sono più, oppure sono e-book o audiolibri."
+  },
+  "firstUse": {
+    "title": "Un mobile alla volta",
+    "text": "Le etichette escono nell'ordine dei libri sui ripiani, da sinistra a destra: così le attacchi camminando lungo il mobile. Scegli da quale cominciare.",
+    "others": {
+      "one": "Altro {count} mobile",
+      "other": "Altri {count} mobili"
+    },
+    "list": "Mobili da cui cominciare",
+    "counts": "{books} · {sheets}"
+  },
+  "empty": {
+    "title": "Tutte le etichette sono a posto",
+    "text": "I libri nuovi, quelli spostati e i ripiani nuovi compariranno qui. Per rifare un'etichetta rovinata, apri il libro e scegli «Ristampa l'etichetta»."
+  },
+  "oldServer": {
+    "title": "Server non aggiornato",
+    "text": "Il server è a una versione precedente: aggiornalo per stampare le etichette."
+  }
 }
