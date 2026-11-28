@@ -107,5 +107,43 @@
   "oldServer": {
     "title": "Server non aggiornato",
     "text": "Il server è a una versione precedente: aggiornalo per stampare le etichette."
+  },
+  "bar": {
+    "format": "Formato",
+    "option": "{name} · {w} × {h} mm · {per} per foglio",
+    "formats": {
+      "dorso": "Dorso",
+      "striscia": "Striscia",
+      "grande": "Grande"
+    },
+    "meter": "Caselle del foglio",
+    "none": "Nessuna etichetta scelta",
+    "oneSheet": {
+      "one": "{n} etichetta, dalla casella {from}",
+      "other": "{n} etichette, dalla casella {from}"
+    },
+    "manySheets": {
+      "one": "{n} etichetta, {sheets} fogli",
+      "other": "{n} etichette, {sheets} fogli"
+    },
+    "cells": "{n} di {total} caselle",
+    "lastSheet": "ultimo foglio {n} di {total}",
+    "legend": {
+      "used": "già usate",
+      "mine": "questa stampa",
+      "free": "libere"
+    },
+    "missing": "Ne mancano {n} per finire il foglio",
+    "full": "Il foglio è pieno",
+    "preview": "Anteprima",
+    "asked": "Le hai stampate?",
+    "savedAs": "Salvato «{file}» · {n} etichette, caselle {from}–{to}. Quelle stampate escono dalla coda.",
+    "yes": "Sì, sono stampate",
+    "notYet": "Non ancora",
+    "saving": "Registro la stampa…",
+    "removed": {
+      "one": "{n} etichetta tolta dalla coda",
+      "other": "{n} etichette tolte dalla coda"
+    }
   }
 }
