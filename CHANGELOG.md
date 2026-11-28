@@ -14,6 +14,50 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.4.0] - 2026-11-28
+
+### Added
+
+- **Etichette**: una sezione nuova raccoglie in una coda le etichette da
+  stampare. Ci sono i libri senza etichetta, quelli spostati dopo la stampa e
+  i ripiani nuovi, in ordine di scaffale. La barra in fondo dice quante
+  caselle del foglio userai: «22 etichette, dalla casella 25 · 46 di 65
+  caselle».
+- **Tre formati di fogli A4 adesivi**: Dorso (38 × 21 mm, 65 per foglio, tipo
+  Avery L7651), Striscia (46 × 11 mm, 84 per foglio, tipo Avery L7656) per i
+  dorsi sottili e i bordi dei ripiani, e Grande (48 × 25 mm). Sul dorso la
+  collocazione «12 · 3» è grande, con il numero d'inventario e il titolo.
+- **Anteprima del foglio vero**: prima di creare il PDF vedi il foglio come
+  uscirà. Tocchi la prima casella libera del foglio che hai in mano, così le
+  caselle già usate non si sprecano. Dopo il salvataggio l'app chiede «Le hai
+  stampate?»: solo il sì toglie le etichette dalla coda.
+- **Calibrare la stampante**: una pagina di prova e due correzioni in
+  millimetri, una volta sola per ogni computer.
+- **Numeri d'inventario**: un libro senza numero lo riceve quando stampi la
+  sua etichetta.
+- **Le etichette sul telefono**: la scansione legge i codici delle etichette.
+  Quella di un libro apre il libro. Quella di un ripiano lo mostra, con
+  «Riempi questo ripiano»: scansioni i libri e finiscono lì, e se un libro
+  stava altrove l'app ti dice che la sua etichetta va rifatta.
+- Da Libri, «Etichette» sulla selezione e «Ristampa l'etichetta» sul libro
+  portano alla pagina con quei libri.
+
+### Changed
+
+- **Le etichette nei PDF** usano Inter, incorporato, e un codice che dice
+  quale libro o quale ripiano è, non dove si trova. Il vecchio formato con la
+  posizione nel codice non si stampa più.
+
+### Fixed
+
+- **Lettore**: le tacche dei capitoli sporgono di nuovo dalla barra di
+  avanzamento, e all'ultima pagina la percentuale dice 100%.
+- **Lettore**: con «Editore», Times New Roman e Times contano come caratteri
+  con un nome.
+- **Ricerca ISBN**: quando nessuna fonte conosce un ISBN e una non ha
+  risposto, il messaggio dice di riprovare più tardi.
+
+
 ## [2.3.1] - 2026-11-28
 
 ### Added
