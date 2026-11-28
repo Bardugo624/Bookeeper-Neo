@@ -151,7 +151,10 @@
     "full": "The sheet is full",
     "preview": "Preview",
     "asked": "Did you print them?",
-    "savedAs": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue.",
+    "savedAs": {
+      "one": "Saved “{file}” · {n} label, cell {from}. Printed labels leave the queue.",
+      "other": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue."
+    },
     "yes": "Yes, they're printed",
     "notYet": "Not yet",
     "saving": "Recording the print…",

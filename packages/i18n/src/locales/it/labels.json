@@ -151,7 +151,10 @@
     "full": "Il foglio è pieno",
     "preview": "Anteprima",
     "asked": "Le hai stampate?",
-    "savedAs": "Salvato «{file}» · {n} etichette, caselle {from}–{to}. Quelle stampate escono dalla coda.",
+    "savedAs": {
+      "one": "Salvato «{file}» · {n} etichetta, casella {from}. Quelle stampate escono dalla coda.",
+      "other": "Salvato «{file}» · {n} etichette, caselle {from}–{to}. Quelle stampate escono dalla coda."
+    },
     "yes": "Sì, sono stampate",
     "notYet": "Non ancora",
     "saving": "Registro la stampa…",
