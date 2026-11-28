@@ -16,6 +16,15 @@ const STATUS_KEY: Record<SourceStatus, string> = {
   not_configured: 'notSet',
 };
 
+/** The display name of a source id: the translated name, "Anna's Archive", or the id itself. */
+function sourceName(t: (key: string) => string, id: string): string {
+  if (id === 'annas-archive') return "Anna's Archive";
+  const key = `books.lookup.sources.names.${id}`;
+  const name = t(key);
+  // The i18n `t` returns the key path for a missing key; an unnamed id stays as it is.
+  return name === key ? id : name;
+}
+
 /** The "Sources" box: one row per source the core asked, in its order. */
 function Sources({ providers, onRetry, retrying }: { providers: LookupProviders; onRetry?: () => void; retrying?: boolean }) {
   const t = useT();
@@ -27,7 +36,7 @@ function Sources({ providers, onRetry, retrying }: { providers: LookupProviders;
         const status = p.status as SourceStatus;
         return {
           id: p.id,
-          name: t(`books.lookup.sources.names.${p.id}`, { defaultValue: p.id }),
+          name: sourceName(t, p.id),
           status,
           statusLabel: t(`books.lookup.sources.status.${STATUS_KEY[status] ?? 'down'}`),
         };
@@ -48,7 +57,7 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
     <>
       {outcome.kind === 'found' ? (
         <p className={styles.notice} role="status">
-          {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => t(`books.lookup.sources.names.${s}`, { defaultValue: s })).join(', ') })}
+          {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => sourceName(t, s)).join(', ') })}
         </p>
       ) : null}
       {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
