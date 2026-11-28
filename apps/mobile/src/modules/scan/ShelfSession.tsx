@@ -49,7 +49,7 @@ export function ShelfSession({ picked, shelves, onDone }: ShelfSessionProps) {
           {t('mscan.shelf.session.counter', { count: countPlaced(state.steps) })}
         </p>
       </header>
-      <CameraView camera={camera} notice={session.notice} setVideo={setVideo} hidden={blocked} />
+      <CameraView camera={camera} notice={session.notice} setVideo={setVideo} hidden={blocked} hint={t('mscan.shelf.session.hint')} />
       {blocked ? (
         <BlockedState reason={camera.status as 'denied' | 'unavailable'} onRetry={camera.retry} onManual={session.submitManual} />
       ) : null}

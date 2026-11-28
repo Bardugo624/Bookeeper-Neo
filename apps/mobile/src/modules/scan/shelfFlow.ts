@@ -41,7 +41,7 @@ async function place(
 ): Promise<Outcome> {
   const was = book.placement ?? null;
   if (was && was.shelf_id === target.shelfId && was.row_index === target.row) {
-    return { kind: 'here', title: book.title, slot: was.slot_index };
+    return { kind: 'here', title: book.title, slot: was.slot_index, ...(viaLabel ? { viaLabel } : {}) };
   }
   let slot: number;
   try {

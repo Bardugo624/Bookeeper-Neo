@@ -38,7 +38,7 @@ export interface Feedback {
 
 export type Outcome =
   | { kind: 'step'; step: Step }
-  | { kind: 'here'; title: string; slot: number }
+  | { kind: 'here'; title: string; slot: number; viaLabel?: boolean }
   | { kind: 'need-title' }
   | { kind: 'unknown-label' }
   | { kind: 'full' };
@@ -126,7 +126,8 @@ export function reduce(state: SessionState, action: Action): SessionState {
       const { outcome } = action;
       if (outcome.kind === 'step') return record(state, outcome.step);
       if (outcome.kind === 'here') {
-        return { ...state, busy: false, feedback: { kind: 'here', title: outcome.title, slot: outcome.slot } };
+        return { ...state, busy: false, feedback: { kind: 'here', title: outcome.title, slot: outcome.slot, viaLabel: outcome.viaLabel },
+        };
       }
       if (outcome.kind === 'unknown-label') {
         return { ...state, busy: false, feedback: { kind: 'unknownLabel', title: action.isbn } };

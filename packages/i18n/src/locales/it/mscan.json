@@ -3,7 +3,7 @@
   "title": "Scansiona",
   "camera": {
     "label": "Anteprima della fotocamera",
-    "hint": "Inquadra il codice a barre del libro o un'etichetta",
+    "hint": "Inquadra il codice a barre sul retro del libro",
     "starting": "Avvio della fotocamera…",
     "torchOn": "Accendi la torcia",
     "torchOff": "Spegni la torcia",

@@ -16,7 +16,7 @@ async function begin(w: ShelfWorld, s: Server = {}) {
   renderScan(platform, '/scan/shelf');
   await user.click(await screen.findByRole('button', { name: /Libreria/ }));
   await user.click(await screen.findByRole('button', { name: /Ripiano 1/ }));
-  await screen.findByText('Inquadra il codice a barre sul retro del libro');
+  await screen.findByText('Inquadra l\'etichetta o il codice a barre del libro');
   return { user, platform };
 }
 

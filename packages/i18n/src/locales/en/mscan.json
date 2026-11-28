@@ -3,7 +3,7 @@
   "title": "Scan",
   "camera": {
     "label": "Camera preview",
-    "hint": "Point at the book's barcode or a label",
+    "hint": "Point at the barcode on the back of the book",
     "starting": "Starting the camera…",
     "torchOn": "Turn the torch on",
     "torchOff": "Turn the torch off",
