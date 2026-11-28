@@ -86,7 +86,7 @@ export function SessionFeedback({ feedback, shelves, busy, onRetry }: SessionFee
       </>,
     );
   }
-  if (feedback.kind === 'here' && feedback.viaLabel) return card(t('mscan.shelf.feedback.hereOnRow'));
+  if (feedback.kind === 'here') return card(t('mscan.shelf.feedback.hereOnRow'));
   return (
     <div className={failed ? styles.feedbackError : styles.feedback} role={failed ? 'alert' : 'status'}>
       <span>{lineOf(t, feedback, shelves)}</span>
