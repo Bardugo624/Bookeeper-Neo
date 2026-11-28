@@ -211,6 +211,7 @@ pub struct PrintedRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ResolveQuery {
     /// A label code: `BK:412` or `SH:12.3`.
     pub code: String,

@@ -6056,12 +6056,12 @@ export interface operations {
     };
     labels_resolve: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
+            query: {
                 /** @description A label code: `BK:412` or `SH:12.3`. */
                 code: string;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
