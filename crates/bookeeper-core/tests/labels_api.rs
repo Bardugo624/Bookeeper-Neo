@@ -154,7 +154,15 @@ async fn route_returns_a_pdf_with_the_skipped_count() {
     assert!(cd.contains("etichette-") && cd.ends_with(".pdf\""), "{cd}");
     assert!(body.starts_with(b"%PDF-"));
     assert_eq!(pages(&body), 1);
-    assert_eq!(runs(&[label(1, "Dune")])[0][..2], ["12 \u{b7} 3", "N. 1"]);
+    // The book sits on shelf 1, row index 1 (shelf row 2), slot index 4 (slot 5).
+    let placed = Label {
+        shelf_code: 1,
+        shelf_name: Some("Studio".into()),
+        row: 2,
+        slot: 5,
+        ..label(1, "Dune")
+    };
+    assert_eq!(runs(&[placed])[0][..2], ["1 \u{b7} 2", "N. 1"]);
 }
 
 #[tokio::test]
@@ -638,4 +646,20 @@ async fn old_pdf_route_still_works() {
     assert_eq!(st, 200);
     assert_eq!(h["x-labels-skipped"], "1");
     assert!(body.starts_with(b"%PDF-"));
+}
+
+#[tokio::test]
+async fn resolve_code_is_a_query_parameter() {
+    let s = seed(Role::Owner, None, None).await;
+    let (st, doc) = get(&s, "/api/v1/openapi.json").await;
+    assert_eq!(st, 200);
+    let params = doc["paths"]["/api/v1/labels/resolve"]["get"]["parameters"]
+        .as_array()
+        .expect("parameters");
+    let code = params
+        .iter()
+        .find(|p| p["name"] == "code")
+        .expect("code parameter");
+    assert_eq!(code["in"], "query");
+    assert_eq!(code["required"], true);
 }

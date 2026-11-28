@@ -4362,7 +4362,7 @@
         "parameters": [
           {
             "name": "code",
-            "in": "path",
+            "in": "query",
             "description": "A label code: `BK:412` or `SH:12.3`.",
             "required": true,
             "schema": {
