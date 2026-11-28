@@ -13,13 +13,8 @@ use super::{Metadata, Provider, ProviderError};
 
 const NAME: &str = "annas-archive";
 
-/// Mirrors tried in order (same list as the Go provider).
-const MIRRORS: [&str; 4] = [
-    "https://annas-archive.org",
-    "https://annas-archive.gl",
-    "https://annas-archive.li",
-    "https://annas-archive.se",
-];
+/// Only this domain is ever contacted.
+const MIRRORS: [&str; 1] = ["https://annas-archive.gl"];
 
 /// Budget for a single domain.
 const PER_MIRROR_TIMEOUT: Duration = Duration::from_secs(6);
