@@ -1047,3 +1047,5 @@
 2026-11-28T19:44:50Z	bookeeper-fase-11a	sources-desktop	qa	opus	FAIL	-	-	-	91
 2026-11-28T19:54:47Z	bookeeper-fase-11a	sources-desktop	dwarf	sonnet	-	-	-	-	116
 2026-11-28T19:56:33Z	bookeeper-fase-11a	sources-desktop	qa	opus	FAIL	-	-	-	97
+2026-11-28T20:04:18Z	bookeeper-fase-11a	sources-desktop	dwarf	opus	-	-	-	-	124
+2026-11-28T20:05:21Z	bookeeper-fase-11a	sources-desktop	qa	opus	PASS	-	-	-	54
