@@ -101,6 +101,8 @@
   justify-self: end;
   display: inline-flex;
   border-radius: 50%;
+  /* Light track on any cover, in both themes. */
+  --ring-track: color-mix(in srgb, var(--bk-cover-light) 60%, transparent);
   /* No disc under the ring: at 0% it is an empty ring on the cover. */
   filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--bk-scrim) 55%, transparent));
 }
