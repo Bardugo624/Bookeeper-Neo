@@ -83,6 +83,7 @@ pub async fn lookup_isbn(
     responses(
         (status = 200, description = "Metadata (null when unknown) and source statuses", body = LookupReport),
         (status = 401, description = "unauthorized, token_expired or device_revoked", body = ApiErrorBody),
+        (status = 404, description = "not_found: unknown route; an unknown ISBN is a 200 with metadata null", body = ApiErrorBody),
         (status = 422, description = "validation: invalid ISBN", body = ApiErrorBody),
     )
 )]
