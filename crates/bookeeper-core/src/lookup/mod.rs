@@ -244,12 +244,7 @@ impl LookupService {
 
         // Contract order, whatever the merge order is.
         const ORDER: [&str; 4] = ["sbn", "google-books", "open-library", "loc"];
-        providers.sort_by_key(|s| {
-            ORDER
-                .iter()
-                .position(|n| *n == s.id)
-                .unwrap_or(ORDER.len())
-        });
+        providers.sort_by_key(|s| ORDER.iter().position(|n| *n == s.id).unwrap_or(ORDER.len()));
         let merged = merge(isbn_13, results);
         if merged.is_some() {
             self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
