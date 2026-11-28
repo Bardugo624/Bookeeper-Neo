@@ -1069,3 +1069,8 @@
 2026-11-28T21:19:01Z	bookeeper-fase-12	hotfix-lookup-copy	dwarf	sonnet	-	-	-	-	125
 2026-11-28T21:19:54Z	bookeeper-fase-12	labels-render	qa	opus	PASS	-	-	-	135
 2026-11-28T21:20:01Z	bookeeper-fase-12	hotfix-lookup-copy	qa	opus	FAIL	-	-	-	49
+2026-11-28T21:23:55Z	bookeeper-fase-12	labels-api	dwarf	sonnet	-	-	-	-	233
+2026-11-28T21:25:34Z	bookeeper-fase-12	labels-api	qa	opus	PASS	trap	utoipa intoparams structs used for query strings need into params parameter in query otherwise openapi json documents	`utoipa::IntoParams` structs used for query strings need `#[into_params(parameter_in = Query)]`, otherwise openapi.json documents… [crates/bookeeper-core/src/api/annotations.rs]	90	1
+2026-11-28T21:30:32Z	bookeeper-fase-12	labels-page	dwarf	sonnet	-	-	-	-	292
+2026-11-28T21:32:26Z	bookeeper-fase-12	labels-page	qa	opus	FAIL	verify	from apps desktop npx vitest run src modules labels runs the labels page tests in about 5 s	from apps/desktop, `npx vitest run src/modules/labels` runs the labels page tests in about 5 s [apps/desktop/src/modules/labels/labelsPage.test.tsx]	105	1
+2026-11-28T21:33:24Z	bookeeper-fase-12	labels-page	dwarf	sonnet	-	-	-	-	52
