@@ -84,14 +84,22 @@ impl Provider for GoogleBooks {
             )));
         }
         if !status.is_success() {
-            // Other 4xx: definitive "no record" from the provider's side.
-            return Ok(None);
+            // Other 4xx (bad key, API disabled...): a failure, not "no record".
+            return Err(ProviderError(format!(
+                "google-books: status {}",
+                status.as_u16()
+            )));
         }
         let body = read_limited(resp, MAX_BODY)
             .await
-            .map_err(|e| ProviderError(format!("google-books: {e}")))?;
+            .map_err(|e| ProviderError(format!("google-books: {}", strip_url(&e))))?;
         parse(&body, isbn_13)
     }
+}
+
+/// Drops any ` for url (...)` tail: the URL carries the key.
+fn strip_url(e: &str) -> &str {
+    e.split(" for url (").next().unwrap_or(e)
 }
 
 fn encode_component(s: &str) -> String {

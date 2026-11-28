@@ -196,6 +196,18 @@ async fn google_429_is_rate_limited() {
 }
 
 #[tokio::test]
+async fn google_400_is_an_error_not_empty() {
+    use bookeeper_core::lookup::{LookupService, SourceStatus};
+    use std::sync::Arc;
+    let (base, _rx) = serve("400 Bad Request", "{}");
+    let g = GoogleBooks::with_base_url(reqwest::Client::new(), &base).with_key(Some("k".into()));
+    let svc = LookupService::with_providers(vec![Arc::new(g)]);
+    let r = svc.lookup_report(ISBN, true, 0).await;
+    assert_eq!(r.providers[0].status, SourceStatus::Error);
+    assert_eq!(svc.cache_len(), 0);
+}
+
+#[tokio::test]
 async fn the_key_never_appears_in_errors() {
     let g = GoogleBooks::with_base_url(reqwest::Client::new(), "http://127.0.0.1:1")
         .with_key(Some("SECRET-KEY".into()));
@@ -319,13 +331,13 @@ mod statuses {
         assert_eq!(
             got,
             vec![
-                ("google-books", SourceStatus::RateLimited),
                 ("sbn", SourceStatus::Found),
+                ("google-books", SourceStatus::RateLimited),
                 ("open-library", SourceStatus::Timeout),
                 ("loc", SourceStatus::Error),
             ]
         );
-        let j = serde_json::to_value(&r.providers[0]).unwrap();
+        let j = serde_json::to_value(&r.providers[1]).unwrap();
         assert_eq!(j["status"], "rate_limited");
     }
 

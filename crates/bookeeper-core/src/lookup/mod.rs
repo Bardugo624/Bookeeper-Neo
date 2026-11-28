@@ -226,11 +226,14 @@ impl LookupService {
         }
         let mut results: Vec<(&'static str, Metadata)> = Vec::new();
         let mut providers = Vec::new();
+        let mut all_settled = true;
         for (p, t) in self.providers.iter().zip(tasks) {
             let (status, m) = t.await.unwrap_or((SourceStatus::Error, None));
             if let Some(m) = m {
                 results.push((p.name(), m));
             }
+            // The hidden source counts too: a failure there is not a "not found".
+            all_settled &= status.settled();
             if p.name() != HIDDEN_PROVIDER {
                 providers.push(ProviderStatus {
                     id: p.name().to_string(),
@@ -239,7 +242,14 @@ impl LookupService {
             }
         }
 
-        let all_settled = providers.iter().all(|s| s.status.settled());
+        // Contract order, whatever the merge order is.
+        const ORDER: [&str; 4] = ["sbn", "google-books", "open-library", "loc"];
+        providers.sort_by_key(|s| {
+            ORDER
+                .iter()
+                .position(|n| *n == s.id)
+                .unwrap_or(ORDER.len())
+        });
         let merged = merge(isbn_13, results);
         if merged.is_some() {
             self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
