@@ -254,3 +254,25 @@ test("the reader trial is gone", () => {
     assert.ok(!existsSync(new URL(`../${p}`, import.meta.url)), p);
   }
 });
+
+test("the_google_key_reaches_the_server_without_being_printed", () => {
+  const compose = read("ops/vps/deploy/docker-compose.yml");
+  assert.match(compose, /^\s+BOOKEEPER_GOOGLE_BOOKS_KEY: \$\{BOOKEEPER_GOOGLE_BOOKS_KEY:-\}\s*$/m);
+  const text = wf("vps-deploy.yml");
+  const lines = code(text);
+  const write = lines.findIndex((l) => l.includes("/opt/bookeeper/.env"));
+  const deploy = lines.findIndex((l) => l.includes("bash /opt/bookeeper/deploy.sh"));
+  assert.ok(write > 0 && write < deploy, ".env is written before deploy.sh");
+  assert.match(lines.join("\n"), /chmod 600 \/opt\/bookeeper\/\.env/);
+  // The secret goes through an env var into printf, then ssh's stdin.
+  assert.match(text, /GOOGLE_BOOKS_API_KEY: \$\{\{ secrets\.GOOGLE_BOOKS_API_KEY \}\}/);
+  assert.match(text, /printf 'BOOKEEPER_GOOGLE_BOOKS_KEY=%s\\n' "\$GOOGLE_BOOKS_API_KEY" \|/);
+  // Nowhere else: not in a command line, not echoed.
+  for (const l of lines) {
+    if (l.includes("secrets.GOOGLE_BOOKS_API_KEY")) continue;
+    if (/printf 'BOOKEEPER_GOOGLE_BOOKS_KEY/.test(l)) continue;
+    assert.doesNotMatch(l, /GOOGLE_BOOKS_API_KEY/, l);
+  }
+  assert.doesNotMatch(text, /ssh vps '[^']*GOOGLE_BOOKS/);
+  assert.doesNotMatch(text, /echo[^\n]*GOOGLE_BOOKS/);
+});
