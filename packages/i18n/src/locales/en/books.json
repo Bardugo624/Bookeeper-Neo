@@ -133,7 +133,25 @@
     "notFound": "No provider knows this ISBN. Fill in the details by hand.",
     "failed": "I could not look the ISBN up. {reason} You can fill in the details by hand.",
     "exists": "This ISBN is already in the library: “{title}”.",
-    "openExisting": "Open the existing book"
+    "openExisting": "Open the existing book",
+    "sources": {
+      "title": "Sources",
+      "retry": "Retry",
+      "retryName": "Retry the sources",
+      "names": {
+        "sbn": "SBN (Italian national catalogue)",
+        "google-books": "Google Books",
+        "open-library": "Open Library",
+        "loc": "Library of Congress"
+      },
+      "status": {
+        "found": "Found",
+        "empty": "No record",
+        "down": "Not responding",
+        "limit": "Limit reached",
+        "notSet": "Key not set"
+      }
+    }
   },
   "form": {
     "groups": {

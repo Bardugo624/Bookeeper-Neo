@@ -6,7 +6,7 @@ import { useFormState } from '../../kit';
 import {
   applyMetadata, emptyForm, fromBook, toCreateBody, toPatchBody, validateBook, type BookFormValues,
 } from './bookFormModel';
-import { useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
+import { useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
 import { sameSet } from '../tags';
 import { useBookWrites, type CoverPlan, type SaveResult } from './useBookWrites';
 
@@ -46,6 +46,8 @@ export function useBookEditor(
   const validate = useCallback((v: BookFormValues) => validateBook(v, t), [t]);
   const form = useFormState(initial, validate);
   const [outcome, setOutcome] = useState<LookupOutcome | null>(null);
+  const lookup = useIsbnLookup();
+  const searched = useRef('');
   const [plan, setPlan] = useState<CoverPlan>({ kind: 'keep' });
   // `undefined` until the user picks a color: what is stored then stays as it is.
   const [picked, setColor] = useState<string | null | undefined>(undefined);
@@ -67,12 +69,27 @@ export function useBookEditor(
   }, [next, typed, setValue]);
 
   const start: UseBookEditor['start'] = ({ isbn, outcome: result }) => {
+    searched.current = isbn;
     setOutcome(result);
     const base = { ...form.values, isbn13: isbn.length === 13 ? isbn : '', isbn10: isbn.length === 10 ? isbn : '' };
     const filled = result?.kind === 'found' ? applyMetadata(base, result.metadata) : base;
     for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
       if (filled[key] !== form.values[key]) setValue(key, filled[key]);
     }
+  };
+
+  // "Retry" asks the sources again. The form is filled only if the first answer had nothing, so
+  // what the user already edited stays.
+  const retry = () => {
+    const isbn = searched.current;
+    if (!isbn || lookup.isPending) return;
+    const had = outcome?.kind === 'found';
+    lookup.mutate({ isbn, fresh: true }, {
+      onSuccess: (result) => {
+        if (had) setOutcome(result);
+        else start({ isbn, outcome: result });
+      },
+    });
   };
 
   const { reset: resetForm } = form;
@@ -111,7 +128,7 @@ export function useBookEditor(
 
   return {
     form,
-    outcome,
+    outcome: outcome && outcome.kind !== 'failed' ? { ...outcome, retry, retrying: lookup.isPending } : outcome,
     candidates: outcome?.kind === 'found' ? outcome.metadata.cover_candidates : [],
     plan,
     setPlan,

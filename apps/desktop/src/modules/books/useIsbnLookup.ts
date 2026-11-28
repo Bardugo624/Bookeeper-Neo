@@ -5,10 +5,24 @@ import { ApiError } from '@bookeeper/api';
 import { useClient, useSession } from '../../session';
 import { isbnForms } from './isbn';
 
-export type LookupOutcome =
-  | { kind: 'found'; metadata: Metadata; existing: BookOut | null }
-  | { kind: 'notFound'; existing: BookOut | null }
-  | { kind: 'failed'; error: unknown };
+/** How each visible source fared, in the core's order. */
+export type LookupProviders = Awaited<ReturnType<ReturnType<typeof useClient>['lookupIsbnReport']>>['providers'];
+
+export type LookupOutcome = (
+  | { kind: 'found'; metadata: Metadata; existing: BookOut | null; providers: LookupProviders }
+  | { kind: 'notFound'; existing: BookOut | null; providers: LookupProviders }
+  | { kind: 'failed'; error: unknown }
+) & {
+  /** Asks the sources again, past the core's memory; set by the editor that shows the outcome. */
+  retry?: () => void;
+  retrying?: boolean;
+};
+
+export interface LookupRequest {
+  isbn: string;
+  /** Skip the core's memory of earlier answers. */
+  fresh?: boolean;
+}
 
 /**
  * The book already in the library under this ISBN, in either of its forms (an ISBN-10 and its
@@ -49,19 +63,21 @@ export function useTypedIsbnDuplicate(isbn13: string, isbn10: string, enabled: b
 export const TYPING_PAUSE_MS = 500;
 
 /**
- * ISBN lookup through the core, which merges Google Books, Open Library and Anna's Archive and
- * names the ones that answered in `sources`. The core has no "duplicate ISBN" error, so the library
+ * ISBN lookup through the core, which merges its sources, names the ones that answered in
+ * `sources` and reports how each visible source fared in `providers`. The core has no "duplicate ISBN" error, so the library
  * is searched for the same ISBN too, to point at the copy that is already there.
  */
 export function useIsbnLookup() {
   const client = useClient();
   return useMutation({
-    mutationFn: async (isbn: string): Promise<LookupOutcome> => {
+    mutationFn: async ({ isbn, fresh }: LookupRequest): Promise<LookupOutcome> => {
       const existing = await findExistingByIsbn(client, isbn);
       try {
-        return { kind: 'found', metadata: await client.lookupIsbn(isbn), existing };
+        const report = await client.lookupIsbnReport(isbn, fresh ? { fresh: true } : {});
+        if (!report.metadata) return { kind: 'notFound', existing, providers: report.providers };
+        return { kind: 'found', metadata: report.metadata, existing, providers: report.providers };
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'isbn_not_found') return { kind: 'notFound', existing };
+        if (error instanceof ApiError && error.code === 'isbn_not_found') return { kind: 'notFound', existing, providers: [] };
         return { kind: 'failed', error };
       }
     },
