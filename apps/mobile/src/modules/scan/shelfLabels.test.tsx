@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { FakePlatform, RecordedCall } from '../../platform/testing';
 import { ok } from '../../session/fixtures';
-import { owned, shelfServer, unit, world, type ShelfWorld } from './shelfKit';
+import { CODES, owned, shelfServer, unit, world, type ShelfWorld } from './shelfKit';
 import { err, renderScan, scanPlatform } from './testkit';
 
 const puts = (platform: FakePlatform) =>
@@ -90,6 +90,29 @@ describe('labels in the session', () => {
     open(world(), '/scan/shelf?shelf=s1&row=1');
     await screen.findByText('Libreria, ripiano 1');
     expect(await screen.findByText("Inquadra l'etichetta o il codice a barre del libro")).toBeInTheDocument();
+  });
+
+  it('barcode_here_keeps_the_plain_line', async () => {
+    const w = world();
+    owned(w, 1, { shelf_id: 's1', row_index: 0, slot_index: 0 });
+    const platform = open(w, '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    act(() => platform.scanner.emit({ text: CODES[0]!, format: 'ean_13' }));
+    expect(await screen.findByText('Libro 1 è già qui · posto 1')).toBeInTheDocument();
+    expect(screen.queryByText('Già su questo ripiano')).toBeNull();
+    expect(puts(platform)).toHaveLength(0);
+  });
+
+  it('label_here_is_a_card', async () => {
+    const w = world();
+    owned(w, 1, { shelf_id: 's1', row_index: 0, slot_index: 0 });
+    const platform = open(w, '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    read(platform, 'BK:1');
+    expect(await screen.findByText('Già su questo ripiano')).toBeInTheDocument();
+    expect(screen.getByText('Libro 1').tagName).toBe('P');
+    expect(screen.queryByText(/è già qui/)).toBeNull();
+    expect(puts(platform)).toHaveLength(0);
   });
 
   it('row_label_in_a_session_warns', async () => {
