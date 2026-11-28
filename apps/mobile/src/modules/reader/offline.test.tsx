@@ -117,7 +117,7 @@ describe('the reader without a network', () => {
     expect(share).toHaveTextContent('Condividi');
     const add = items[1]!.querySelector('svg')!.parentElement!.parentElement!;
     expect(add).toHaveTextContent(/^Aggiungi$/);
-    expect(add.querySelector('strong')).toHaveTextContent('Aggiungi');
+    expect(add.closest('strong')).toHaveTextContent('Aggiungi alla schermata Home');
     expect(items[1]).toHaveTextContent('Scegli Aggiungi alla schermata Home.');
     expect(items[0]).toHaveTextContent('Tocca Condividi, in basso.');
   });

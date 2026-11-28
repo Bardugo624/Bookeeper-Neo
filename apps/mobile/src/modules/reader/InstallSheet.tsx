@@ -12,12 +12,12 @@ function rich(text: string, icons: Record<string, ReactNode>): ReactNode[] {
       // Only the icon and the first word stay together; the rest of the name wraps on its own.
       const [first = '', ...rest] = pair[2]!.split(' ');
       return (
-        <span key={i}>
+        <strong key={i}>
           <span className={styles.pair}>
-            <span className={styles.icon}>{icons[pair[1]!]}</span> <strong>{first}</strong>
+            <span className={styles.icon}>{icons[pair[1]!]}</span> {first}
           </span>
-          {rest.length > 0 && <strong>{` ${rest.join(' ')}`}</strong>}
-        </span>
+          {rest.length > 0 && ` ${rest.join(' ')}`}
+        </strong>
       );
     }
     if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
