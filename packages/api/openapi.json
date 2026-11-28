@@ -4784,6 +4784,72 @@
         ]
       }
     },
+    "/api/v1/lookup/isbn/{isbn}/report": {
+      "get": {
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Merged book metadata plus the status of each visible source.",
+        "operationId": "lookup_report",
+        "parameters": [
+          {
+            "name": "isbn",
+            "in": "path",
+            "description": "ISBN-13 or ISBN-10, hyphens allowed",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "description": "Skip the cache and refresh it",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata (null when unknown) and source statuses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: invalid ISBN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -9512,6 +9578,31 @@
           }
         }
       },
+      "LookupReport": {
+        "type": "object",
+        "description": "Merged metadata plus the status of each visible source.",
+        "required": [
+          "providers"
+        ],
+        "properties": {
+          "metadata": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Metadata"
+              }
+            ]
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatus"
+            }
+          }
+        }
+      },
       "MeOut": {
         "type": "object",
         "required": [
@@ -10305,6 +10396,21 @@
           },
           "value": {
             "type": "string"
+          }
+        }
+      },
+      "ProviderStatus": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SourceStatus"
           }
         }
       },
@@ -11422,6 +11528,18 @@
             "type": "string"
           }
         }
+      },
+      "SourceStatus": {
+        "type": "string",
+        "description": "Outcome of one source, as exposed by the report.",
+        "enum": [
+          "found",
+          "empty",
+          "error",
+          "timeout",
+          "rate_limited",
+          "not_configured"
+        ]
       },
       "Stats": {
         "type": "object",

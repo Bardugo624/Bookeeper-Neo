@@ -14,6 +14,15 @@ const rec = (status = 200, body: unknown = {}) => {
 const B = '/api/v1';
 
 describe('resource routes', () => {
+  it('lookup report', async () => {
+    const { c, calls } = rec();
+    await c.lookupIsbnReport('978-0');
+    await c.lookupIsbnReport('978', { fresh: true });
+    expect(calls).toEqual([
+      ['GET', `${B}/lookup/isbn/978-0/report`, undefined],
+      ['GET', `${B}/lookup/isbn/978/report?fresh=true`, undefined],
+    ]);
+  });
   it('books', async () => {
     const { c, calls } = rec();
     await c.createBook({ title: 't' });
