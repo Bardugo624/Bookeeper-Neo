@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RawResponse, SheetItem } from '@bookeeper/api';
+import { renderApp } from '../../app/testing';
+import type { AppModule } from '../../app/types';
+import { fakeConnection, fakePlatform, type FakePlatform } from '../../platform/testing';
+import { ME, ok } from '../../session/fixtures';
+import { CalibrateDialog } from './CalibrateDialog';
+import { DEFAULT_DEVICE, readDevice, writeDevice } from './labelsDevice';
+import { PreviewDialog } from './PreviewDialog';
+import { SheetBar, type SavedSheet } from './SheetBar';
+
+const render = vi.hoisted(() => vi.fn());
+vi.mock('./pdfPreview', () => ({ renderPdfPage: render }));
+
+const proto = window.HTMLElement.prototype as unknown as Record<string, unknown>;
+proto.hasPointerCapture ??= () => false;
+proto.setPointerCapture ??= () => undefined;
+proto.releasePointerCapture ??= () => undefined;
+proto.scrollIntoView ??= () => undefined;
+
+const PDF = new Uint8Array([37, 80, 68, 70]);
+const items: SheetItem[] = Array.from({ length: 22 }, (_, i) => ({ book: `b${i}` }));
+
+interface Sent {
+  mode: string;
+  format: string;
+  first_cell: number;
+  offset_mm: { x: number; y: number };
+  outlines: boolean;
+  lang: string;
+  items: unknown[];
+}
+let sent: Sent[];
+let platform: FakePlatform;
+let answer: (body: Sent) => RawResponse;
+
+const pdfOk = (): RawResponse => ({ status: 200, bytes: PDF, contentType: 'application/pdf', headers: { 'x-labels-count': '22' } });
+
+function Harness() {
+  const [preview, setPreview] = useState(true);
+  const [calibrate, setCalibrate] = useState(false);
+  const [saved, setSaved] = useState<SavedSheet | null>(null);
+  return (
+    <>
+      <SheetBar items={items} saved={saved} onPreview={() => setPreview(true)} onSavedDone={() => setSaved(null)} />
+      {preview ? <PreviewDialog items={items} onClose={() => setPreview(false)} onSaved={setSaved} onCalibrate={() => setCalibrate(true)} /> : null}
+      <CalibrateDialog open={calibrate} onClose={() => setCalibrate(false)} />
+    </>
+  );
+}
+
+function show() {
+  sent = [];
+  const mod: AppModule = { id: 't', routes: [{ path: '/t', element: <Harness /> }] };
+  platform = fakePlatform({
+    connections: { active: 'c1', items: [fakeConnection()] },
+    handler: (r) => (new URL(r.path, 'http://x').pathname === '/api/v1/me' ? ok(ME) : { status: 404, body: { error_code: 'not_found', message: 'x' } }),
+  });
+  const base = platform.transport.bind(platform);
+  platform.transport = (id) => ({
+    ...base(id),
+    async requestRaw(req) {
+      const body = JSON.parse(new TextDecoder().decode(req.body)) as Sent;
+      sent.push(body);
+      return answer(body);
+    },
+  });
+  return renderApp({ platform, modules: [mod], route: '/t' });
+}
+
+beforeEach(() => {
+  render.mockReset();
+  render.mockResolvedValue(2);
+  answer = pdfOk;
+  writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 25 } });
+});
+afterEach(() => window.localStorage.clear());
+
+describe('PreviewDialog', () => {
+  it('preview_requests_the_sheet_with_the_chosen_first_cell', async () => {
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ mode: 'preview', format: 'dorso', first_cell: 25, offset_mm: { x: 0, y: 0 }, outlines: false, lang: 'it' });
+    expect(sent[0]!.items).toHaveLength(22);
+    await waitFor(() => expect(render).toHaveBeenCalled());
+    expect(render.mock.calls[0]![1]).toBe(0);
+    expect(await screen.findByRole('img', { name: 'Anteprima del foglio 1 di 2' })).toBeInTheDocument();
+    expect(screen.getByText('22 etichette di questa stampa')).toBeInTheDocument();
+    expect(screen.getByText('25 – 46')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Casella 25: si comincia da qui' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Casella 3: già usata' })).toBeInTheDocument();
+  });
+
+  it('clicking_a_cell_moves_the_first_cell', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Casella 31' }));
+    expect(screen.getByTestId('first-cell')).toHaveTextContent('31');
+    expect(screen.getByRole('button', { name: 'Casella 31: si comincia da qui' })).toBeInTheDocument();
+    // The PDF is asked again after the pause.
+    await waitFor(() => expect(sent).toHaveLength(2), { timeout: 2000 });
+    expect(sent[1]!.first_cell).toBe(31);
+    await user.click(screen.getByRole('button', { name: 'Una casella in meno' }));
+    expect(screen.getByTestId('first-cell')).toHaveTextContent('30');
+  });
+
+  it('outlines_toggle_is_sent', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('checkbox', { name: /Disegna i bordi delle caselle/ }));
+    await waitFor(() => expect(sent).toHaveLength(2), { timeout: 2000 });
+    expect(sent[1]!.outlines).toBe(true);
+  });
+
+  it('create_pdf_prints_saves_and_asks_if_printed', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
+    await waitFor(() => expect(platform.saved).toHaveLength(1));
+    expect(sent.at(-1)).toMatchObject({ mode: 'print', first_cell: 25 });
+    expect(platform.saved[0]!.suggestedName).toMatch(/^etichette-\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(platform.saved[0]!.filters).toEqual([{ name: 'PDF', extensions: ['pdf'] }]);
+    expect(Array.from(platform.saved[0]!.bytes)).toEqual(Array.from(PDF));
+    expect(await screen.findByText('Le hai stampate?')).toBeInTheDocument();
+    expect(screen.getByText(/22 etichette, caselle 25–46/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('cancelled_save_keeps_the_dialog_open', async () => {
+    const user = userEvent.setup();
+    show();
+    platform.setSaveResult({ saved: false });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
+    await waitFor(() => expect(sent.some((s) => s.mode === 'print')).toBe(true));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Crea il PDF' })).toBeEnabled());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('Le hai stampate?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument();
+  });
+
+  it('shows_the_error_with_retry', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    answer = (b) => (b.mode === 'print' ? { status: 500, bytes: new TextEncoder().encode('{"error_code":"internal","message":"boom"}'), contentType: 'application/json', headers: {} } : pdfOk());
+    await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
+    const retry = await screen.findByRole('button', { name: 'Riprova' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    answer = pdfOk;
+    await user.click(retry);
+    await waitFor(() => expect(platform.saved).toHaveLength(1));
+  });
+});
+
+describe('CalibrateDialog', () => {
+  async function openCalibration() {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'calibra la stampante' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Calibra la stampante' });
+    return { user, dialog };
+  }
+
+  it('calibration_saves_the_offset_and_the_test_page_uses_it', async () => {
+    const { user } = await openCalibration();
+    await user.click(screen.getByRole('button', { name: 'In orizzontale: un po\' meno' }));
+    await user.click(screen.getByRole('button', { name: 'In orizzontale: un po\' meno' }));
+    await user.click(screen.getByRole('button', { name: 'In verticale: un po\' di più' }));
+    expect(screen.getByTestId('offset-horizontal')).toHaveTextContent('-1,0 mm');
+    expect(screen.getByTestId('offset-vertical')).toHaveTextContent('+0,5 mm');
+
+    await user.click(screen.getByRole('button', { name: 'Crea la pagina di prova' }));
+    await waitFor(() => expect(sent.some((s) => s.mode === 'test')).toBe(true));
+    expect(sent.find((s) => s.mode === 'test')).toMatchObject({ format: 'dorso', offset_mm: { x: -1, y: 0.5 } });
+    await waitFor(() => expect(platform.saved).toHaveLength(1));
+    expect(platform.saved[0]!.suggestedName).toMatch(/^pagina-di-prova-\d{4}-\d{2}-\d{2}\.pdf$/);
+
+    await user.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(readDevice().offset).toEqual({ x: -1, y: 0.5 });
+    // The preview asks for the sheet again with the shift.
+    await waitFor(() => expect(sent.some((s) => s.mode === 'preview' && s.offset_mm.x === -1)).toBe(true), { timeout: 2000 });
+  });
+
+  it('stepper_clamps_between_minus_five_and_five', async () => {
+    const { user } = await openCalibration();
+    const plus = screen.getByRole('button', { name: 'In orizzontale: un po\' di più' });
+    for (let i = 0; i < 14; i++) if (!(plus as HTMLButtonElement).disabled) await user.click(plus);
+    expect(screen.getByTestId('offset-horizontal')).toHaveTextContent('+5,0 mm');
+    expect(plus).toBeDisabled();
+    const minus = screen.getByRole('button', { name: 'In verticale: un po\' meno' });
+    for (let i = 0; i < 22; i++) if (!(minus as HTMLButtonElement).disabled) await user.click(minus);
+    expect(screen.getByTestId('offset-vertical')).toHaveTextContent('-5,0 mm');
+    await user.click(screen.getByRole('button', { name: 'Azzera' }));
+    expect(screen.getByTestId('offset-vertical')).toHaveTextContent('0,0 mm');
+  });
+});

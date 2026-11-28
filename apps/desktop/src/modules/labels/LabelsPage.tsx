@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { SheetItem } from '@bookeeper/api';
-import { EmptyState, IconButton } from '@bookeeper/ui/base';
+import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
 import { useClient } from '../../session';
+import { CalibrateDialog } from './CalibrateDialog';
 import { FirstUse } from './FirstUse';
+import { PreviewDialog } from './PreviewDialog';
 import { QueueList } from './QueueList';
 import { SheetBar, type SavedSheet } from './SheetBar';
 import {
@@ -74,6 +76,8 @@ function LabelsBody() {
   const items = useMemo(() => selectedItems(groups, off), [groups, off]);
   // What a save left behind: the sheet bar then asks «Le hai stampate?» (labels-preview sets it).
   const [saved, setSaved] = useState<SavedSheet | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
 
   const firstUse = !picked && data !== undefined && data.lastPrintedAt === null && (data.books.length > 0 || data.rows.length > 0);
   const shelves = useShelfNames(firstUse);
@@ -169,7 +173,15 @@ function LabelsBody() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title={t('labels.nav')} count={count} />
+      <PageHeader
+        title={t('labels.nav')}
+        count={count}
+        actions={
+          <Button variant="ghost" icon="ruler" onClick={() => setCalibrating(true)}>
+            {t('labels.header.calibrate')}
+          </Button>
+        }
+      />
       {picked ? (
         <div className={styles.picked}>
           <span className={styles.pickedText}>{t('labels.picked.title', { count: data.books.length })}</span>
@@ -187,7 +199,16 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => undefined} onSavedDone={() => setSaved(null)} /> : null}
+      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} /> : null}
+      {previewing ? (
+        <PreviewDialog
+          items={items}
+          onClose={() => setPreviewing(false)}
+          onSaved={setSaved}
+          onCalibrate={() => setCalibrating(true)}
+        />
+      ) : null}
+      <CalibrateDialog open={calibrating} onClose={() => setCalibrating(false)} />
     </div>
   );
 }
