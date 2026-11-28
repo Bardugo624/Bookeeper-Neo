@@ -86,8 +86,19 @@ export function useBookEditor(
     const had = outcome?.kind === 'found';
     lookup.mutate({ isbn, fresh: true }, {
       onSuccess: (result) => {
-        if (had) setOutcome(result);
-        else start({ isbn, outcome: result });
+        // A worse answer never replaces a better one: a failed retry leaves what was shown.
+        if (result.kind === 'failed') return;
+        if (had) {
+          if (result.kind === 'found') setOutcome(result);
+          return;
+        }
+        setOutcome(result);
+        if (result.kind !== 'found') return;
+        // Only the empty fields are filled; what the user typed meanwhile stays.
+        const filled = applyMetadata(form.values, result.metadata);
+        for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
+          if (form.values[key] === '' && filled[key] !== form.values[key]) setValue(key, filled[key]);
+        }
       },
     });
   };

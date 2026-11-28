@@ -23,7 +23,7 @@ const STATUS_KEY: Record<SourceStatus, string> = {
 };
 
 /** The "Sources" box: one row per source the core asked, in its order. */
-function Sources({ providers, onRetry }: { providers: LookupProviders; onRetry?: () => void }) {
+function Sources({ providers, onRetry, retrying }: { providers: LookupProviders; onRetry?: () => void; retrying?: boolean }) {
   const t = useT();
   if (providers.length === 0) return null;
   return (
@@ -38,7 +38,7 @@ function Sources({ providers, onRetry }: { providers: LookupProviders; onRetry?:
           statusLabel: t(`books.lookup.sources.status.${STATUS_KEY[status] ?? 'down'}`),
         };
       })}
-      retryLabel={t('books.lookup.sources.retry')}
+      retryLabel={t(retrying ? 'books.lookup.sources.retrying' : 'books.lookup.sources.retry')}
       retryName={t('books.lookup.sources.retryName')}
       onRetry={onRetry}
     />
@@ -57,13 +57,13 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
           {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => PROVIDERS[s] ?? s).join(', ') })}
         </p>
       ) : null}
-      {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} /> : null}
+      {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'notFound' ? (
         <p className={styles.notice} role="status">
           {t('books.lookup.notFound')}
         </p>
       ) : null}
-      {outcome.kind === 'notFound' ? <Sources providers={outcome.providers} onRetry={outcome.retry} /> : null}
+      {outcome.kind === 'notFound' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'failed' ? (
         <p className={`${styles.notice} ${styles.warn}`} role="alert">
           {t('books.lookup.failed', { reason: apiErrorMessage(t, outcome.error) })}

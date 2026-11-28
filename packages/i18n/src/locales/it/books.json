@@ -138,6 +138,7 @@
       "title": "Fonti",
       "retry": "Riprova",
       "retryName": "Riprova le fonti",
+      "retrying": "Riprovo…",
       "names": {
         "sbn": "SBN (catalogo nazionale)",
         "google-books": "Google Books",

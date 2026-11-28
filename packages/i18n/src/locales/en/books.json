@@ -138,6 +138,7 @@
       "title": "Sources",
       "retry": "Retry",
       "retryName": "Retry the sources",
+      "retrying": "Retrying…",
       "names": {
         "sbn": "SBN (Italian national catalogue)",
         "google-books": "Google Books",
