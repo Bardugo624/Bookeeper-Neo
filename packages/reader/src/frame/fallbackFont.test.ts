@@ -82,4 +82,18 @@ describe('search marks', () => {
     expect(calls).toEqual(['underline', 'outline']);
     expect(seen[0]![0]).toMatchObject({ left: 8, top: 18, width: 34, height: 16 });
   });
+
+  it('generic_families_do_not_hide_a_missing_named_one', () => {
+    const doc = page('@font-face { font-family: "Title"; src: local("Arial"); } p { font-family: "Minion Pro", serif; }');
+    withFonts(doc, (q) => !q.includes('minion'));
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('p')!.hasAttribute('data-bk-fallback-font')).toBe(true);
+  });
+
+  it('a_monospace_stack_is_left_alone', () => {
+    const doc = page('p { font-family: "Courier New", monospace; }');
+    withFonts(doc, () => false);
+    applyFallbackFont(doc, layout);
+    expect(doc.querySelector('p')!.hasAttribute('data-bk-fallback-font')).toBe(false);
+  });
 });

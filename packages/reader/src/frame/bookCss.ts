@@ -52,7 +52,7 @@ export function bookCss(layout: FrameLayout): string {
   color: ${colors.ink} !important;
   background: transparent !important;
   line-height: ${lineHeight};
-  ${keepBookFont ? '' : `font-family: ${family}${chosen ? ' !important' : ''};`}
+  ${keepBookFont ? '' : `font-family: ${family};`}
   ${justify || own ? `text-align: ${align};` : ''}
 }`,
     `a:any-link { color: ${colors.link}; }`,

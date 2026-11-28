@@ -96,17 +96,24 @@ describe('bookCss', () => {
     expect(out).not.toMatch(/font-family: [^;]*!important/);
   });
 
-  it('the_chosen_font_beats_an_important_book_rule', async () => {
+  it('the_chosen_font_beats_an_important_book_rule', () => {
     const out = css({ font: 'lora' });
-    expect(out).toMatch(/@layer reader-font \{[\s\S]*font-family: inherit !important/);
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(`<!doctype html><html><head><style>.testi { font-family: Georgia, serif !important }</style><style>${out}</style></head><body><p class="testi">Testo</p></body></html>`);
-    doc.close();
-    // jsdom has no cascade layers: the computed result is checked in the e2e run.
-    frame.remove();
+    // jsdom has no cascade layers, so the cascade itself cannot be computed here. Per CSS Cascade 4 a layered
+    // `!important` declaration beats an unlayered one (`.testi { font-family: Georgia, serif !important }`); so every
+    // font-family `!important` of ours must sit inside the layer, and none outside it.
+    const m = /@layer reader-font \{/.exec(out)!;
+    expect(m).not.toBeNull();
+    let depth = 0;
+    let end = m.index;
+    for (let i = m.index; i < out.length; i++) {
+      if (out[i] === '{') depth++;
+      else if (out[i] === '}' && --depth === 0) { end = i; break; }
+    }
+    const layered = out.slice(m.index, end);
+    const outside = out.slice(0, m.index) + out.slice(end);
+    expect(layered).toMatch(/font-family: inherit !important/);
+    expect(layered).toMatch(/body \{[^}]*font-family: 'Lora Variable'/);
+    expect(outside).not.toMatch(/font-family: [^;]*!important/);
   });
 
   it('images_are_dimmed_only_in_dark_themes', () => {

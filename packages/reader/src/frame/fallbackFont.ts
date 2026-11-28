@@ -1,7 +1,10 @@
 import type { FrameLayout } from '../engine/protocol';
 import { FONT_STACKS } from './bookCss';
 
-const GENERIC = new Set(['serif', 'sans-serif', 'times new roman', 'times']);
+const GENERIC = new Set([
+  'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace',
+  'ui-rounded', 'emoji', 'math', 'fangsong', 'times new roman', 'times',
+]);
 /** The faces the reader itself puts into every page. */
 const OURS = new Set(['lora variable', 'inter variable']);
 const NOT_TEXT = new Set(['script', 'style', 'svg', 'img', 'video', 'code', 'pre', 'kbd', 'samp', 'tt']);
@@ -52,7 +55,6 @@ export function applyFallbackFont(doc: Document, layout: FrameLayout): void {
   const faces = ownFaces(doc);
   const missing = new Map<string, boolean>();
   const isMissing = (n: string): boolean => {
-    if (GENERIC.has(n)) return faces.size === 0;
     if (OURS.has(n) || faces.has(n)) return false;
     let m = missing.get(n);
     if (m === undefined) missing.set(n, (m = !available(doc, n)));
@@ -63,7 +65,12 @@ export function applyFallbackFont(doc: Document, layout: FrameLayout): void {
   for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
     if (!el.textContent || NOT_TEXT.has(el.localName)) continue;
     const family = names(win.getComputedStyle(el).fontFamily);
-    if (family.length === 0 || !family.every(isMissing)) continue;
+    if (family.length === 0) continue;
+    // Generic families name no font: only the named ones decide. With none, the book's own faces decide.
+    const named = family.filter((n) => !GENERIC.has(n));
+    if (named.length === 0 ? faces.size > 0 : !named.every(isMissing)) continue;
+    // A monospace stack is code, whatever the tag.
+    if (family.includes('monospace') || family.includes('ui-monospace')) continue;
     el.setAttribute(MARK, '');
     any = true;
   }
