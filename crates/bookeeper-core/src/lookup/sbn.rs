@@ -70,6 +70,17 @@ pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderErro
     let Some(root) = root.as_object() else {
         return Err(ProviderError("sbn: decode: expected a JSON object".into()));
     };
+    if let Some(err) = root.get("error") {
+        let msg = err
+            .get("msg")
+            .and_then(Value::as_str)
+            .and_then(clean)
+            .or_else(|| err.as_str().and_then(clean));
+        return Err(ProviderError(match msg {
+            Some(m) => format!("sbn: error: {m}"),
+            None => "sbn: error".to_string(),
+        }));
+    }
     let Some(records) = root.get("briefRecords").and_then(Value::as_array) else {
         return Ok(None);
     };

@@ -85,3 +85,58 @@ fn sbn_matches_a_record_listing_isbn10_or_several_isbns() {
         assert_eq!(m.is_some(), !field.contains('X'), "{field}");
     }
 }
+
+const ERROR_REPLY: &str = r#"{"error":{"code":0,"msg":"org.apache.solr.client.solrj.SolrServerException: Error executing query"}}"#;
+
+#[test]
+fn an_error_reply_is_an_error_not_empty() {
+    let err = bookeeper_core::lookup::sbn::parse(ERROR_REPLY, ISBN).unwrap_err();
+    assert!(err.0.contains("Error executing query"), "{}", err.0);
+    let err = bookeeper_core::lookup::sbn::parse(r#"{"error":{}}"#, ISBN).unwrap_err();
+    assert!(err.0.contains("sbn"), "{}", err.0);
+}
+
+#[test]
+fn no_records_is_still_empty() {
+    for body in [NOT_FOUND, r#"{"numFound":0}"#] {
+        assert_eq!(
+            bookeeper_core::lookup::sbn::parse(body, ISBN).unwrap(),
+            None
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_sbn_error_is_reported_and_not_cached_as_not_found() {
+    use bookeeper_core::lookup::{LookupService, SourceStatus};
+    use std::sync::Arc;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for _ in 0..2 {
+            let Ok((mut s, _)) = listener.accept() else {
+                return;
+            };
+            let mut buf = [0u8; 4096];
+            let _ = s.read(&mut buf);
+            let _ = tx.send(());
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{ERROR_REPLY}",
+                ERROR_REPLY.len()
+            );
+            let _ = s.write_all(resp.as_bytes());
+        }
+    });
+    let p: Arc<dyn Provider> = Arc::new(Sbn::with_base_url(reqwest::Client::new(), &base));
+    let svc = LookupService::with_providers(vec![p]);
+    let report = svc.lookup_report(ISBN, false, 0).await;
+    assert_eq!(report.providers.len(), 1);
+    assert_eq!(report.providers[0].id, "sbn");
+    assert_eq!(report.providers[0].status, SourceStatus::Error);
+    let again = svc.lookup_report(ISBN, false, 1).await;
+    assert_eq!(again.providers[0].status, SourceStatus::Error);
+    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
+    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
+}

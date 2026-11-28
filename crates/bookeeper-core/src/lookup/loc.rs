@@ -205,6 +205,13 @@ fn find<'a>(node: &'a Node, name: &str) -> Option<&'a Node> {
 /// Pure: SRU response body to result. `None` when the search found no record.
 pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderError> {
     let doc = parse_xml(body).map_err(|e| ProviderError(format!("loc: decode: {e}")))?;
+    if let Some(diag) = find(&doc, "diagnostics").and_then(|d| find(d, "diagnostic")) {
+        let msg = find(diag, "message").and_then(Node::text_of);
+        return Err(ProviderError(match msg {
+            Some(m) => format!("loc: diagnostic: {m}"),
+            None => "loc: diagnostic".to_string(),
+        }));
+    }
     let Some(mods) = find(&doc, "mods") else {
         return Ok(None);
     };
@@ -305,6 +312,7 @@ fn is_author(name: &Node) -> bool {
 /// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Penguin Books» stays as it is.
 fn natural_name(s: &str) -> Option<String> {
     let s = s.trim().trim_end_matches([',', ' ']);
+    let s = strip_full_stop(s);
     let mut parts = s.split(',').map(str::trim);
     let last = parts.next().unwrap_or("");
     let first = parts
@@ -312,18 +320,28 @@ fn natural_name(s: &str) -> Option<String> {
         .filter(|f| !f.is_empty() && !f.starts_with(|c: char| c.is_ascii_digit()));
     let out = match first {
         // Anything after the second comma (dates, titles) is not part of the name.
-        Some(first) => format!("{first} {last}"),
+        Some(first) => format!("{} {last}", strip_full_stop(first)),
         None => s.split(',').next().unwrap_or("").trim().to_string(),
     };
-    let mut out = out.trim_end_matches([',', ' ']).to_string();
-    // Drop a closing full stop, but keep the dot of a final initial («Iain M.»).
-    if out.ends_with('.') {
-        let last_word = out.rsplit(' ').next().unwrap_or("");
-        if last_word.trim_end_matches('.').chars().count() > 1 {
-            out.pop();
+    let out = strip_full_stop(out.trim_end_matches([',', ' ']));
+    (!out.is_empty()).then(|| out.to_string())
+}
+
+/// Drops a closing full stop, but keeps the dot of a final initial («Iain M.»).
+fn strip_full_stop(s: &str) -> &str {
+    let t = s.trim_end();
+    match t.strip_suffix('.') {
+        Some(head) => {
+            let word = head.rsplit(' ').next().unwrap_or("");
+            // A lone letter or «J.R.R» is an initial: it keeps its dot.
+            if word.chars().count() > 1 && !word.contains('.') {
+                head
+            } else {
+                t
+            }
         }
+        None => t,
     }
-    (!out.is_empty()).then_some(out)
 }
 
 /// First run of exactly four digits in 1000..=2100.
