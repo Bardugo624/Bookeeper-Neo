@@ -192,4 +192,21 @@ describe('bootFrame', () => {
     expect(clear).toHaveBeenCalled();
     expect(view.drawn).toBeUndefined();
   });
+
+  it('search_marks_come_off_and_back_without_searching_again', async () => {
+    stop();
+    stop = bootFrame({ load: async () => ({}) as never });
+    toFrame({ type: 'open', file: new Blob(['x']), name: 'a.epub', at: null, layout });
+    await until(() => received.some((m) => m.type === 'opened'));
+    const view = document.querySelector('foliate-view') as unknown as FakeView;
+    toFrame({ type: 'search', id: 3, query: 'x' });
+    await until(() => received.some((m) => m.type === 'search-done' && m.id === 3));
+    const clear = vi.spyOn(view, 'clearSearch');
+    view.addAnnotation.mockClear();
+    toFrame({ type: 'search-marks', show: false });
+    await until(() => clear.mock.calls.length > 0);
+    toFrame({ type: 'search-marks', show: true });
+    await until(() => view.addAnnotation.mock.calls.length > 0);
+    expect(view.addAnnotation).toHaveBeenCalledWith({ value: 'foliate-search:epubcfi(/6/2)' });
+  });
 });

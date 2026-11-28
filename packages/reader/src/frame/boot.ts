@@ -384,6 +384,13 @@ export function bootFrame(options: BootOptions = {}): () => void {
       else send({ type: 'search-done', id: msg.id });
       return;
     }
+    if (msg.type === 'search-marks') {
+      if (session) {
+        if (msg.show) for (const cfi of session.hits) redrawHit(session, cfi);
+        else session.view.clearSearch();
+      }
+      return;
+    }
     if (msg.type === 'search-stop') {
       if (session) {
         session.searchToken.cancelled = true;
