@@ -23,7 +23,7 @@ export function IsbnStep({ onDone }: IsbnStepProps) {
     setInvalid(parsed === null);
     // A wrong check digit never reaches the network.
     if (!parsed || lookup.isPending) return;
-    lookup.mutate(parsed.digits, { onSuccess: (outcome) => onDone({ isbn: parsed.digits, outcome }) });
+    lookup.mutate({ isbn: parsed.digits }, { onSuccess: (outcome) => onDone({ isbn: parsed.digits, outcome }) });
   };
 
   return (
