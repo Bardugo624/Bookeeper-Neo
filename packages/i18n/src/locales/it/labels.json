@@ -43,10 +43,6 @@
     "sheets": {
       "one": "{n} foglio",
       "other": "{n} fogli"
-    },
-    "units": {
-      "one": "{n} mobile",
-      "other": "{n} mobili"
     }
   },
   "header": {
@@ -58,7 +54,10 @@
     "emptyOn": "Ultima stampa il {date}",
     "emptyToday": "Ultima stampa oggi",
     "emptyNever": "Nessuna stampa finora",
-    "picked": "{n} etichette"
+    "picked": {
+      "one": "{n} etichetta",
+      "other": "{n} etichette"
+    }
   },
   "filter": {
     "label": "Mobile",
@@ -99,7 +98,6 @@
       "other": "Altri {count} mobili"
     },
     "list": "Mobili da cui cominciare",
-    "meta": "{room} · {shelves}",
     "counts": "{books} · {sheets}"
   },
   "empty": {

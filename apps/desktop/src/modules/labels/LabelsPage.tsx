@@ -46,7 +46,14 @@ function useShelfNames(enabled: boolean) {
   return useQuery({ queryKey: [...key, 'shelves'], enabled, retry: false, queryFn: () => client.listShelves() });
 }
 
+/** The page; its body restarts (everything ticked again) whenever the mode or the picked books change. */
 export function LabelsPage() {
+  const [params] = useSearchParams();
+  const ids = pickedIds(params.get('books'));
+  return <LabelsBody key={ids === null ? 'queue' : ids.join(',')} />;
+}
+
+function LabelsBody() {
   const t = useT();
   const locale = useLocale();
   const navigate = useNavigate();
@@ -132,7 +139,7 @@ export function LabelsPage() {
 
   let count: string;
   if (picked) {
-    count = t('labels.header.picked', { n: num(data.books.length) });
+    count = t('labels.header.picked', { count: data.books.length, n: num(data.books.length) });
   } else if (empty) {
     count = lastText('empty') ?? t('labels.header.emptyNever');
   } else if (last === null) {

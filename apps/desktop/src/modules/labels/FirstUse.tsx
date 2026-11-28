@@ -23,7 +23,9 @@ export interface FirstUseProps {
 export function FirstUse({ units, shelves, selected, onPick }: FirstUseProps) {
   const t = useT();
   const locale = useLocale();
-  const [all, setAll] = useState(false);
+  const [expanded, setAll] = useState(false);
+  // A cabinet picked in the filter that would fold into «Altri N» opens the list so its card shows.
+  const all = expanded || units.findIndex((u) => u.shelfId === selected) >= NAMED;
   const num = (n: number) => n.toLocaleString(locale);
   const named = all ? units : units.slice(0, NAMED);
   const rest = all ? [] : units.slice(NAMED);

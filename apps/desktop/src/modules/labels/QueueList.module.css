@@ -120,6 +120,7 @@
 }
 
 .arrow {
+  display: inline-flex;
   color: var(--bk-warn);
 }
 
@@ -156,10 +157,6 @@
 .box:focus-visible {
   outline: 2px solid var(--bk-accent-control);
   outline-offset: 2px;
-}
-
-.arrow {
-  display: inline-flex;
 }
 
 .sr {

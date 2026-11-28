@@ -43,10 +43,6 @@
     "sheets": {
       "one": "{n} sheet",
       "other": "{n} sheets"
-    },
-    "units": {
-      "one": "{n} cabinet",
-      "other": "{n} cabinets"
     }
   },
   "header": {
@@ -58,7 +54,10 @@
     "emptyOn": "Last printed on {date}",
     "emptyToday": "Last printed today",
     "emptyNever": "Nothing printed yet",
-    "picked": "{n} labels"
+    "picked": {
+      "one": "{n} label",
+      "other": "{n} labels"
+    }
   },
   "filter": {
     "label": "Cabinet",
@@ -99,7 +98,6 @@
       "other": "{count} other cabinets"
     },
     "list": "Cabinets to start from",
-    "meta": "{room} · {shelves}",
     "counts": "{books} · {sheets}"
   },
   "empty": {
