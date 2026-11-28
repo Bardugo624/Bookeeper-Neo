@@ -5,6 +5,8 @@ import styles from './Sheet.module.css';
 
 export interface NoneBodyProps {
   isbn13: string;
+  /** A source did not answer (error, timeout, rate limit): the "none" may change on a retry. */
+  sourceFailed?: boolean;
   canWrite: boolean;
   adding: boolean;
   error: string | null;
@@ -12,7 +14,7 @@ export interface NoneBodyProps {
 }
 
 /** The core knows nothing of this ISBN: say so, and let a writer add it with a typed title. */
-export function NoneBody({ isbn13, canWrite, adding, error, onAdd }: NoneBodyProps) {
+export function NoneBody({ isbn13, sourceFailed, canWrite, adding, error, onAdd }: NoneBodyProps) {
   const t = useT();
   const [title, setTitle] = useState('');
   const [missing, setMissing] = useState(false);
@@ -29,7 +31,7 @@ export function NoneBody({ isbn13, canWrite, adding, error, onAdd }: NoneBodyPro
   return (
     <>
       <p className={styles.muted}>
-        {t('mscan.sheet.none.text')} {t('mscan.sheet.isbn', { isbn: isbn13 })}
+        {t(sourceFailed ? 'mscan.sheet.none.textRetry' : 'mscan.sheet.none.text')} {t('mscan.sheet.isbn', { isbn: isbn13 })}
       </p>
       {canWrite ? (
         <form className={styles.form} onSubmit={submit} noValidate>

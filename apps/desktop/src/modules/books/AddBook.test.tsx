@@ -37,7 +37,7 @@ describe('ISBN step', () => {
     renderWithWrites({ books: [] }, { [`GET /api/v1/lookup/isbn/${ISBN}/report`]: () => ({ status: 404, body: { error_code: 'isbn_not_found', message: 'x' } }) });
     await openNewBook();
     await lookUp();
-    expect(await screen.findByText(/Nessun fornitore conosce questo ISBN/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nessuna fonte conosce questo ISBN/)).toBeInTheDocument();
     expect(title()).toHaveValue('');
     expect(screen.getByRole('textbox', { name: 'ISBN-13' })).toHaveValue(ISBN);
   });

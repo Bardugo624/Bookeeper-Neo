@@ -281,6 +281,25 @@ describe('the sources', () => {
     expect(reportCalls(platform)).toHaveLength(2);
   });
 
+  it('not_found_with_a_failed_source_says_to_retry_later', async () => {
+    const { platform } = await start({
+      extra: (c) => (c.path.includes('/report') ? report(null, { sbn: 'empty', loc: 'timeout' }) : undefined),
+    });
+    read(platform);
+    const dialog = await sheet();
+    expect(await within(dialog).findByText(/Le fonti che hanno risposto non conoscono questo ISBN\./)).toBeInTheDocument();
+  });
+
+  it('not_found_with_every_source_answered', async () => {
+    const { platform } = await start({
+      extra: (c) => (c.path.includes('/report') ? report(null, { sbn: 'empty', loc: 'empty' }) : undefined),
+    });
+    read(platform);
+    const dialog = await sheet();
+    expect(await within(dialog).findByText(/Nessuna fonte conosce questo ISBN\./)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Le fonti che hanno risposto/)).toBeNull();
+  });
+
   it('a_failed_retry_leaves_the_retry_button', async () => {
     const user = userEvent.setup();
     const { platform } = await start({
