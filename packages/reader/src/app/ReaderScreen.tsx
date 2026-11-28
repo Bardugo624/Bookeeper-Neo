@@ -228,6 +228,7 @@ export function ReaderScreen({ backend, book, file, platform, appDark, topEnd, m
         <BottomBar
           layout={platform}
           fraction={fraction}
+          atEnd={relocation?.atEnd ?? false}
           ticks={opened ? chapterTicks(toc, opened.sectionFractions) : []}
           chapterAt={(f) => chapterAtFraction(toc, f)}
           onSeek={(f) => jumps.goTo({ fraction: f })}

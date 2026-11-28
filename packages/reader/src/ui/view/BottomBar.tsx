@@ -31,6 +31,8 @@ export interface PhoneActions {
 export interface BottomBarProps {
   layout: ReaderLayout;
   fraction: number;
+  /** On the last page: the percent reads 100. */
+  atEnd?: boolean;
   ticks: readonly number[];
   chapterAt: (fraction: number) => string | null;
   onSeek: (fraction: number) => void;
@@ -44,16 +46,16 @@ export interface BottomBarProps {
 const QUESTION_ICONS: Record<NonNullable<Question['icon']>, ReactNode> = { phone: <PhoneIcon />, computer: <ComputerIcon /> };
 
 export function BottomBar(props: BottomBarProps) {
-  const { layout, fraction, ticks, chapterAt, onSeek, times, question, jumpBack, phone } = props;
+  const { layout, fraction, atEnd = false, ticks, chapterAt, onSeek, times, question, jumpBack, phone } = props;
   const t = useReaderT();
   const locale = useReaderLocale();
   const phoneLayout = layout === 'phone';
 
   const progress = (
     <>
-      <ProgressSlider fraction={fraction} ticks={ticks} chapterAt={chapterAt} onSeek={onSeek} />
+      <ProgressSlider fraction={fraction} atEnd={atEnd} ticks={ticks} chapterAt={chapterAt} onSeek={onSeek} />
       <p className={styles.times}>
-        <strong className={styles.percent}>{t('reader.bottom.percent', { percent: percentOf(fraction) })}</strong>
+        <strong className={styles.percent}>{t('reader.bottom.percent', { percent: percentOf(fraction, atEnd) })}</strong>
         {times.chapter !== null ? (
           <span>{' · '}{phoneLayout ? formatMinutes(t, times.chapter) : t('reader.bottom.chapter_left', { time: formatMinutes(t, times.chapter) })}</span>
         ) : null}

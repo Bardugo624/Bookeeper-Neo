@@ -3,7 +3,7 @@ import { FONT_STACKS } from './bookCss';
 
 const GENERIC = new Set([
   'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace',
-  'ui-rounded', 'emoji', 'math', 'fangsong', 'times new roman', 'times',
+  'ui-rounded', 'emoji', 'math', 'fangsong',
 ]);
 /** The faces the reader itself puts into every page. */
 const OURS = new Set(['lora variable', 'inter variable']);
