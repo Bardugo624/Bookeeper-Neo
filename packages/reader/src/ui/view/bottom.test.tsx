@@ -41,7 +41,7 @@ describe('BottomBar', () => {
     const times = container.querySelector('p') as HTMLElement;
     expect(times.textContent).toMatch(/^4% · .+ · .+$/);
     // jsdom loads no CSS, so read the rule itself: a flex item drops the space the dot needs.
-    const css = readFileSync(join(process.cwd(), 'src/ui/view/Bars.module.css'), 'utf8');
+    const css = readFileSync(join(__dirname, 'Bars.module.css'), 'utf8');
     const rule = css.match(/\n\.times \{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/display:\s*block/);
     expect(rule).not.toMatch(/display:\s*(inline-)?flex/);
