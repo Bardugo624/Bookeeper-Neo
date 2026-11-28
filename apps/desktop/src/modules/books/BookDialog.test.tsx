@@ -47,7 +47,10 @@ describe('"New book" grows', () => {
   it('opens the groups the search filled in and folds the others', async () => {
     // Pages, language and the ISBN fill the edition; the search knows nothing of the collection or the notes.
     renderWithWrites({ books: [] }, {
-      [`GET /api/v1/lookup/isbn/${ISBN}`]: () => ({ status: 200, body: { ...METADATA, genre: null, description: null } }),
+      [`GET /api/v1/lookup/isbn/${ISBN}/report`]: () => ({
+        status: 200,
+        body: { metadata: { ...METADATA, genre: null, description: null }, providers: [] },
+      }),
     });
     await openNewBook();
     await lookUp();
