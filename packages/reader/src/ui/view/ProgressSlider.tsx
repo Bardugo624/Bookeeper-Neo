@@ -128,7 +128,9 @@ export function ProgressSlider({ fraction, atEnd = false, ticks, chapterAt, onSe
         onPointerCancel={onPointerCancel}
       >
         <div className={styles.rail}>
-          <div className={styles.fill} style={{ transform: `scaleX(${shown})` }} />
+          <div className={styles.fillClip}>
+            <div className={styles.fill} style={{ transform: `scaleX(${shown})` }} />
+          </div>
           {ticks.map((f) => (
             <span key={f} className={styles.tick} data-passed={f <= shown || undefined} style={{ left: `${f * 100}%` }} />
           ))}
