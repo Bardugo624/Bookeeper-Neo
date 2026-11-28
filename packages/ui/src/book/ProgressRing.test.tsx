@@ -40,6 +40,6 @@ it('shows 0 as a child but not false, null or undefined', () => {
 it('the_track_shows_on_the_surface', () => {
   const css = readFileSync(resolve(__dirname, 'ProgressRing.module.css'), 'utf8');
   const rule = /\.track\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-  expect(rule).toContain('var(--bk-border-strong)');
+  expect(rule).toContain('var(--ring-track, var(--bk-border-strong))');
   expect(rule).not.toContain('--bk-inset');
 });

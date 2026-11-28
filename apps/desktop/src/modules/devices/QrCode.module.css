@@ -2,7 +2,7 @@
   display: block;
   width: 200px;
   height: 200px;
-  border-radius: var(--bk-radius-md, 8px);
+  border-radius: var(--bk-radius-sm);
 }
 
 /* A QR needs dark modules on a light ground in both themes. */

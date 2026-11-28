@@ -13,7 +13,7 @@
 }
 
 .track {
-    stroke: var(--bk-border-strong);
+    stroke: var(--ring-track, var(--bk-border-strong));
 }
 
 .arc {
