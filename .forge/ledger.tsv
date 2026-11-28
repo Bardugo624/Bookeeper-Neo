@@ -1049,3 +1049,7 @@
 2026-11-28T19:56:33Z	bookeeper-fase-11a	sources-desktop	qa	opus	FAIL	-	-	-	97
 2026-11-28T20:04:18Z	bookeeper-fase-11a	sources-desktop	dwarf	opus	-	-	-	-	124
 2026-11-28T20:05:21Z	bookeeper-fase-11a	sources-desktop	qa	opus	PASS	-	-	-	54
+2026-11-28T20:23:13Z	bookeeper-fase-11a1	lookup-errors	dwarf	sonnet	-	-	-	-	66
+2026-11-28T20:24:54Z	bookeeper-fase-11a1	lookup-errors	qa	opus	FAIL	finding	trailing dot rules for loc names that only check single letter words drop the dot of initials written without spaces j r r test	trailing-dot rules for LoC names that only check single-letter words drop the dot of initials written without spaces ("J.R.R."); test… [crates/bookeeper-core/src/lookup/loc.rs]	91	1
+2026-11-28T20:25:49Z	bookeeper-fase-11a1	lookup-errors	dwarf	sonnet	-	trap	loc name trailing dot stripping must keep the dot for initials with no spaces j r r c s not only single letter last words	LoC name trailing-dot stripping must keep the dot for initials with no spaces ("J.R.R.", "C.S."), not only single-letter last words [crates/bookeeper-core/src/lookup/loc.rs]	49	1
+2026-11-28T20:26:55Z	bookeeper-fase-11a1	lookup-errors	qa	opus	PASS	-	-	-	57
