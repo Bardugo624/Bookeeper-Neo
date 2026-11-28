@@ -36,6 +36,26 @@ describe('the sources box in the ISBN step', () => {
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('Il nome della rosa');
   });
 
+  it('found_notice_names_sbn_and_loc', async () => {
+    const metadata = { ...METADATA, sources: ['sbn', 'loc'] };
+    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
+    await openNewBook();
+    await lookUp();
+    const note = await screen.findByText(/Dati trovati da/);
+    expect(note).toHaveTextContent('SBN (catalogo nazionale), Library of Congress');
+    expect(note.textContent).not.toMatch(/\bloc\b/);
+  });
+
+  it('found_notice_keeps_annas_archive_and_unknown_ids', async () => {
+    const metadata = { ...METADATA, sources: ['open-library', 'annas-archive', 'worldcat'] };
+    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
+    await openNewBook();
+    await lookUp();
+    const note = await screen.findByText(/Dati trovati da/);
+    expect(note).toHaveTextContent("Open Library, Anna's Archive, worldcat");
+    expect(note.textContent).not.toMatch(/books\.lookup/);
+  });
+
   it('the_sources_box_explains_not_found', async () => {
     renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata: null, providers: providers('rate_limited') }) });
     await openNewBook();
