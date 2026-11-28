@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SheetItem } from '@bookeeper/api';
-import { Button } from '@bookeeper/ui/base';
+import { Button, Icon } from '@bookeeper/ui/base';
 import { Select, useToast } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
@@ -29,8 +29,10 @@ export interface SheetBarProps {
 
 export function SheetBar({ items, onPreview, saved = null, onSavedDone }: SheetBarProps) {
   return (
-    <div className={styles.bar}>
-      {saved ? <Asked saved={saved} onDone={() => onSavedDone?.()} /> : <Gauge count={items.length} onPreview={onPreview} />}
+    <div className={styles.foot}>
+      <div className={styles.bar}>
+        {saved ? <Asked saved={saved} onDone={() => onSavedDone?.()} /> : <Gauge count={items.length} onPreview={onPreview} />}
+      </div>
     </div>
   );
 }
@@ -140,17 +142,20 @@ function Asked({ saved, onDone }: { saved: SavedSheet; onDone: () => void }) {
 
   return (
     <>
+      <span className={styles.fileTile} aria-hidden="true" data-testid="file-tile">
+        <Icon name="file" size={20} />
+      </span>
       <div className={styles.ask}>
         <p className={styles.question}>{t('labels.bar.asked')}</p>
         <p className={styles.saved}>
-          {t('labels.bar.savedAs', { file: saved.fileName, n: saved.count, from: plan.from, to: plan.to })}
+          {t('labels.bar.savedAs', { count: saved.count, file: saved.fileName, n: saved.count, from: plan.from, to: plan.to })}
         </p>
       </div>
       <div className={styles.answers}>
-        <Button variant="ghost" disabled={printed.isPending} onClick={onDone}>
+        <Button variant="secondary" disabled={printed.isPending} onClick={onDone}>
           {t('labels.bar.notYet')}
         </Button>
-        <Button variant="primary" loading={printed.isPending} loadingLabel={t('labels.bar.saving')} onClick={() => printed.mutate()}>
+        <Button variant="primary" icon="check" loading={printed.isPending} loadingLabel={t('labels.bar.saving')} onClick={() => printed.mutate()}>
           {t('labels.bar.yes')}
         </Button>
       </div>
