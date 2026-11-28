@@ -238,3 +238,21 @@ fn loc_author_with_dates_in_the_same_name_part() {
         .unwrap();
     assert_eq!(m.authors[0], "Jane Austen");
 }
+
+#[test]
+fn loc_author_keeps_the_dot_of_a_final_initial() {
+    for (raw, want) in [
+        ("Banks, Iain M.", "Iain M. Banks"),
+        ("Banks, Iain M.,", "Iain M. Banks"),
+        ("Tolkien, J. R. R.,", "J. R. R. Tolkien"),
+    ] {
+        let body = RECORD.replace(
+            "<namePart>Austen, Jane,</namePart>\n    <namePart type=\"date\">1775-1817</namePart>",
+            &format!("<namePart>{raw}</namePart>"),
+        );
+        let m = bookeeper_core::lookup::loc::parse(&body, ISBN13)
+            .unwrap()
+            .unwrap();
+        assert_eq!(m.authors[0], want);
+    }
+}

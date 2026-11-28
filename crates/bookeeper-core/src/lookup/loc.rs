@@ -304,7 +304,7 @@ fn is_author(name: &Node) -> bool {
 
 /// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Penguin Books» stays as it is.
 fn natural_name(s: &str) -> Option<String> {
-    let s = s.trim().trim_end_matches([',', '.', ' ']);
+    let s = s.trim().trim_end_matches([',', ' ']);
     let mut parts = s.split(',').map(str::trim);
     let last = parts.next().unwrap_or("");
     let first = parts
@@ -315,7 +315,14 @@ fn natural_name(s: &str) -> Option<String> {
         Some(first) => format!("{first} {last}"),
         None => s.split(',').next().unwrap_or("").trim().to_string(),
     };
-    let out = out.trim_end_matches([',', ' ']).to_string();
+    let mut out = out.trim_end_matches([',', ' ']).to_string();
+    // Drop a closing full stop, but keep the dot of a final initial («Iain M.»).
+    if out.ends_with('.') {
+        let last_word = out.rsplit(' ').next().unwrap_or("");
+        if last_word.trim_end_matches('.').chars().count() > 1 {
+            out.pop();
+        }
+    }
     (!out.is_empty()).then_some(out)
 }
 
