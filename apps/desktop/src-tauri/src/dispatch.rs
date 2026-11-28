@@ -125,9 +125,11 @@ pub struct RawApiResponse {
 /// Request headers the webview may set; everything else is dropped.
 const ALLOWED_REQUEST_HEADERS: [&str; 2] = ["if-none-match", "x-confirm-token"];
 /// Response headers handed back to the webview.
-const EXPOSED_RESPONSE_HEADERS: [&str; 5] = [
+const EXPOSED_RESPONSE_HEADERS: [&str; 7] = [
     "etag",
     "content-disposition",
+    "x-labels-count",
+    "x-labels-numbered",
     "x-labels-skipped",
     "retry-after",
     "cache-control",
