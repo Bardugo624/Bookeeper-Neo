@@ -1114,3 +1114,7 @@
 2026-11-28T22:58:05Z	bookeeper-fase-12a	review-reader-ticks	dwarf	sonnet	-	-	-	-	52
 2026-11-28T22:58:34Z	bookeeper-fase-12a	review-phone	qa	opus	FAIL	finding	a here already on this row shelf feedback never records whether it came from a book label or a barcode so ui that differs by	a `here` (already on this row) shelf feedback never records whether it came from a book label or a barcode, so UI that differs by… [apps/mobile/src/modules/scan/shelfFlow.ts]	75	1
 2026-11-28T22:58:49Z	bookeeper-fase-12a	review-reader-ticks	qa	opus	PASS	-	-	-	33
+2026-11-28T23:09:09Z	bookeeper-fase-12a	review-preview	dwarf	sonnet	-	-	-	-	28
+2026-11-28T23:09:54Z	bookeeper-fase-12a	review-phone	dwarf	sonnet	-	-	-	-	72
+2026-11-28T23:10:31Z	bookeeper-fase-12a	review-preview	qa	opus	FAIL	-	-	-	70
+2026-11-28T23:11:05Z	bookeeper-fase-12a	review-phone	qa	opus	FAIL	-	-	-	61
