@@ -256,3 +256,37 @@ fn loc_author_keeps_the_dot_of_a_final_initial() {
         assert_eq!(m.authors[0], want);
     }
 }
+
+const DIAGNOSTIC: &str = r#"<?xml version="1.0"?><zs:searchRetrieveResponse xmlns:zs="http://www.loc.gov/zing/srw/"><zs:version>1.1</zs:version><zs:numberOfRecords>0</zs:numberOfRecords><zs:diagnostics xmlns:diag="http://www.loc.gov/zing/srw/diagnostic/"><diag:diagnostic><diag:uri>info:srw/diagnostic/1/1</diag:uri><diag:message>General system error</diag:message></diag:diagnostic></zs:diagnostics></zs:searchRetrieveResponse>"#;
+
+#[test]
+fn sru_diagnostics_are_an_error() {
+    let err = bookeeper_core::lookup::loc::parse(DIAGNOSTIC, ISBN13).unwrap_err();
+    assert!(err.0.contains("General system error"), "{}", err.0);
+}
+
+#[test]
+fn zero_records_is_still_empty() {
+    assert_eq!(
+        bookeeper_core::lookup::loc::parse(EMPTY, ISBN13).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn names_drop_the_trailing_full_stop() {
+    for (raw, want) in [
+        ("Austen, Jane.", "Jane Austen"),
+        ("Smith, John.", "John Smith"),
+        ("Banks, Iain M.", "Iain M. Banks"),
+    ] {
+        let body = RECORD.replace(
+            "<namePart>Austen, Jane,</namePart>\n    <namePart type=\"date\">1775-1817</namePart>",
+            &format!("<namePart>{raw}</namePart>"),
+        );
+        let m = bookeeper_core::lookup::loc::parse(&body, ISBN13)
+            .unwrap()
+            .unwrap();
+        assert_eq!(m.authors[0], want);
+    }
+}
