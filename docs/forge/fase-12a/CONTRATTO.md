@@ -74,7 +74,7 @@ La revisione da correggere è in `docs/forge/fase-12a/REVISIONE.md`. I numeri «
   - mentre riempi un ripiano: «Inquadra l'etichetta o il codice a barre del libro» (`en`: «Point at the book's label or barcode»);
   - `CameraView` riceve il testo da chi la usa; senza, mostra quello di oggi.
 - **Il riquadro del mirino:**
-  - è sempre chiaro sulla fotocamera, `rgb(255 255 255 / 0.9)`, anche nel tema scuro;
+  - è sempre chiaro sulla fotocamera, anche nel tema scuro: `color-mix(in srgb, var(--bk-on-primary) 90%, transparent)`, perché `--bk-on-primary` è bianco nei due temi e il telefono non ammette colori letterali (`apps/mobile/src/styles.test.ts`);
   - oggi usa `--bk-surface` e nel tema scuro diventa nero.
 - **Codice morto:** `.kicker` di `RowSheet.module.css` se ne va (8f). «Ripiano» resta il titolo del foglio, perché i sovratitoli non si usano.
 - **Dopo un errore di rete:** se poi si legge un'etichetta di ripiano, l'avviso compare e «Riprova» del codice che è fallito resta, finché quel codice non si riprova o se ne legge un altro.
