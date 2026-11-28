@@ -86,12 +86,12 @@ fn sbn_matches_a_record_listing_isbn10_or_several_isbns() {
     }
 }
 
-const ERROR_REPLY: &str = r#"{"error":{"code":500,"msg":"Solr is down"}}"#;
+const ERROR_REPLY: &str = r#"{"error":{"code":0,"msg":"org.apache.solr.client.solrj.SolrServerException: Error executing query"}}"#;
 
 #[test]
 fn an_error_reply_is_an_error_not_empty() {
     let err = bookeeper_core::lookup::sbn::parse(ERROR_REPLY, ISBN).unwrap_err();
-    assert!(err.0.contains("Solr is down"), "{}", err.0);
+    assert!(err.0.contains("Error executing query"), "{}", err.0);
     let err = bookeeper_core::lookup::sbn::parse(r#"{"error":{}}"#, ISBN).unwrap_err();
     assert!(err.0.contains("sbn"), "{}", err.0);
 }

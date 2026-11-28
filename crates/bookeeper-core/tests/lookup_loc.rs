@@ -245,6 +245,8 @@ fn loc_author_keeps_the_dot_of_a_final_initial() {
         ("Banks, Iain M.", "Iain M. Banks"),
         ("Banks, Iain M.,", "Iain M. Banks"),
         ("Tolkien, J. R. R.,", "J. R. R. Tolkien"),
+        ("Tolkien, J.R.R.", "J.R.R. Tolkien"),
+        ("Lewis, C.S.", "C.S. Lewis"),
     ] {
         let body = RECORD.replace(
             "<namePart>Austen, Jane,</namePart>\n    <namePart type=\"date\">1775-1817</namePart>",

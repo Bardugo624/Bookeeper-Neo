@@ -331,8 +331,16 @@ fn natural_name(s: &str) -> Option<String> {
 fn strip_full_stop(s: &str) -> &str {
     let t = s.trim_end();
     match t.strip_suffix('.') {
-        Some(head) if head.rsplit(' ').next().unwrap_or("").chars().count() > 1 => head,
-        _ => t,
+        Some(head) => {
+            let word = head.rsplit(' ').next().unwrap_or("");
+            // A lone letter or «J.R.R» is an initial: it keeps its dot.
+            if word.chars().count() > 1 && !word.contains('.') {
+                head
+            } else {
+                t
+            }
+        }
+        None => t,
     }
 }
 
