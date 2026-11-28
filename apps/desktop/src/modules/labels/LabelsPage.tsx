@@ -9,6 +9,7 @@ import { ErrorState, PageHeader } from '../../kit';
 import { useClient } from '../../session';
 import { FirstUse } from './FirstUse';
 import { QueueList } from './QueueList';
+import { SheetBar, type SavedSheet } from './SheetBar';
 import {
   buildGroups,
   isOldServer,
@@ -71,9 +72,8 @@ function LabelsBody() {
   const unit = !picked && units.some((u) => u.shelfId === pickedUnit) ? pickedUnit : null;
   const groups = useMemo(() => (data ? buildGroups(data, picked, unit) : []), [data, picked, unit]);
   const items = useMemo(() => selectedItems(groups, off), [groups, off]);
-  // Exported for the sheet bar, which sits at the foot of the page.
-  const selection: LabelsSelection = { items, unit, picked };
-  void selection;
+  // What a save left behind: the sheet bar then asks «Le hai stampate?» (labels-preview sets it).
+  const [saved, setSaved] = useState<SavedSheet | null>(null);
 
   const firstUse = !picked && data !== undefined && data.lastPrintedAt === null && (data.books.length > 0 || data.rows.length > 0);
   const shelves = useShelfNames(firstUse);
@@ -187,8 +187,7 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {/* The sheet bar lands here (labels-sheet-bar); this keeps its room at the foot of the list. */}
-      <div className={styles.barSlot} />
+      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => undefined} onSavedDone={() => setSaved(null)} /> : null}
     </div>
   );
 }

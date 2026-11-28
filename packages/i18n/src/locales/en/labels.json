@@ -107,5 +107,43 @@
   "oldServer": {
     "title": "Server out of date",
     "text": "The server is on an older version: update it to print labels."
+  },
+  "bar": {
+    "format": "Format",
+    "option": "{name} · {w} × {h} mm · {per} per sheet",
+    "formats": {
+      "dorso": "Spine",
+      "striscia": "Strip",
+      "grande": "Large"
+    },
+    "meter": "Sheet cells",
+    "none": "No labels selected",
+    "oneSheet": {
+      "one": "{n} label, from cell {from}",
+      "other": "{n} labels, from cell {from}"
+    },
+    "manySheets": {
+      "one": "{n} label, {sheets} sheets",
+      "other": "{n} labels, {sheets} sheets"
+    },
+    "cells": "{n} of {total} cells",
+    "lastSheet": "last sheet {n} of {total}",
+    "legend": {
+      "used": "already used",
+      "mine": "this print",
+      "free": "free"
+    },
+    "missing": "{n} more to fill the sheet",
+    "full": "The sheet is full",
+    "preview": "Preview",
+    "asked": "Did you print them?",
+    "savedAs": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue.",
+    "yes": "Yes, they're printed",
+    "notYet": "Not yet",
+    "saving": "Recording the print…",
+    "removed": {
+      "one": "{n} label removed from the queue",
+      "other": "{n} labels removed from the queue"
+    }
   }
 }
