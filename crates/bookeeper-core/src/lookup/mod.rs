@@ -9,12 +9,16 @@ use utoipa::ToSchema;
 
 pub mod annas;
 pub mod google;
+pub mod loc;
 pub mod openlibrary;
+pub mod sbn;
 mod text;
 
 pub use annas::AnnasArchive;
 pub use google::GoogleBooks;
+pub use loc::LibraryOfCongress;
 pub use openlibrary::OpenLibrary;
+pub use sbn::Sbn;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, ToSchema)]
 pub struct Metadata {
@@ -49,7 +53,7 @@ impl std::error::Error for ProviderError {}
 
 #[async_trait::async_trait]
 pub trait Provider: Send + Sync {
-    /// "google-books" | "annas-archive" | "open-library"
+    /// "google-books" | "sbn" | "open-library" | "loc" | "annas-archive"
     fn name(&self) -> &'static str;
     /// `Ok(None)` = no result. `Err` = provider failure.
     async fn lookup(&self, isbn_13: &str) -> Result<Option<Metadata>, ProviderError>;
@@ -80,12 +84,14 @@ pub struct LookupService {
 }
 
 impl LookupService {
-    /// Google Books, Anna's Archive, Open Library, in this order.
+    /// Google Books, SBN, Open Library, Library of Congress, Anna's Archive, in this order.
     pub fn new(http: reqwest::Client) -> Self {
         Self::with_providers(vec![
             Arc::new(GoogleBooks::new(http.clone())),
-            Arc::new(AnnasArchive::new(http.clone())),
-            Arc::new(OpenLibrary::new(http)),
+            Arc::new(Sbn::new(http.clone())),
+            Arc::new(OpenLibrary::new(http.clone())),
+            Arc::new(LibraryOfCongress::new(http.clone())),
+            Arc::new(AnnasArchive::new(http)),
         ])
     }
 

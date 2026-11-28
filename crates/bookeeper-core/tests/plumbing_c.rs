@@ -75,7 +75,7 @@ fn lookup_service_lists_providers_in_order() {
     let svc = LookupService::new(reqwest::Client::new());
     assert_eq!(
         svc.provider_names(),
-        vec!["google-books", "annas-archive", "open-library"]
+        vec!["google-books", "sbn", "open-library", "loc", "annas-archive"]
     );
 }
 
