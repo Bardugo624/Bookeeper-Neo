@@ -57,6 +57,15 @@ export function ReaderScreen({ backend, book, file, platform, appDark, topEnd, m
   const panelOpen = desktop ? settings.panelOpen : sheet;
   const search = useSearch(engine, searchOpen, panelOpen);
   const failed = session.status !== 'loading' && session.status !== 'ready';
+  // An error leaves nothing open above it: sheets, popovers and the note editor close.
+  const dismissSelection = sel.dismiss;
+  useEffect(() => {
+    if (!failed) return;
+    setSheet(false);
+    setAppearance(false);
+    setEditing(null);
+    dismissSelection();
+  }, [failed, dismissSelection]);
   const openPanel = useCallback(
     (next: PanelTab) => {
       setTab(next);
@@ -155,7 +164,7 @@ export function ReaderScreen({ backend, book, file, platform, appDark, topEnd, m
   const panel = (
     <CompanionPanel
       variant={desktop ? 'aside' : 'sheet'}
-      open={panelOpen}
+      open={panelOpen && !failed}
       onClose={closePanel}
       tab={tab}
       onTab={setTab}
@@ -179,7 +188,7 @@ export function ReaderScreen({ backend, book, file, platform, appDark, topEnd, m
   );
 
   const appearanceProps = {
-    open: appearance,
+    open: appearance && !failed,
     onOpenChange: setAppearance,
     layout: platform,
     format: opened?.format ?? file.format,
@@ -238,12 +247,12 @@ export function ReaderScreen({ backend, book, file, platform, appDark, topEnd, m
         <>
           {desktop ? null : panel}
           {desktop ? null : <AppearancePanel {...appearanceProps} />}
-          <NoteEditor open={!!editing} layout={platform} value={editing?.value ?? ''} onSave={sel.saveNote} onCancel={() => setEditing(null)} />
+          <NoteEditor open={!!editing && !failed} layout={platform} value={editing?.value ?? ''} onSave={sel.saveNote} onCancel={() => setEditing(null)} />
         </>
       }
     >
       <PagePane iframeRef={session.iframeRef} stageRef={stage} status={session.status} progress={session.progress} onError={onError}>
-        {sel.selection ? (
+        {sel.selection && !failed ? (
           <SelectionToolbar
             layout={platform}
             theme={theme}
