@@ -3,7 +3,7 @@
   "title": "Scansiona",
   "camera": {
     "label": "Anteprima della fotocamera",
-    "hint": "Inquadra il codice a barre sul retro del libro",
+    "hint": "Inquadra il codice a barre del libro o un'etichetta",
     "starting": "Avvio della fotocamera…",
     "torchOn": "Accendi la torcia",
     "torchOff": "Spegni la torcia",
@@ -109,6 +109,7 @@
         "other": "{count} libri collocati"
       },
       "counterLabel": "Libri collocati",
+      "hint": "Inquadra l'etichetta o il codice a barre del libro",
       "undo": "Annulla l'ultimo",
       "finish": "Ho finito"
     },
@@ -128,7 +129,8 @@
       "rowLabel": "È l'etichetta di un ripiano: finisci prima questo.",
       "unknownLabel": "Nessun libro con il numero {number}",
       "errorLabel": "Non è andata a buon fine per l'etichetta {number}.",
-      "reprint": "l'etichetta va rifatta"
+      "reprint": "l'etichetta va rifatta",
+      "hereOnRow": "Già su questo ripiano"
     },
     "none": {
       "text": "Non ho trovato informazioni per questo libro.",

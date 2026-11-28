@@ -28,6 +28,7 @@ export function ShelfSession({ picked, shelves, onDone }: ShelfSessionProps) {
   const session = useShelfSession(picked);
   const { state } = session;
   const camera = useCameraScan(video, session.onCode);
+  const code = shelves.find((s) => s.id === picked.shelfId)?.label_code ?? null;
   const started = useRef(false);
   if (state.steps.length > 0) started.current = true;
   const blocked = camera.status === 'denied' || camera.status === 'unavailable';
@@ -40,7 +41,10 @@ export function ShelfSession({ picked, shelves, onDone }: ShelfSessionProps) {
   return (
     <div className={styles.session}>
       <header className={styles.top}>
-        <p className={styles.where}>{t('mscan.shelf.session.where', { shelf: picked.shelfName, row: picked.row + 1 })}</p>
+        <p className={styles.where}>
+          {code != null ? <span className={styles.whereCode}>{`${code} · ${picked.row + 1}`}</span> : null}
+          <span>{t('mscan.shelf.session.where', { shelf: picked.shelfName, row: picked.row + 1 })}</span>
+        </p>
         <p className={styles.counter} role="status" aria-label={t('mscan.shelf.session.counterLabel')}>
           {t('mscan.shelf.session.counter', { count: countPlaced(state.steps) })}
         </p>
