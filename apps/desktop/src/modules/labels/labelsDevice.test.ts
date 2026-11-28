@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { DEFAULT_DEVICE, DEVICE_KEY, readDevice, useLabelsDevice } from './labelsDevice';
+import { DEFAULT_DEVICE, DEVICE_KEY, readDevice, writeDevice, useLabelsDevice } from './labelsDevice';
 
 afterEach(() => window.localStorage.clear());
 
@@ -26,5 +26,20 @@ describe('labels device', () => {
       nextCell: { dorso: 1, striscia: 1, grande: 7 },
       offset: { x: 1.5, y: -2 },
     });
+  });
+
+  it('blocked_storage_keeps_each_change_in_memory', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      const { result } = renderHook(() => useLabelsDevice());
+      act(() => result.current.setFormat('grande'));
+      act(() => result.current.setNextCell(5, 'grande'));
+      expect(result.current).toMatchObject({ format: 'grande', nextCell: 5 });
+    } finally {
+      spy.mockRestore();
+      writeDevice(DEFAULT_DEVICE);
+    }
   });
 });

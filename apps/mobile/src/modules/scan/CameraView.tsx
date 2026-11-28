@@ -10,10 +10,12 @@ export interface CameraViewProps {
   notice: boolean;
   setVideo: (el: HTMLVideoElement | null) => void;
   hidden?: boolean;
+  /** Overrides the aiming hint (the shelf session names the label first). */
+  hint?: string;
 }
 
 /** Full-bleed preview with an aiming frame, the torch and camera switch, and the discreet notice. */
-export function CameraView({ camera, notice, setVideo, hidden }: CameraViewProps) {
+export function CameraView({ camera, notice, setVideo, hidden, hint }: CameraViewProps) {
   const t = useT();
   return (
     <div className={styles.stage} hidden={hidden}>
@@ -24,7 +26,7 @@ export function CameraView({ camera, notice, setVideo, hidden }: CameraViewProps
           {t('mscan.camera.starting')}
         </p>
       ) : (
-        <p className={styles.hint}>{t('mscan.camera.hint')}</p>
+        <p className={styles.hint}>{hint ?? t('mscan.camera.hint')}</p>
       )}
       <div className={styles.controls}>
         {camera.torchSupported ? (

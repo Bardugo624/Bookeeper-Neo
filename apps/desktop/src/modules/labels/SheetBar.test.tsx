@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SheetItem } from '@bookeeper/api';
 import { renderApp } from '../../app/testing';
@@ -90,5 +92,26 @@ describe('SheetBar', () => {
     expect(calls).toHaveLength(0);
     expect(readDevice().nextCell.dorso).toBe(1);
     expect(within(document.body).queryByText('Le hai stampate?')).toBeNull();
+  });
+
+  it('saved_state_shows_the_file_tile_and_the_check', async () => {
+    show(<Harness items={[]} initial={saved} />);
+    expect(await screen.findByTestId('file-tile')).toBeInTheDocument();
+    const yes = screen.getByRole('button', { name: 'Sì, sono stampate' });
+    expect(yes.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Non ancora' }).querySelector('svg')).toBeNull();
+  });
+
+  it('saved_text_has_a_singular', async () => {
+    show(<Harness items={[]} initial={{ ...saved, count: 1, items: [{ book: 'a' }] }} />);
+    expect(await screen.findByText(/Salvato «etichette-2026-11-28.pdf» · 1 etichetta, casella 25\./)).toBeInTheDocument();
+  });
+
+  it('bar_sits_in_a_sticky_footer', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/modules/labels/SheetBar.module.css'), 'utf8');
+    const foot = /\.foot\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(foot).toMatch(/position:\s*sticky/);
+    expect(foot).toMatch(/bottom:\s*0\b/);
+    expect(foot).toMatch(/background:\s*var\(--bk-bg\)/);
   });
 });

@@ -80,6 +80,7 @@
   "groups": {
     "new": "No label yet",
     "newHint": "In shelf order",
+    "newHintUnit": "{unit}, in shelf order",
     "moved": "Moved since printing",
     "movedHint": "The label on the spine still shows the old place",
     "rows": "New shelves",
@@ -118,6 +119,14 @@
     "title": "All the labels are up to date",
     "text": "New books, moved books and new shelves will show up here. To redo a damaged label, open the book and choose “Reprint the label”."
   },
+  "started": {
+    "format": "{name} · {w} × {h} mm",
+    "line": {
+      "one": "The started {format} sheet has {n} cell left: the next print starts at {m}.",
+      "other": "The started {format} sheet has {n} cells left: the next print starts at {m}."
+    },
+    "alt": "Started sheet: used and free cells"
+  },
   "oldServer": {
     "title": "Server out of date",
     "text": "The server is on an older version: update it to print labels."
@@ -151,7 +160,10 @@
     "full": "The sheet is full",
     "preview": "Preview",
     "asked": "Did you print them?",
-    "savedAs": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue.",
+    "savedAs": {
+      "one": "Saved “{file}” · {n} label, cell {from}. Printed labels leave the queue.",
+      "other": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue."
+    },
     "yes": "Yes, they're printed",
     "notYet": "Not yet",
     "saving": "Recording the print…",

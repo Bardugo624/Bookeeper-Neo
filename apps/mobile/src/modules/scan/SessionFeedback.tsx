@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { ShelfOut } from '@bookeeper/api';
-import { Button } from '@bookeeper/ui/base';
+import { Button, Icon } from '@bookeeper/ui/base';
 import { useT, type Translate } from '../../app/i18n';
 import type { Feedback } from './shelfReducer';
 import styles from './Shelf.module.css';
@@ -51,11 +52,13 @@ export interface SessionFeedbackProps {
   feedback: Feedback | null;
   shelves: ShelfOut[];
   busy: boolean;
+  /** A code failed on the network and can still be retried, whatever the notice says now. */
+  canRetry: boolean;
   onRetry: () => void;
 }
 
 /** The short answer to the last reading; a failed one offers "retry" for that code. */
-export function SessionFeedback({ feedback, shelves, busy, onRetry }: SessionFeedbackProps) {
+export function SessionFeedback({ feedback, shelves, busy, canRetry, onRetry }: SessionFeedbackProps) {
   const t = useT();
   if (!feedback && busy) {
     return (
@@ -67,19 +70,29 @@ export function SessionFeedback({ feedback, shelves, busy, onRetry }: SessionFee
   if (!feedback) return <p className={styles.feedback}>{t('mscan.shelf.feedback.idle')}</p>;
   const failed = feedback.kind === 'error';
   const from = codeText(shelves, feedback.from);
-  if (feedback.kind === 'moved' && feedback.viaLabel && from) {
-    return (
-      <div className={styles.feedback} role="status">
-        <span>
-          {feedback.title} · <s>{from}</s> → {codeText(shelves, feedback.to)} · {t('mscan.shelf.feedback.reprint')}
-        </span>
+  const card = (sub: ReactNode) => (
+    <div className={styles.card} role="status">
+      <span className={styles.cardMark} aria-hidden="true">
+        <Icon name="check" size={16} />
+      </span>
+      <div className={styles.cardText}>
+        <p className={styles.cardTitle}>{feedback.title}</p>
+        <p className={styles.cardSub}>{sub}</p>
       </div>
+    </div>
+  );
+  if (feedback.kind === 'moved' && feedback.viaLabel && from) {
+    return card(
+      <>
+        <s>{from}</s> → {codeText(shelves, feedback.to)} · {t('mscan.shelf.feedback.reprint')}
+      </>,
     );
   }
+  if (feedback.kind === 'here' && feedback.viaLabel) return card(t('mscan.shelf.feedback.hereOnRow'));
   return (
     <div className={failed ? styles.feedbackError : styles.feedback} role={failed ? 'alert' : 'status'}>
       <span>{lineOf(t, feedback, shelves)}</span>
-      {failed ? (
+      {failed || canRetry ? (
         <Button variant="secondary" onClick={onRetry}>
           {t('mscan.shelf.feedback.retry')}
         </Button>

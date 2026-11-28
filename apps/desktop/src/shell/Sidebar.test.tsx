@@ -75,3 +75,31 @@ describe('sidebar useVisible', () => {
     }
   });
 });
+
+describe('sidebar badge tone', () => {
+  const withBadge = (badgeTone?: 'warn' | 'accent'): AppModule => {
+    const m = page('books', 'main', 'Pagina libri');
+    m.nav = { ...m.nav!, useBadge: () => 3, badgeLabelKey: 'labels.badge', badgeTone };
+    return m;
+  };
+  const badge = async (m: AppModule) => {
+    renderApp({
+      platform: fakePlatform({
+        connections: { active: 'c1', items: [fakeConnection()] },
+        handler: (r) => (r.path === '/api/v1/me' ? ok(ME) : { status: 204, body: null }),
+      }),
+      modules: [m],
+      route: '/books',
+    });
+    await screen.findByRole('heading', { name: 'Pagina libri' });
+    return screen.getByText('3');
+  };
+
+  it('badge_tone_accent_uses_the_accent_class', async () => {
+    expect((await badge(withBadge('accent'))).className).toMatch(/badgeAccent/);
+  });
+
+  it('badge_without_tone_stays_warn', async () => {
+    expect((await badge(withBadge())).className).not.toMatch(/badgeAccent/);
+  });
+});

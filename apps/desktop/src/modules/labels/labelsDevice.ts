@@ -55,7 +55,15 @@ function rawNow(): string | null {
   }
 }
 
+/** Last value that could not be written to storage; wins over storage until a write succeeds. */
+let memory: LabelsDevice | null = null;
+
+function current(): LabelsDevice {
+  return memory ?? readDevice();
+}
+
 function snapshot(): LabelsDevice {
+  if (memory) return memory;
   const raw = rawNow();
   if (!cache || cache.raw !== raw) cache = { raw, value: readDevice() };
   return cache.value;
@@ -64,9 +72,10 @@ function snapshot(): LabelsDevice {
 export function writeDevice(next: LabelsDevice): void {
   try {
     window.localStorage.setItem(DEVICE_KEY, JSON.stringify(next));
+    memory = null;
   } catch {
     // Storage may be blocked: keep the in-memory value for this session.
-    cache = { raw: rawNow(), value: next };
+    memory = next;
   }
   for (const l of listeners) l();
 }
@@ -90,13 +99,13 @@ export interface UseLabelsDevice {
 /** The computer's label preferences: shared by every component, kept in `localStorage`. */
 export function useLabelsDevice(): UseLabelsDevice {
   const device = useSyncExternalStore(subscribe, snapshot, () => DEFAULT_DEVICE);
-  const setFormat = useCallback((format: FormatId) => writeDevice({ ...readDevice(), format }), []);
+  const setFormat = useCallback((format: FormatId) => writeDevice({ ...current(), format }), []);
   const setNextCell = useCallback((n: number, format?: FormatId) => {
-    const d = readDevice();
+    const d = current();
     const f = format ?? d.format;
     writeDevice({ ...d, nextCell: { ...d.nextCell, [f]: cell(n, f) } });
   }, []);
-  const setOffset = useCallback((offset: { x: number; y: number }) => writeDevice({ ...readDevice(), offset: { x: mm(offset.x), y: mm(offset.y) } }), []);
+  const setOffset = useCallback((offset: { x: number; y: number }) => writeDevice({ ...current(), offset: { x: mm(offset.x), y: mm(offset.y) } }), []);
   return {
     format: device.format,
     nextCell: device.nextCell[device.format],

@@ -109,6 +109,7 @@
         "other": "{count} books placed"
       },
       "counterLabel": "Books placed",
+      "hint": "Point at the book's label or barcode",
       "undo": "Undo the last",
       "finish": "I'm done"
     },
@@ -128,7 +129,8 @@
       "rowLabel": "That is a shelf label: finish this one first.",
       "unknownLabel": "No book with number {number}",
       "errorLabel": "It did not work for label {number}.",
-      "reprint": "the label needs reprinting"
+      "reprint": "the label needs reprinting",
+      "hereOnRow": "Already on this shelf"
     },
     "none": {
       "text": "I found no information about this book.",

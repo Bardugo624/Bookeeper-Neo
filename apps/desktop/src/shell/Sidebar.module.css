@@ -116,6 +116,11 @@
   text-align: center;
 }
 
+.badgeAccent {
+  background: var(--bk-accent-surface-strong);
+  color: var(--bk-on-accent-surface);
+}
+
 /* «Primi passi» sits between the navigation and the person; it takes no room while it is absent. */
 .steps:not(:empty) {
   margin: 12px 0;

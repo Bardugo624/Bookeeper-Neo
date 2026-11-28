@@ -12,6 +12,7 @@ export const module: AppModule = {
     order: 25,
     useBadge: useLabelsCount,
     badgeLabelKey: 'labels.badge',
+    badgeTone: 'accent',
     useVisible: useCanWriteLabels,
   },
   routes: [{ path: '/labels', element: <LabelsPage /> }],

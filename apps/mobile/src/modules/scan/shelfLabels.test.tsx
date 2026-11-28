@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { FakePlatform, RecordedCall } from '../../platform/testing';
 import { ok } from '../../session/fixtures';
-import { owned, shelfServer, unit, world, type ShelfWorld } from './shelfKit';
+import { CODES, owned, shelfServer, unit, world, type ShelfWorld } from './shelfKit';
 import { err, renderScan, scanPlatform } from './testkit';
 
 const puts = (platform: FakePlatform) =>
@@ -68,15 +68,51 @@ describe('labels in the session', () => {
     expect(screen.getByRole('status', { name: 'Libri collocati' })).toHaveTextContent('1 libro collocato');
   });
 
-  it('moved_book_says_the_label_needs_reprinting', async () => {
+  it('moved_book_feedback_is_a_card_with_the_old_place_struck', async () => {
     const w = withTwo();
     owned(w, 1, { shelf_id: 's2', row_index: 0, slot_index: 3 });
     const platform = open(w, '/scan/shelf?shelf=s1&row=1');
     await screen.findByText('Libreria, ripiano 1');
     read(platform, 'BK:1');
-    const line = (await screen.findByText(/l'etichetta va rifatta/)).closest('span')!;
-    expect(line).toHaveTextContent("Libro 1 · 9 · 1 → 1 · 1 · l'etichetta va rifatta");
-    expect(line.querySelector('s')).toHaveTextContent('9 · 1');
+    const sub = (await screen.findByText(/l'etichetta va rifatta/)).closest('p')!;
+    expect(sub).toHaveTextContent("9 · 1 → 1 · 1 · l'etichetta va rifatta");
+    expect(sub.querySelector('s')).toHaveTextContent('9 · 1');
+    expect(screen.getByText('Libro 1').tagName).toBe('P');
+  });
+
+  it('session_header_starts_with_the_location', async () => {
+    open(world(), '/scan/shelf?shelf=s1&row=2');
+    const where = (await screen.findByText('Libreria, ripiano 2')).closest('p')!;
+    expect(where.textContent).toBe('1 · 2Libreria, ripiano 2');
+  });
+
+  it('fill_session_hint_mentions_the_label', async () => {
+    open(world(), '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    expect(await screen.findByText("Inquadra l'etichetta o il codice a barre del libro")).toBeInTheDocument();
+  });
+
+  it('barcode_here_keeps_the_plain_line', async () => {
+    const w = world();
+    owned(w, 1, { shelf_id: 's1', row_index: 0, slot_index: 0 });
+    const platform = open(w, '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    act(() => platform.scanner.emit({ text: CODES[0]!, format: 'ean_13' }));
+    expect(await screen.findByText('Libro 1 è già qui · posto 1')).toBeInTheDocument();
+    expect(screen.queryByText('Già su questo ripiano')).toBeNull();
+    expect(puts(platform)).toHaveLength(0);
+  });
+
+  it('label_here_is_a_card', async () => {
+    const w = world();
+    owned(w, 1, { shelf_id: 's1', row_index: 0, slot_index: 0 });
+    const platform = open(w, '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    read(platform, 'BK:1');
+    expect(await screen.findByText('Già su questo ripiano')).toBeInTheDocument();
+    expect(screen.getByText('Libro 1').tagName).toBe('P');
+    expect(screen.queryByText(/è già qui/)).toBeNull();
+    expect(puts(platform)).toHaveLength(0);
   });
 
   it('row_label_in_a_session_warns', async () => {

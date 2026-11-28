@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -156,6 +157,59 @@ describe('PreviewDialog', () => {
     answer = pdfOk;
     await user.click(retry);
     await waitFor(() => expect(platform.saved).toHaveLength(1));
+  });
+});
+
+describe('PreviewDialog sheet', () => {
+  it('start_tag_stays_on_the_sheet_in_the_first_row_and_column', async () => {
+    writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 1 } });
+    show();
+    const cell = await screen.findByRole('button', { name: 'Casella 1: si comincia da qui' });
+    const tag = cell.querySelector('[data-h]')!;
+    expect(tag).toHaveAttribute('data-v', 'below');
+    expect(tag).toHaveAttribute('data-h', 'left');
+    const css = readFileSync('src/modules/labels/PreviewDialog.module.css', 'utf8');
+    expect(css).toMatch(/\.tag\[data-h='left'\]\s*{[^}]*left: 0/);
+    expect(css).toMatch(/\.tag\[data-v='below'\]\s*{[^}]*top: calc\(100% \+ 4px\)/);
+  });
+
+  it('start_tag_in_the_left_half_anchors_left', async () => {
+    // Cell 2 of the spine sheet is in the second column, still in the left half of A4.
+    writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 2 } });
+    show();
+    const cell = await screen.findByRole('button', { name: 'Casella 2: si comincia da qui' });
+    const tag = cell.querySelector('[data-h]')!;
+    expect(tag).toHaveAttribute('data-h', 'left');
+    expect(tag).toHaveAttribute('data-v', 'below');
+  });
+
+  it('a_failed_fetch_keeps_retry_after_an_old_draw', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(render).toHaveBeenCalled());
+    answer = (b) => (b.mode === 'preview' ? { status: 500, bytes: new TextEncoder().encode('{"error_code":"internal","message":"boom"}'), contentType: 'application/json', headers: {} } : pdfOk());
+    await user.click(screen.getByRole('button', { name: 'Casella 31' }));
+    expect(await screen.findByRole('button', { name: 'Riprova' }, { timeout: 2000 })).toBeInTheDocument();
+    // The old PDF is drawn again (the page changes), the error stays.
+    render.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Foglio successivo' }));
+    await waitFor(() => expect(render).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+    answer = pdfOk;
+    await user.click(screen.getByRole('button', { name: 'Riprova' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument());
+  });
+
+  it('sheet_is_sized_by_height_and_white', () => {
+    const css = readFileSync('src/modules/labels/PreviewDialog.module.css', 'utf8');
+    const rule = (name: string) => new RegExp(`\\.${name}\\s*{([^}]*)}`).exec(css)![1]!;
+    expect(rule('sheet')).toMatch(/aspect-ratio: 210 \/ 297/);
+    expect(rule('sheet')).toMatch(/height: /);
+    expect(rule('sheet')).not.toMatch(/\n\s*width:/);
+    expect(rule('sheet')).toMatch(/background: #ffffff/);
+    expect(rule('used')).not.toMatch(/--bk-surface/);
+    expect(rule('used')).toMatch(/rgb\(0 0 0 \/ 0\.12\)/);
+    expect(rule('used')).toMatch(/#b9b2a6/);
   });
 });
 

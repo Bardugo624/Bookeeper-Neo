@@ -120,11 +120,6 @@
   color: var(--bk-text-faint);
 }
 
-/* Room for the sheet bar, which floats at the foot of the list. */
-.barSlot {
-  min-height: 112px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .unit {
     transition: none;
