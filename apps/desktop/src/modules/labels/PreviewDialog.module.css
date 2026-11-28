@@ -12,6 +12,8 @@
 }
 
 .sheetCol {
+  display: flex;
+  justify-content: center;
   padding: 12px;
   background: var(--bk-inset);
   border-radius: var(--bk-radius-sm);
@@ -19,8 +21,11 @@
 
 .sheet {
   position: relative;
-  width: 100%;
-  background: var(--bk-surface);
+  /* Sized by the height, the width follows: the whole sheet shows at 1280x800 and 960x600. */
+  height: clamp(260px, calc(100vh - 230px), 700px);
+  max-width: 100%;
+  aspect-ratio: 210 / 297;
+  background: #ffffff;
   box-shadow: var(--bk-shadow-2);
 }
 
@@ -56,9 +61,8 @@
 }
 
 .used {
-  border: 1px dashed var(--bk-border-strong);
-  background: var(--bk-surface);
-  opacity: 0.8;
+  background: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 6px);
+  border: 1px dashed #b9b2a6;
 }
 
 .start {
@@ -83,6 +87,16 @@
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.tag[data-h='left'] {
+  right: auto;
+  left: 0;
+}
+
+.tag[data-v='below'] {
+  bottom: auto;
+  top: calc(100% + 4px);
 }
 
 .side {
