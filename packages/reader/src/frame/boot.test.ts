@@ -216,4 +216,33 @@ describe('bootFrame', () => {
     await until(() => view.addAnnotation.mock.calls.length > 0);
     expect(view.addAnnotation).toHaveBeenCalledWith({ value: 'foliate-search:epubcfi(/6/2)' });
   });
+
+  it('a_chapter_loaded_while_search_is_closed_gets_no_marks', async () => {
+    stop();
+    const calls: string[] = [];
+    const g = () => document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const Overlayer = { highlight: g, underline: () => (calls.push('underline'), g()), outline: () => (calls.push('outline'), g()) };
+    stop = bootFrame({ load: async () => ({ Overlayer: Overlayer as never }) });
+    toFrame({ type: 'open', file: new Blob(['x']), name: 'a.epub', at: null, layout });
+    await until(() => received.some((m) => m.type === 'opened'));
+    const view = document.querySelector('foliate-view') as unknown as FakeView;
+    toFrame({ type: 'search', id: 4, query: 'x' });
+    await until(() => received.some((m) => m.type === 'search-done' && m.id === 4));
+    toFrame({ type: 'search-marks', show: false });
+    await new Promise((r) => setTimeout(r, 20));
+    // foliate draws a newly loaded chapter's results from its own record, with the frame's drawing.
+    const hidden = view.drawn!([RECT]) as Element;
+    expect(calls).toEqual([]);
+    expect(hidden.childNodes.length).toBe(0);
+    toFrame({ type: 'search-marks', show: true });
+    await new Promise((r) => setTimeout(r, 20));
+    view.drawn!([RECT]);
+    expect(calls).toEqual(['underline']);
+    // A new search draws its marks, whatever was hidden before.
+    toFrame({ type: 'search-marks', show: false });
+    toFrame({ type: 'search', id: 5, query: 'y' });
+    await until(() => received.some((m) => m.type === 'search-done' && m.id === 5));
+    view.drawn!([RECT]);
+    expect(calls).toEqual(['underline', 'underline']);
+  });
 });

@@ -64,6 +64,8 @@ interface Session {
   /** The search result the reader went to, and the results of the search that is drawn. */
   chosen: { cfi: string; index: number; anchor: (doc: Document) => Range; range: Range } | null;
   hits: Set<string>;
+  /** Search is closed: the results are kept, but nothing is drawn, not even in a chapter that loads meanwhile. */
+  marksHidden: boolean;
   drawHit: (rects: Iterable<DOMRect>, options?: { color?: string }) => SVGElement;
 }
 
@@ -231,7 +233,11 @@ export function bootFrame(options: BootOptions = {}): () => void {
       searchToken: { cancelled: false },
       chosen: null,
       hits: new Set(),
-      drawHit: (rects, options) => drawHitNow(rects, options),
+      marksHidden: false,
+      // foliate draws every search result of a chapter as it loads, from its own record; while search is closed
+      // that drawing is empty, and showing the marks again draws them for real.
+      drawHit: (rects, options) =>
+        s.marksHidden ? document.createElementNS('http://www.w3.org/2000/svg', 'g') : drawHitNow(rects, options),
     };
     const drawHitNow = drawSearchHit(foliate.Overlayer, (rects) => {
       const first = s.chosen?.range.getClientRects()[0];
@@ -331,6 +337,7 @@ export function bootFrame(options: BootOptions = {}): () => void {
     s.view.clearSearch();
     s.chosen = null;
     s.hits = new Set();
+    s.marksHidden = false;
     // An empty query only takes the marks off.
     if (!query.trim()) {
       send({ type: 'search-done', id });
@@ -386,9 +393,10 @@ export function bootFrame(options: BootOptions = {}): () => void {
     }
     if (msg.type === 'search-marks') {
       if (session) {
+        session.marksHidden = !msg.show;
         if (msg.show) for (const cfi of session.hits) redrawHit(session, cfi);
         // Only the marks come off the page; foliate keeps its own record of the results,
-        // so chapters loaded later still get theirs when the person comes back.
+        // so chapters loaded later still get theirs when the person comes back (drawn empty until then).
         else for (const cfi of session.hits) session.view.deleteAnnotation({ value: `foliate-search:${cfi}` }).catch(console.error);
       }
       return;
