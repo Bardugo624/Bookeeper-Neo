@@ -54,6 +54,9 @@ class FakeView extends HTMLElement {
     return { index: 1 };
   }
   addAnnotation = vi.fn(async () => undefined);
+  async deleteAnnotation(_a?: unknown) {
+    return undefined;
+  }
   async goTo(target: unknown) {
     if (typeof target !== 'string') return undefined;
     const me = this;
@@ -202,9 +205,13 @@ describe('bootFrame', () => {
     toFrame({ type: 'search', id: 3, query: 'x' });
     await until(() => received.some((m) => m.type === 'search-done' && m.id === 3));
     const clear = vi.spyOn(view, 'clearSearch');
+    const del = vi.spyOn(view, 'deleteAnnotation');
     view.addAnnotation.mockClear();
     toFrame({ type: 'search-marks', show: false });
-    await until(() => clear.mock.calls.length > 0);
+    await until(() => del.mock.calls.length > 0);
+    // foliate keeps its record of the results, so chapters loaded later are still marked.
+    expect(del).toHaveBeenCalledWith({ value: 'foliate-search:epubcfi(/6/2)' });
+    expect(clear).not.toHaveBeenCalled();
     toFrame({ type: 'search-marks', show: true });
     await until(() => view.addAnnotation.mock.calls.length > 0);
     expect(view.addAnnotation).toHaveBeenCalledWith({ value: 'foliate-search:epubcfi(/6/2)' });

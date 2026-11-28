@@ -387,7 +387,9 @@ export function bootFrame(options: BootOptions = {}): () => void {
     if (msg.type === 'search-marks') {
       if (session) {
         if (msg.show) for (const cfi of session.hits) redrawHit(session, cfi);
-        else session.view.clearSearch();
+        // Only the marks come off the page; foliate keeps its own record of the results,
+        // so chapters loaded later still get theirs when the person comes back.
+        else for (const cfi of session.hits) session.view.deleteAnnotation({ value: `foliate-search:${cfi}` }).catch(console.error);
       }
       return;
     }
