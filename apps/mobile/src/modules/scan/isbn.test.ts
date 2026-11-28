@@ -37,6 +37,13 @@ describe('isbn', () => {
     expect(cleanIsbn('08-04429-57x')).toBe('080442957X');
   });
 
+  it('label_codes_are_recognised', () => {
+    expect(classifyCode('BK:412')).toEqual({ kind: 'label', code: 'BK:412' });
+    expect(classifyCode(' SH:12.3 ')).toEqual({ kind: 'label', code: 'SH:12.3' });
+    for (const noise of ['BK:0', 'SH:1.13', 'SH:1.0', 'BK:012', 'SH:12', 'bk:4'])
+      expect(classifyCode(noise).kind).toBe('noise');
+  });
+
   it('tells a book from another barcode from a misread', () => {
     expect(classifyCode('9780306406157').kind).toBe('isbn');
     expect(classifyCode('5901234123457').kind).toBe('other');

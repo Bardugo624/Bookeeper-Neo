@@ -7,6 +7,7 @@ import { useSession } from '../../session';
 import { BlockedState } from './BlockedState';
 import { CameraView } from './CameraView';
 import { ResultSheet } from './ResultSheet';
+import { RowSheet } from './RowSheet';
 import { useCameraScan } from './useCameraScan';
 import { useScanFlow } from './useScanFlow';
 import styles from './Scan.module.css';
@@ -40,6 +41,7 @@ export function ScanPage() {
           </Button>
         </div>
       ) : null}
+      <RowSheet code={flow.label} canWrite={role !== undefined && role !== 'guest'} onClose={flow.close} />
       <ResultSheet
         isbn={flow.isbn}
         canWrite={role !== undefined && role !== 'guest'}
