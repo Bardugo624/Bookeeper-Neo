@@ -9,7 +9,7 @@ import { usePlatform } from '../../platform';
 import { useClient } from '../../session';
 import { Stepper } from './CalibrateDialog';
 import { useLabelsDevice } from './labelsDevice';
-import { renderPdfPage } from './pdfPreview';
+import { DrawSuperseded, renderPdfPage } from './pdfPreview';
 import type { SavedSheet } from './SheetBar';
 import { FORMATS, sheetPlan, type FormatId } from './sheetMath';
 import styles from './PreviewDialog.module.css';
@@ -114,10 +114,12 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
     let live = true;
     renderPdfPage(pdf, current, target)
       .then((n) => {
-        if (live) setPages(n);
+        if (!live) return;
+        setPages(n);
+        setProblem(null);
       })
       .catch((error: unknown) => {
-        if (live) setProblem(error);
+        if (live && !(error instanceof DrawSuperseded)) setProblem(error);
       });
     return () => {
       live = false;
@@ -145,6 +147,15 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   });
 
   const busy = create.isPending;
+  const onCellKey = (e: React.KeyboardEvent<HTMLButtonElement>, n: number) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -grid.cols, ArrowDown: grid.cols }[e.key];
+    if (!step) return;
+    const next = n + step;
+    if (next < 1 || next > per) return;
+    e.preventDefault();
+    chooseCell(next);
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-cell="${next}"]`)?.focus());
+  };
   const chooseCell = (n: number) => {
     setFirstCell(Math.min(per, Math.max(1, n)));
     setPage(0);
@@ -199,6 +210,8 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                       className={`${styles.cell} ${state}`}
                       aria-label={cellName(n)}
                       aria-pressed={n === firstCell}
+                      data-cell={n}
+                      onKeyDown={(e) => onCellKey(e, n)}
                       style={{
                         left: pct(grid.left + col * grid.pitchX + offset.x, A4.w),
                         top: pct(grid.top + row * grid.pitchY + offset.y, A4.h),
