@@ -173,6 +173,16 @@ describe('PreviewDialog sheet', () => {
     expect(css).toMatch(/\.tag\[data-v='below'\]\s*{[^}]*top: calc\(100% \+ 4px\)/);
   });
 
+  it('start_tag_in_the_left_half_anchors_left', async () => {
+    // Cell 2 of the spine sheet is in the second column, still in the left half of A4.
+    writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 2 } });
+    show();
+    const cell = await screen.findByRole('button', { name: 'Casella 2: si comincia da qui' });
+    const tag = cell.querySelector('[data-h]')!;
+    expect(tag).toHaveAttribute('data-h', 'left');
+    expect(tag).toHaveAttribute('data-v', 'below');
+  });
+
   it('a_failed_fetch_keeps_retry_after_an_old_draw', async () => {
     const user = userEvent.setup();
     show();
