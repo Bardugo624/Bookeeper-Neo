@@ -5,7 +5,7 @@
   font-size: 16px;
   line-height: 1.45;
   color: var(--bk-text-muted);
-  background: var(--bk-surface-inset, var(--bk-accent-surface));
+  background: var(--bk-accent-surface);
 }
 
 .steps {
@@ -25,6 +25,8 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   counter-increment: step;
 }
 
@@ -62,6 +64,6 @@
 .done {
   width: 100%;
   min-height: 48px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
 }
