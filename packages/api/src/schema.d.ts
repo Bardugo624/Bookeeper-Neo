@@ -671,6 +671,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labels/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The given books as queue entries, in the given order.
+         * @description Unknown ids and ids of other libraries are left out.
+         */
+        post: operations["labels_books"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many labels the queue holds. */
+        get: operations["labels_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labels/pdf": {
         parameters: {
             query?: never;
@@ -682,10 +719,97 @@ export interface paths {
         put?: never;
         /**
          * A4 sheet of labels (4 × 11) with a Data Matrix per book.
-         * @description Books that are unknown, in another library or without a progressive number are skipped;
+         * @deprecated
+         * @description Deprecated: use `POST /labels/sheet`.
+         *
+         *     Books that are unknown, in another library or without a progressive number are skipped;
          *     their count is in the `X-Labels-Skipped` header.
          */
         post: operations["labels_pdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/printed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Records that these labels were printed.
+         * @description For each book the placement of now (or none) is saved with the server's time; for
+         *     each row the shelf is found by its label code. Unknown books, shelves and rows
+         *     beyond the shelf's rows are ignored. A reprint overwrites.
+         */
+        post: operations["labels_printed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Books and shelf rows that still need a label. */
+        get: operations["labels_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finds what a scanned label code points to: a book or a shelf row.
+         * @description Open to every role. 404 when nothing has that code, 422 when the text is not a
+         *     label code.
+         */
+        get: operations["labels_resolve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The PDF of a sheet of labels.
+         * @description `preview` shows the numbers the books would get without saving them; `print` saves
+         *     them; `test` draws the calibration page and ignores `items`. Unknown books, shelves
+         *     and rows are skipped. The headers `X-Labels-Count`, `X-Labels-Numbered` and
+         *     `X-Labels-Skipped` say how many labels were drawn, how many books were numbered and
+         *     how many items were skipped.
+         */
+        post: operations["labels_sheet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1735,6 +1859,79 @@ export interface components {
             /** @description Opaque fingerprint (SHA-256, hex) of the entries. */
             version: string;
         };
+        LabelBook: {
+            authors: string[];
+            book_id: string;
+            location?: null | components["schemas"]["LabelLocation"];
+            printed?: null | components["schemas"]["LabelPrinted"];
+            /** Format: int64 */
+            progressive_number?: number | null;
+            reason: components["schemas"]["LabelReason"];
+            title: string;
+        };
+        LabelBooks: {
+            books: components["schemas"]["LabelBook"][];
+        };
+        LabelBooksRequest: {
+            /** @description 1 to 2000 book ids. */
+            book_ids: string[];
+        };
+        LabelCount: {
+            /** Format: int64 */
+            books: number;
+            /** Format: int64 */
+            rows: number;
+            /** Format: int64 */
+            total: number;
+        };
+        LabelLocation: {
+            /** Format: int64 */
+            label_code: number;
+            room_name?: string | null;
+            /**
+             * Format: int64
+             * @description Row, counted from 1.
+             */
+            row: number;
+            shelf_id: string;
+            shelf_name: string;
+            /**
+             * Format: int64
+             * @description Slot, counted from 1.
+             */
+            slot: number;
+        };
+        LabelPrinted: {
+            /** Format: int64 */
+            label_code?: number | null;
+            /**
+             * Format: int64
+             * @description Unix seconds.
+             */
+            printed_at: number;
+            /** Format: int64 */
+            row?: number | null;
+        };
+        LabelQueue: {
+            books: components["schemas"]["LabelBook"][];
+            /** Format: int64 */
+            last_printed_at?: number | null;
+            rows: components["schemas"]["LabelRow"][];
+        };
+        /** @enum {string} */
+        LabelReason: "new" | "moved" | "current";
+        LabelRow: {
+            /** Format: int64 */
+            label_code: number;
+            room_name?: string | null;
+            /**
+             * Format: int64
+             * @description Row, counted from 1.
+             */
+            row: number;
+            shelf_id: string;
+            shelf_name: string;
+        };
         LabelsRequest: {
             /** @description 1 to 2000 book ids. */
             book_ids: string[];
@@ -1930,6 +2127,12 @@ export interface components {
             /** Format: int64 */
             next: number;
         };
+        OffsetMm: {
+            /** Format: float */
+            x: number;
+            /** Format: float */
+            y: number;
+        };
         Overview: {
             /** Format: int64 */
             active_loans: number;
@@ -2115,6 +2318,10 @@ export interface components {
             /** Format: int64 */
             updated_at: number;
             value: string;
+        };
+        PrintedRequest: {
+            books?: string[];
+            rows?: components["schemas"]["RowRef"][];
         };
         ProviderStatus: {
             id: string;
@@ -2341,6 +2548,24 @@ export interface components {
         };
         /** @enum {string} */
         RequestFormat: "auto" | "goodreads" | "calibre" | "librarything";
+        ResolvedCode: {
+            book_id: string;
+            /** @enum {string} */
+            kind: "book";
+            title: string;
+        } | {
+            /** Format: int64 */
+            book_count: number;
+            /** @enum {string} */
+            kind: "row";
+            /** Format: int64 */
+            label_code: number;
+            room_name?: string | null;
+            /** Format: int64 */
+            row: number;
+            shelf_id: string;
+            shelf_name: string;
+        };
         RestoreReport: {
             /** Format: int64 */
             books: number;
@@ -2386,6 +2611,15 @@ export interface components {
             id: string;
             name: string;
         };
+        RowRef: {
+            /** Format: int64 */
+            label_code: number;
+            /**
+             * Format: int64
+             * @description Shelf row, counted from 1.
+             */
+            row: number;
+        };
         /** @description How clients can reach this server. */
         ServerOut: {
             phone_ready: boolean;
@@ -2413,6 +2647,33 @@ export interface components {
         SetupStatus: {
             code_required: boolean;
             needs_setup: boolean;
+        };
+        SheetItem: {
+            /** @description A book id. */
+            book: string;
+        } | {
+            row: components["schemas"]["RowRef"];
+        };
+        /** @enum {string} */
+        SheetMode: "preview" | "print" | "test";
+        SheetRequest: {
+            /**
+             * Format: int32
+             * @description First cell used on the first page, from 1.
+             */
+            first_cell: number;
+            /** @example dorso */
+            format: string;
+            /** @description Up to 2000 items, in print order. Ignored in `test` mode. */
+            items?: components["schemas"]["SheetItem"][];
+            /**
+             * @description `it` when missing.
+             * @example it
+             */
+            lang?: string | null;
+            mode: components["schemas"]["SheetMode"];
+            offset_mm: components["schemas"]["OffsetMm"];
+            outlines?: boolean;
         };
         ShelfBook: {
             authors: string[];
@@ -5521,6 +5782,113 @@ export interface operations {
             };
         };
     };
+    labels_books: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelBooksRequest"];
+            };
+        };
+        responses: {
+            /** @description The books found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelBooks"];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: 1 to 2000 ids */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    labels_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Books, rows and their total */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelCount"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
     labels_pdf: {
         parameters: {
             query?: never;
@@ -5571,6 +5939,230 @@ export interface operations {
                 };
             };
             /** @description validation: invalid ids or nothing to print */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    labels_printed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrintedRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: malformed body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    labels_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The label queue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelQueue"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    labels_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A label code: `BK:412` or `SH:12.3`. */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The book or the shelf row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedCode"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found: no book or row has this code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: not a label code */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    labels_sheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetRequest"];
+            };
+        };
+        responses: {
+            /** @description PDF file; headers X-Labels-Count, X-Labels-Numbered, X-Labels-Skipped */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: bad items, first_cell or offset, or nothing to print */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -28,7 +28,7 @@ export interface RawResponse {
   status: number;
   bytes: Uint8Array;
   contentType: string | null;
-  /** Lower-case names; at least etag, content-disposition, x-labels-skipped, retry-after when present. */
+  /** Lower-case names; at least etag, content-disposition, x-labels-count, x-labels-numbered, x-labels-skipped, retry-after when present. */
   headers: Record<string, string>;
 }
 
@@ -55,7 +55,7 @@ function parseRetryAfter(v: string | null | undefined): number | undefined {
   return Number(v);
 }
 
-const RAW_HEADERS = ['etag', 'content-disposition', 'x-labels-skipped', 'retry-after'];
+const RAW_HEADERS = ['etag', 'content-disposition', 'x-labels-count', 'x-labels-numbered', 'x-labels-skipped', 'retry-after'];
 
 export function createFetchTransport(
   baseUrl: string,
