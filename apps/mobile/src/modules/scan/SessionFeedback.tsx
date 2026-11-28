@@ -51,11 +51,13 @@ export interface SessionFeedbackProps {
   feedback: Feedback | null;
   shelves: ShelfOut[];
   busy: boolean;
+  /** A code failed on the network and can still be retried, whatever the notice says now. */
+  canRetry: boolean;
   onRetry: () => void;
 }
 
 /** The short answer to the last reading; a failed one offers "retry" for that code. */
-export function SessionFeedback({ feedback, shelves, busy, onRetry }: SessionFeedbackProps) {
+export function SessionFeedback({ feedback, shelves, busy, canRetry, onRetry }: SessionFeedbackProps) {
   const t = useT();
   if (!feedback && busy) {
     return (
@@ -79,7 +81,7 @@ export function SessionFeedback({ feedback, shelves, busy, onRetry }: SessionFee
   return (
     <div className={failed ? styles.feedbackError : styles.feedback} role={failed ? 'alert' : 'status'}>
       <span>{lineOf(t, feedback, shelves)}</span>
-      {failed ? (
+      {failed || canRetry ? (
         <Button variant="secondary" onClick={onRetry}>
           {t('mscan.shelf.feedback.retry')}
         </Button>

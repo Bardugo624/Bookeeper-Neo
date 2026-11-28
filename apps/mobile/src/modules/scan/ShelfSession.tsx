@@ -49,7 +49,7 @@ export function ShelfSession({ picked, shelves, onDone }: ShelfSessionProps) {
       {blocked ? (
         <BlockedState reason={camera.status as 'denied' | 'unavailable'} onRetry={camera.retry} onManual={session.submitManual} />
       ) : null}
-      <SessionFeedback feedback={state.feedback} shelves={shelves} busy={state.busy} onRetry={session.retry} />
+      <SessionFeedback feedback={state.feedback} shelves={shelves} busy={state.busy} canRetry={state.failed !== null} onRetry={session.retry} />
       {typing && !blocked ? <ManualIsbn onSubmit={session.submitManual} /> : null}
       <div className={styles.bar}>
         {started.current ? (
