@@ -7,12 +7,6 @@ import { detailPath } from './format';
 import type { LookupOutcome, LookupProviders } from './useIsbnLookup';
 import styles from './BookForm.module.css';
 
-const PROVIDERS: Record<string, string> = {
-  'google-books': 'Google Books',
-  'open-library': 'Open Library',
-  'annas-archive': "Anna's Archive",
-};
-
 const STATUS_KEY: Record<SourceStatus, string> = {
   found: 'found',
   empty: 'empty',
@@ -54,7 +48,7 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
     <>
       {outcome.kind === 'found' ? (
         <p className={styles.notice} role="status">
-          {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => PROVIDERS[s] ?? s).join(', ') })}
+          {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => t(`books.lookup.sources.names.${s}`, { defaultValue: s })).join(', ') })}
         </p>
       ) : null}
       {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
