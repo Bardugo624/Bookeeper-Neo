@@ -378,3 +378,79 @@ async fn restore_accepts_device_chosen_annotation_ids() {
     restore(&s.state, &s, bytes).await;
     assert_eq!(count(&s.state, "annotations").await, 2);
 }
+
+#[tokio::test]
+async fn label_prints_survive_a_backup_round_trip() {
+    let s = seed(Role::Owner, None, None).await;
+    let shelf = insert_shelf(&s.state, &s.library_id, "Uno", 2, 10).await;
+    let book = insert_book(&s.state, &s.library_id, "Libro").await;
+    let (l, b) = (s.library_id.clone(), book.clone());
+    s.state
+        .db
+        .run(move |c| {
+            c.execute(
+                "INSERT INTO shelf_books (book_id, shelf_id, row_index, slot_index, updated_at) \
+                 SELECT ?1, id, 1, 0, 1 FROM shelves WHERE library_id = ?2",
+                rusqlite::params![b, l],
+            )?;
+            bookeeper_core::label_queue::record_printed(c, &l, &[b], &[(1, 2)], 77)
+        })
+        .await
+        .unwrap();
+    let bytes = archive_of(&s).await;
+    let data = entry(&bytes, "data.json");
+    assert_eq!(data["book_label_prints"].as_array().unwrap().len(), 1);
+    assert_eq!(data["row_label_prints"].as_array().unwrap().len(), 1);
+    s.state
+        .db
+        .run(|c| {
+            c.execute("DELETE FROM book_label_prints", [])?;
+            c.execute("DELETE FROM row_label_prints", [])
+        })
+        .await
+        .unwrap();
+    restore(&s.state, &s, bytes).await;
+    let got: (i64, i64, i64, i64, String) = s
+        .state
+        .db
+        .run(|c| {
+            c.query_row(
+                "SELECT b.label_code, b.shelf_row, b.printed_at, r.shelf_row, r.shelf_id \
+                 FROM book_label_prints b, row_label_prints r",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(got, (1, 2, 77, 2, shelf));
+}
+
+#[tokio::test]
+async fn an_archive_without_label_prints_restores() {
+    let s = seed(Role::Owner, None, None).await;
+    let book = insert_book(&s.state, &s.library_id, "Libro").await;
+    let (l, b) = (s.library_id.clone(), book);
+    s.state
+        .db
+        .run(move |c| bookeeper_core::label_queue::record_printed(c, &l, &[b], &[], 5))
+        .await
+        .unwrap();
+    let bytes = archive_of(&s).await;
+    let mut data = entry(&bytes, "data.json");
+    let obj = data.as_object_mut().unwrap();
+    obj.remove("book_label_prints");
+    obj.remove("row_label_prints");
+    let manifest = entry(&bytes, "manifest.json");
+    let mut w = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default();
+    w.start_file("manifest.json", opts).unwrap();
+    w.write_all(manifest.to_string().as_bytes()).unwrap();
+    w.start_file("data.json", opts).unwrap();
+    w.write_all(data.to_string().as_bytes()).unwrap();
+    let old = w.finish().unwrap().into_inner();
+    restore(&s.state, &s, old).await;
+    assert_eq!(count(&s.state, "books").await, 1);
+    assert_eq!(count(&s.state, "book_label_prints").await, 0);
+    assert_eq!(count(&s.state, "row_label_prints").await, 0);
+}
