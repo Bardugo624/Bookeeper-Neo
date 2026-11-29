@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
@@ -6,6 +6,7 @@ import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
 import { useClient } from '../../session';
+import { useReducedMotion } from '../tour/useReducedMotion';
 import { CalibrateDialog } from './CalibrateDialog';
 import { FirstUse } from './FirstUse';
 import { PreviewDialog } from './PreviewDialog';
@@ -26,6 +27,9 @@ import {
 import styles from './LabelsPage.module.css';
 
 const ALL = 'all';
+
+/** `--bk-dur-fast`: how long a printed row takes to fade before the list drops it. */
+const FADE_MS = 150;
 
 /** `?books=a,b` → the ids; `null` when the page shows the queue. */
 function pickedIds(param: string | null): string[] | null {
@@ -67,6 +71,27 @@ function LabelsBody() {
   const items = useMemo(() => selectedItems(groups, off), [groups, off]);
   // What a save left behind: the sheet bar then asks «Le hai stampate?» (labels-preview sets it).
   const [saved, setSaved] = useState<SavedSheet | null>(null);
+  // Printed rows leave in two steps: they fade (`leaving`) on the list as it was when the question opened, then go.
+  const reduced = useReducedMotion();
+  const [asked, setAsked] = useState<{ groups: Group[] } | null>(null);
+  const [fading, setFading] = useState<{ groups: Group[]; keys: ReadonlySet<string> } | null>(null);
+  const [wasSaved, setWasSaved] = useState(saved !== null);
+  if ((saved !== null) !== wasSaved) {
+    setWasSaved(saved !== null);
+    if (saved !== null) {
+      setAsked({ groups });
+    } else if (asked) {
+      const now = new Set(groups.flatMap((g) => g.entries.map((e) => e.key)));
+      const gone = new Set(asked.groups.flatMap((g) => g.entries.map((e) => e.key)).filter((k) => !now.has(k)));
+      if (gone.size > 0 && !reduced) setFading({ groups: asked.groups, keys: gone });
+      setAsked(null);
+    }
+  }
+  useEffect(() => {
+    if (!fading) return;
+    const id = window.setTimeout(() => setFading(null), FADE_MS);
+    return () => window.clearTimeout(id);
+  }, [fading]);
   const [previewing, setPreviewing] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
 
@@ -151,7 +176,7 @@ function LabelsBody() {
   let body;
   if (picked && data.books.length === 0) {
     body = <EmptyState icon="tags" title={t('labels.picked.title', { count: 0 })} text={t('labels.picked.none')} />;
-  } else if (!picked && empty) {
+  } else if (!picked && empty && !fading) {
     body = (
       <>
         <EmptyState icon="tags" title={t('labels.empty.title')} text={t('labels.empty.text')} />
@@ -162,7 +187,7 @@ function LabelsBody() {
     body = (
       <>
         {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
-        <QueueList groups={groups} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+        <QueueList groups={fading?.groups ?? groups} leaving={fading?.keys} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
       </>
     );
   }
