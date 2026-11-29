@@ -57,7 +57,7 @@ export interface SessionFeedbackProps {
   onRetry: () => void;
 }
 
-/** The short answer to the last reading; a failed one offers "retry" for that code. */
+/** The short answer to the last reading; a failed one offers "retry" for that code, but never beside a failed undo (it would look like repeating the undo). */
 export function SessionFeedback({ feedback, shelves, busy, canRetry, onRetry }: SessionFeedbackProps) {
   const t = useT();
   if (!feedback && busy) {
@@ -92,7 +92,7 @@ export function SessionFeedback({ feedback, shelves, busy, canRetry, onRetry }: 
   return (
     <div className={failed ? styles.feedbackError : styles.feedback} role={failed ? 'alert' : 'status'}>
       <span>{lineOf(t, feedback, shelves)}</span>
-      {failed || canRetry ? (
+      {failed || (canRetry && feedback.kind !== 'undoError') ? (
         <Button variant="secondary" onClick={onRetry}>
           {t('mscan.shelf.feedback.retry')}
         </Button>

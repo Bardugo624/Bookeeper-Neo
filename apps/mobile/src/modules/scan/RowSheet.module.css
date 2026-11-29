@@ -1,7 +1,7 @@
 .code {
   margin: 0;
   color: var(--bk-text-strong);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--bk-font-ui);
   font-size: 40px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
