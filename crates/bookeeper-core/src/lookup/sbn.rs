@@ -67,7 +67,13 @@ impl Sbn {
         }
         let body = read_limited(resp, MAX_BODY)
             .await
-            .map_err(|e| (ProviderError(format!("sbn: {e}")), false))?;
+            // A connection that drops mid-body is a network error; an oversized body is not.
+            .map_err(|e| {
+                (
+                    ProviderError(format!("sbn: {e}")),
+                    e.starts_with("read body"),
+                )
+            })?;
         let retry = is_error_reply(&body);
         parse_brief(&body, isbn_13).map_err(|e| (e, retry))
     }

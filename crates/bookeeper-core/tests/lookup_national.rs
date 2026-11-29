@@ -149,3 +149,40 @@ fn regions_match_the_contract() {
     assert_eq!(Bnf::new(http.clone()).regions(), &["9782", "97910"]);
     assert_eq!(Bne::new(http).regions(), &["97884"]);
 }
+
+fn marc_with(fields: &str) -> String {
+    format!(
+        r#"<?xml version="1.0"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>1</numberOfRecords><records><record><recordData><record xmlns="http://www.loc.gov/MARC21/slim"><datafield tag="245" ind1="1" ind2="0"><subfield code="a">Titolo</subfield></datafield>{fields}</record></recordData></record></records></searchRetrieveResponse>"#
+    )
+}
+
+#[test]
+fn a_700_with_aut_among_several_codes_counts() {
+    let body = marc_with(
+        r#"<datafield tag="100" ind1="1" ind2=" "><subfield code="a">Rossi, Mario</subfield></datafield>
+<datafield tag="700" ind1="1" ind2=" "><subfield code="a">Bianchi, Anna</subfield><subfield code="4">edt</subfield><subfield code="4">aut</subfield></datafield>
+<datafield tag="700" ind1="1" ind2=" "><subfield code="a">Verdi, Luca</subfield><subfield code="4">trl</subfield></datafield>"#,
+    );
+    let m = dnb::parse(&body, DNB_ISBN).unwrap().unwrap();
+    assert_eq!(
+        m.authors,
+        vec!["Mario Rossi".to_string(), "Anna Bianchi".to_string()]
+    );
+}
+
+#[test]
+fn a_creator_without_dates_loses_its_role() {
+    let body = r#"<?xml version="1.0"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>1</numberOfRecords><records><record><recordData><dc xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Guide</dc:title><dc:creator>Michelin. Auteur du texte</dc:creator><dc:creator>Dupont, Jean. Éditeur scientifique</dc:creator></dc></recordData></record></records></searchRetrieveResponse>"#;
+    let m = bnf::parse(body, BNF_ISBN).unwrap().unwrap();
+    assert_eq!(m.authors, vec!["Michelin".to_string()]);
+}
+
+#[test]
+fn deeply_nested_xml_is_an_error() {
+    let deep = format!("{}x{}", "<a>".repeat(200), "</a>".repeat(200));
+    let body = format!(
+        r#"<?xml version="1.0"?><searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/">{deep}</searchRetrieveResponse>"#
+    );
+    let err = dnb::parse(&body, DNB_ISBN).unwrap_err();
+    assert!(err.0.contains("nested"), "{}", err.0);
+}

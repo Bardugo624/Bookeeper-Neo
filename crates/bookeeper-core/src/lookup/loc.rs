@@ -8,6 +8,8 @@ use super::{isbn10_from_13, Metadata, Provider, ProviderError};
 
 const DEFAULT_BASE: &str = "https://lx2.loc.gov";
 const MAX_BODY: usize = 1 << 20;
+/// Deeper elements are an error, so walking the tree cannot overflow the stack.
+const MAX_DEPTH: usize = 64;
 
 pub struct LibraryOfCongress {
     http: reqwest::Client,
@@ -186,6 +188,9 @@ fn parse_xml(s: &str) -> Result<Node, String> {
                 if self_closing {
                     stack.last_mut().ok_or("empty stack")?.children.push(node);
                 } else {
+                    if stack.len() > MAX_DEPTH {
+                        return Err("XML nested too deeply".into());
+                    }
                     stack.push(node);
                 }
             }

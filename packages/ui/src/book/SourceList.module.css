@@ -63,6 +63,10 @@
     border: 1.5px solid var(--bk-border-strong);
 }
 
+.pending {
+    border-color: var(--bk-text-faint);
+}
+
 .name {
     font-size: 13px;
     font-weight: 500;
@@ -79,17 +83,29 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .pending {
-        animation: source-pending-pulse 1.2s ease-in-out infinite;
+    .dot {
+        animation: source-dot-in var(--bk-dur) var(--bk-ease);
     }
-}
 
-@keyframes source-pending-pulse {
-    0%,
-    100% {
-        opacity: 1;
+    .pending {
+        animation: source-pending-pulse 1400ms var(--bk-ease) infinite alternate;
     }
-    50% {
-        opacity: 0.45;
+
+    @keyframes source-dot-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes source-pending-pulse {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0.45;
+        }
     }
 }

@@ -26,7 +26,7 @@ describe('ISBN step', () => {
     const { platform } = renderWithWrites({ books: [] });
     await openNewBook();
     await lookUp('978-88-452-9261-3');
-    expect(await screen.findByText(/Dati trovati da: Google Books, Open Library/)).toBeInTheDocument();
+    expect(await screen.findByText(/Dati trovati\. Controllali prima di salvare/)).toBeInTheDocument();
     expect(title()).toHaveValue('Il nome della rosa');
     expect(screen.getByRole('textbox', { name: 'Autore 1' })).toHaveValue('Umberto Eco');
     expect(screen.getByRole('textbox', { name: 'Editore' })).toHaveValue('Bompiani');

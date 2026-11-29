@@ -115,10 +115,8 @@ async fn an_sbn_error_is_reported_and_not_cached_as_not_found() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        for _ in 0..2 {
-            let Ok((mut s, _)) = listener.accept() else {
-                return;
-            };
+        // Every request, for as long as the test runs, gets SBN's error.
+        while let Ok((mut s, _)) = listener.accept() {
             let mut buf = [0u8; 4096];
             let _ = s.read(&mut buf);
             let _ = tx.send(());
@@ -129,7 +127,7 @@ async fn an_sbn_error_is_reported_and_not_cached_as_not_found() {
             let _ = s.write_all(resp.as_bytes());
         }
     });
-    let p: Arc<dyn Provider> = Arc::new(Sbn::with_base_url(reqwest::Client::new(), &base));
+    let p: Arc<dyn Provider> = Arc::new(fast(&base));
     let svc = LookupService::with_providers(vec![p]);
     let report = svc.lookup_report(ISBN, false, 0).await;
     assert_eq!(report.providers.len(), 1);
@@ -137,8 +135,9 @@ async fn an_sbn_error_is_reported_and_not_cached_as_not_found() {
     assert_eq!(report.providers[0].status, SourceStatus::Error);
     let again = svc.lookup_report(ISBN, false, 1).await;
     assert_eq!(again.providers[0].status, SourceStatus::Error);
-    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
-    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
+    // Two lookups, two attempts each (the error is retried once): nothing was cached.
+    let seen = rx.try_iter().count();
+    assert_eq!(seen, 4, "requests seen");
 }
 
 // ---- retry and full record ----
@@ -187,6 +186,38 @@ async fn an_error_reply_is_retried_once_and_then_succeeds() {
     assert_eq!(m.title.as_deref(), Some("Il ciclo della cultura"));
     let reqs: Vec<String> = rx.try_iter().collect();
     assert_eq!(reqs.len(), 3, "{reqs:?}");
+    assert!(reqs[0].contains("search.json") && reqs[1].contains("search.json"));
+}
+
+#[tokio::test]
+async fn a_broken_body_is_retried() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        // First connection: promises a long body, sends a few bytes and hangs up.
+        let replies = [None, Some(SEARCH_FIXTURE), Some(FULL_FIXTURE)];
+        for body in replies {
+            let Ok((mut s, _)) = listener.accept() else {
+                return;
+            };
+            let mut buf = [0u8; 4096];
+            let n = s.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let _ = tx.send(req.lines().next().unwrap_or("").to_string());
+            let resp = match body {
+                Some(b) => format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}",
+                    b.len()
+                ),
+                None => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 5000\r\nConnection: close\r\n\r\n{\"num".to_string(),
+            };
+            let _ = s.write_all(resp.as_bytes());
+        }
+    });
+    let m = fast(&base).lookup(ISBN).await.unwrap().unwrap();
+    assert_eq!(m.title.as_deref(), Some("Il ciclo della cultura"));
+    let reqs: Vec<String> = rx.try_iter().collect();
     assert!(reqs[0].contains("search.json") && reqs[1].contains("search.json"));
 }
 

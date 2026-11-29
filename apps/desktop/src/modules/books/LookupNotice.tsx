@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { BookOut } from '@bookeeper/api';
+import { Button } from '@bookeeper/ui/base';
 import { SourceList, type SourceStatus } from '@bookeeper/ui/book';
 import { useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
@@ -61,7 +62,9 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
     <>
       {outcome.kind === 'found' ? (
         <p className={styles.notice} role="status">
-          {t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => sourceName(t, s)).join(', ') })}
+          {outcome.providers.length > 0
+            ? t('books.lookup.foundChecked')
+            : t('books.lookup.found', { sources: outcome.metadata.sources.map((s) => sourceName(t, s)).join(', ') })}
         </p>
       ) : null}
       {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
@@ -73,7 +76,12 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
       {outcome.kind === 'notFound' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'failed' ? (
         <p className={`${styles.notice} ${styles.warn}`} role="alert">
-          {t('books.lookup.failed', { reason: apiErrorMessage(t, outcome.error) })}
+          {t('books.lookup.failed', { reason: apiErrorMessage(t, outcome.error) })}{' '}
+          {outcome.retry ? (
+            <Button variant="ghost" size="sm" onClick={outcome.retry} disabled={outcome.retrying}>
+              {t(outcome.retrying ? 'books.lookup.sources.retrying' : 'books.lookup.sources.retry')}
+            </Button>
+          ) : null}
         </p>
       ) : null}
       <ExistingNotice existing={existing} />

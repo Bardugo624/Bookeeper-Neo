@@ -267,3 +267,49 @@ async fn a_hidden_source_failure_is_not_unsettled() {
     assert!(!svc.was_unsettled(ISBN, 100));
     assert!(svc.stats(100).iter().all(|s| s.id != "annas-archive"));
 }
+
+/// The first call is slow and fails; every later one is quick and finds the book.
+struct SlowThenFast(AtomicUsize);
+
+#[async_trait::async_trait]
+impl Provider for SlowThenFast {
+    fn name(&self) -> &'static str {
+        "google-books"
+    }
+    async fn lookup(&self, _isbn: &str) -> Result<Option<Metadata>, ProviderError> {
+        if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            Err(ProviderError("late boom".into()))
+        } else {
+            Ok(Some(Metadata {
+                title: Some("Fresh title".into()),
+                ..Default::default()
+            }))
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_stale_search_does_not_overwrite_a_fresh_one() {
+    let svc = Arc::new(LookupService::with_providers(vec![
+        Arc::new(SlowThenFast(AtomicUsize::new(0))) as Arc<dyn Provider>,
+    ]));
+    let s2 = Arc::clone(&svc);
+    let stale = tokio::spawn(async move { s2.lookup_report(ISBN, false, 100).await });
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    // The fresh search replaces the running one and ends first.
+    let fresh = svc.lookup_report(ISBN, true, 100).await;
+    assert_eq!(
+        status(&fresh.providers, "google-books"),
+        SourceStatus::Found
+    );
+    // The stale one ends afterwards, with its source in trouble.
+    let stale = stale.await.unwrap();
+    assert_eq!(
+        status(&stale.providers, "google-books"),
+        SourceStatus::Error
+    );
+    // Neither the cache nor the memory of sources shows the stale outcome.
+    assert!(!svc.was_unsettled(ISBN, 101));
+    assert_eq!(svc.lookup_report(ISBN, false, 102).await, fresh);
+}

@@ -7,6 +7,8 @@ use super::text::{
 use super::{Metadata, ProviderError};
 
 const MAX_BODY: usize = 2 << 20;
+/// Deeper elements are an error: the tree stays shallow, so walking it cannot overflow the stack.
+pub(super) const MAX_DEPTH: usize = 64;
 
 // --- fetch ---------------------------------------------------------------------------------
 
@@ -144,6 +146,9 @@ pub(super) fn parse_xml(s: &str) -> Result<Node, String> {
                 if self_closing {
                     stack.last_mut().ok_or("empty stack")?.children.push(node);
                 } else {
+                    if stack.len() > MAX_DEPTH {
+                        return Err("XML nested too deeply".into());
+                    }
                     stack.push(node);
                 }
             }
@@ -259,7 +264,7 @@ pub(super) fn parse_marc(
     let has_100 = by_tag("100").next().is_some();
     let mut authors: Vec<String> = Vec::new();
     let candidates = by_tag("100")
-        .chain(by_tag("700").filter(|f| !has_100 || f.sub("4").is_some_and(|r| r.trim() == "aut")));
+        .chain(by_tag("700").filter(|f| !has_100 || f.subs("4").iter().any(|r| r.trim() == "aut")));
     for f in candidates {
         if let Some(name) = f.sub("a").and_then(|a| natural_name(&a)) {
             if !authors.contains(&name) {

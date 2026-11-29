@@ -10,7 +10,10 @@ export type MenuEntry =
       type?: 'item';
       id: string;
       label: string;
-      icon?: IconName;
+      /** An icon before the label; 'blank' keeps the space of one without drawing it. */
+      icon?: IconName | 'blank';
+      /** Quieter text after the label. */
+      secondary?: string;
       danger?: boolean;
       disabled?: boolean;
       onSelect: () => void;
@@ -54,8 +57,15 @@ export function Menu({ trigger, items, align = 'end', side = 'bottom' }: MenuPro
                 disabled={entry.disabled}
                 onSelect={entry.onSelect}
               >
-                {entry.icon ? <Icon name={entry.icon} size={15} /> : null}
-                <span>{entry.label}</span>
+                {entry.icon === 'blank' ? (
+                  <span className={styles.blank} aria-hidden="true" />
+                ) : entry.icon ? (
+                  <Icon name={entry.icon} size={15} />
+                ) : null}
+                <span className={styles.text}>
+                  {entry.label}
+                  {entry.secondary ? <span className={styles.secondary}> {entry.secondary}</span> : null}
+                </span>
               </DropdownMenu.Item>
             ),
           )}

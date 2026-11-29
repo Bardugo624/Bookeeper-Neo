@@ -7,7 +7,7 @@ import { useFormState } from '../../kit';
 import {
   applyMetadata, emptyForm, fromBook, toCreateBody, toPatchBody, validateBook, type BookFormValues,
 } from './bookFormModel';
-import { POLL_MS, useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
+import { MAX_FAILURES, POLL_MS, failureDelay, useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
 import { sameSet } from '../tags';
 import { useBookWrites, type CoverPlan, type SaveResult } from './useBookWrites';
 
@@ -148,18 +148,26 @@ export function useBookEditor(
     const asked = generation.current;
     let stop = false;
     void (async () => {
+      let failures = 0;
       for (;;) {
-        await new Promise((r) => setTimeout(r, POLL_MS));
+        await new Promise((r) => setTimeout(r, failures > 0 ? failureDelay(failures) : POLL_MS));
         if (stop) return;
         // The ISBN edited in the form itself: this search is no longer the person's book.
         if (edited.current.has('isbn13') || edited.current.has('isbn10')) return;
         let report;
         try {
           report = await client.lookupIsbnReport(isbn, { partial: true });
-        } catch {
-          // A failed request is not the end: ask again at the next tick.
+        } catch (error) {
+          // A failed request is not the end: ask again, a little later each time, up to a limit.
+          failures += 1;
+          if (stop || asked !== generation.current) return;
+          if (failures >= MAX_FAILURES) {
+            setOutcome({ kind: 'failed', error });
+            return;
+          }
           continue;
         }
+        failures = 0;
         if (stop || asked !== generation.current) return;
         const complete = (report as { complete?: boolean }).complete !== false;
         setOutcome((prev) => (prev?.kind === 'found'
@@ -174,6 +182,12 @@ export function useBookEditor(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomplete, epoch, client]);
+
+  // The ISBN edited in the form while sources are still pending: the old search's box goes away.
+  const isbnEdited = edited.current.has('isbn13') || edited.current.has('isbn10');
+  useEffect(() => {
+    if (isbnEdited && incomplete) setOutcome(null);
+  }, [isbnEdited, incomplete]);
 
   // "Retry" asks the sources again. The form is filled only if the first answer had nothing, so
   // what the user already edited stays.
@@ -243,7 +257,7 @@ export function useBookEditor(
 
   return {
     form,
-    outcome: outcome && outcome.kind !== 'failed' ? { ...outcome, retry, retrying: lookup.isPending } : outcome,
+    outcome: outcome ? { ...outcome, retry, retrying: lookup.isPending } : outcome,
     candidates: outcome?.kind === 'found' ? outcome.metadata.cover_candidates : [],
     plan,
     setPlan,

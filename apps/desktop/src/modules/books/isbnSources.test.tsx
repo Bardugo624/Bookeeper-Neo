@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installIntersectionObserver } from './testkit';
 import { ok } from '../../session/fixtures';
+import { failureDelay } from './useIsbnLookup';
 import { ISBN, METADATA, lookUp, openGroup, openNewBook, renderWithWrites, sent } from './writeKit';
 
 beforeEach(() => {
@@ -36,24 +37,14 @@ describe('the sources box in the ISBN step', () => {
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('Il nome della rosa');
   });
 
-  it('found_notice_names_sbn_and_loc', async () => {
+  it('the_notice_names_no_sources_when_the_box_shows', async () => {
     const metadata = { ...METADATA, sources: ['sbn', 'loc'] };
     renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
     await openNewBook();
     await lookUp();
-    const note = await screen.findByText(/Dati trovati da/);
-    expect(note).toHaveTextContent('SBN (catalogo nazionale), Library of Congress');
-    expect(note.textContent).not.toMatch(/\bloc\b/);
-  });
-
-  it('found_notice_keeps_annas_archive_and_unknown_ids', async () => {
-    const metadata = { ...METADATA, sources: ['open-library', 'annas-archive', 'worldcat'] };
-    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
-    await openNewBook();
-    await lookUp();
-    const note = await screen.findByText(/Dati trovati da/);
-    expect(note).toHaveTextContent("Open Library, Anna's Archive, worldcat");
-    expect(note.textContent).not.toMatch(/books\.lookup/);
+    const note = await screen.findByText('Dati trovati. Controllali prima di salvare.');
+    expect(note.textContent).not.toMatch(/Library of Congress|SBN/);
+    expect(screen.getByRole('heading', { name: 'Fonti' })).toBeInTheDocument();
   });
 
   it('not_found_with_a_failed_source_says_to_retry_later', async () => {
@@ -208,11 +199,41 @@ describe('sources arriving while the search goes on', () => {
 
   it('new_sources_have_their_names', async () => {
     const metadata = { ...METADATA, sources: ['dnb', 'bnf', 'bne'] };
-    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
+    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: [{ id: 'dnb', status: 'empty' }, ...providers('empty')] }) });
     await openNewBook();
     await lookUp();
-    expect(await screen.findByText(/Dati trovati da/)).toHaveTextContent(
-      'Deutsche Nationalbibliothek, Bibliothèque nationale de France, Biblioteca Nacional de España',
-    );
+    expect(await screen.findByLabelText('Deutsche Nationalbibliothek: nessun dato')).toBeInTheDocument();
+    expect(screen.getByText('Dati trovati. Controllali prima di salvare.')).toBeInTheDocument();
+  });
+
+  it('editing_the_isbn_drops_the_old_box', async () => {
+    renderWithWrites({ books: [] }, { [REPORT]: answers(first) });
+    await openNewBook();
+    await lookUp();
+    await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa');
+    await userEvent.type(screen.getByRole('textbox', { name: 'ISBN-13' }), '1');
+    await waitFor(() => expect(screen.queryByLabelText('Deutsche Nationalbibliothek: in attesa')).toBeNull());
+    expect(screen.queryByRole('heading', { name: 'Fonti' })).toBeNull();
+  });
+
+  it('failing_polls_back_off_and_stop_after_ten', async () => {
+    expect([1, 2, 3, 4, 5, 9].map(failureDelay)).toEqual([400, 800, 1600, 3000, 3000, 3000]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let n = 0;
+      const route = () => (n++ === 0 ? ok(first) : { status: 0, body: { error_code: 'network', message: 'x' } });
+      const { platform } = renderWithWrites({ books: [] }, { [REPORT]: route });
+      await openNewBook();
+      await lookUp();
+      await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa');
+      await vi.advanceTimersByTimeAsync(400 + 800 + 1600 + 3000 * 7 + 500);
+      expect(await screen.findByText(/Impossibile raggiungere il server/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
+      expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)).toHaveLength(11);
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)).toHaveLength(11);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
