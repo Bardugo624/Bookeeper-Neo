@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { BookOut } from '@bookeeper/api';
+import { Button } from '@bookeeper/ui/base';
 import { SourceList, type SourceStatus } from '@bookeeper/ui/book';
 import { useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
@@ -77,9 +78,9 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
         <p className={`${styles.notice} ${styles.warn}`} role="alert">
           {t('books.lookup.failed', { reason: apiErrorMessage(t, outcome.error) })}{' '}
           {outcome.retry ? (
-            <button type="button" className={styles.retry} onClick={outcome.retry} disabled={outcome.retrying}>
+            <Button variant="ghost" size="sm" onClick={outcome.retry} disabled={outcome.retrying}>
               {t(outcome.retrying ? 'books.lookup.sources.retrying' : 'books.lookup.sources.retry')}
-            </button>
+            </Button>
           ) : null}
         </p>
       ) : null}
