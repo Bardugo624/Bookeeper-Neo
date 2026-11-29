@@ -484,3 +484,91 @@ async fn the_old_endpoint_is_unchanged() {
     assert_eq!(body["title"], "Dune");
     assert!(body.get("metadata").is_none());
 }
+
+#[tokio::test]
+async fn report_without_partial_is_complete() {
+    let (a, _) = fake("loc", Behavior::Found(meta("Dune")));
+    let s = route_state(vec![a]).await;
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}/report"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(body["complete"], true);
+    assert_eq!(body["metadata"]["title"], "Dune");
+}
+
+#[tokio::test]
+async fn partial_report_carries_pending_and_complete_false() {
+    let (slow, _) = fake("loc", Behavior::Hang);
+    let (g, _) = fake("google-books", Behavior::Found(meta("Dune")));
+    let mut s = seed(Role::Owner, None, None).await;
+    s.state.lookup =
+        Arc::new(LookupService::with_providers(vec![g, slow]).with_timeout(Duration::from_secs(5)));
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        &format!("/api/v1/lookup/isbn/{ISBN}/report?partial=true"),
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(body["complete"], false);
+    assert_eq!(body["metadata"]["title"], "Dune");
+    let ps = body["providers"].as_array().unwrap();
+    assert_eq!(ps[0]["id"], "loc");
+    assert_eq!(ps[0]["status"], "pending");
+    assert_eq!(ps[1]["status"], "found");
+}
+
+#[tokio::test]
+async fn stats_list_the_visible_sources_in_order() {
+    let (loc, _) = fake("loc", Behavior::Found(meta("Dune")));
+    let (g, _) = fake("google-books", Behavior::Nothing);
+    let (sbn, _) = fake("sbn", Behavior::Fail);
+    let (annas, _) = fake("annas-archive", Behavior::Nothing);
+    let mut s = seed(Role::Member, None, None).await;
+    s.state.lookup = Arc::new(LookupService::with_providers(vec![annas, loc, g, sbn]));
+    let (st, _, body) = call(
+        &s.state,
+        "GET",
+        "/api/v1/lookup/stats",
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert!(body["since"].as_i64().unwrap() > 0);
+    let ids: Vec<&str> = body["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["sbn", "google-books", "loc"]);
+    let p = &body["providers"][0];
+    assert_eq!(p["calls"], 0);
+    assert!(p["paused_until"].is_null());
+    assert!(p["configured"].is_boolean());
+}
+
+#[tokio::test]
+async fn guests_cannot_read_stats() {
+    let (a, _) = fake("sbn", Behavior::Nothing);
+    let mut s = seed(Role::Guest, None, None).await;
+    s.state.lookup = Arc::new(LookupService::with_providers(vec![a]));
+    let (st, _, _) = call(
+        &s.state,
+        "GET",
+        "/api/v1/lookup/stats",
+        Some(&s.session.access_token),
+        None,
+    )
+    .await;
+    assert_eq!(st, 403);
+}

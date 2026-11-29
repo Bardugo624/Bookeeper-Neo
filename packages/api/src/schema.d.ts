@@ -930,6 +930,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lookup/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calls and results of each visible source since the server started. */
+        get: operations["lookup_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1758,6 +1775,12 @@ export interface components {
             /** @description 1 to 8 image URLs, tried in order. */
             candidates: string[];
         };
+        /** @description A value for `field` offered by `source` that was not chosen. */
+        FieldAlternative: {
+            field: string;
+            source: string;
+            value: string;
+        };
         GenreCount: {
             /** Format: int64 */
             count: number;
@@ -2067,16 +2090,38 @@ export interface components {
             metadata?: null | components["schemas"]["Metadata"];
             providers: components["schemas"]["ProviderStatus"][];
         };
+        /** @description The report plus whether the search is over. */
+        LookupReportOut: components["schemas"]["LookupReport"] & {
+            /** @description False while some source is still `pending`. */
+            complete: boolean;
+        };
+        /** @description Performance of the visible sources since the server started. */
+        LookupStats: {
+            providers: components["schemas"]["ProviderStats"][];
+            /**
+             * Format: int64
+             * @description Unix seconds at which the counters started.
+             */
+            since: number;
+        };
         MeOut: {
             device: components["schemas"]["DeviceOut"];
             library: components["schemas"]["LibraryOut"];
             user: components["schemas"]["UserOut"];
         };
         Metadata: {
+            /** @description Values of other sources that differ from the chosen one. */
+            alternatives: components["schemas"]["FieldAlternative"][];
             authors: string[];
             /** @description https URLs, most authoritative first. */
             cover_candidates: string[];
             description?: string | null;
+            /** @description Dewey class, e.g. «823.914». */
+            dewey?: string | null;
+            /** @description Field name → id of the source that gave it. */
+            field_sources: {
+                [key: string]: string;
+            };
             genre?: string | null;
             isbn_10?: string | null;
             isbn_13?: string | null;
@@ -2086,8 +2131,11 @@ export interface components {
             /** Format: int32 */
             published_year?: number | null;
             publisher?: string | null;
+            series?: string | null;
             /** @description Providers that contributed at least one field. */
             sources: string[];
+            /** @description At most 8. */
+            subjects: string[];
             subtitle?: string | null;
             title?: string | null;
         };
@@ -2322,6 +2370,26 @@ export interface components {
         PrintedRequest: {
             books?: string[];
             rows?: components["schemas"]["RowRef"][];
+        };
+        /** @description Performance of one visible source since the server started. */
+        ProviderStats: {
+            /** Format: int64 */
+            avg_ms: number;
+            /** Format: int64 */
+            calls: number;
+            configured: boolean;
+            /** Format: int64 */
+            empty: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            found: number;
+            id: string;
+            /**
+             * Format: int64
+             * @description Unix seconds, only while the source is paused.
+             */
+            paused_until?: number | null;
         };
         ProviderStatus: {
             id: string;
@@ -2757,7 +2825,7 @@ export interface components {
          * @description Outcome of one source, as exposed by the report.
          * @enum {string}
          */
-        SourceStatus: "found" | "empty" | "error" | "timeout" | "rate_limited" | "not_configured";
+        SourceStatus: "found" | "empty" | "error" | "timeout" | "rate_limited" | "not_configured" | "pending";
         Stats: {
             additions_by_month: components["schemas"]["MonthCount"][];
             by_decade: components["schemas"]["CountBy"][];
@@ -6686,6 +6754,8 @@ export interface operations {
             query?: {
                 /** @description Skip the cache and refresh it */
                 fresh?: boolean;
+                /** @description Answer after at most 800 ms with the sources that arrived; the others are pending */
+                partial?: boolean;
             };
             header?: never;
             path: {
@@ -6696,13 +6766,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Metadata (null when unknown) and source statuses */
+            /** @description Metadata (null when unknown), source statuses and whether the search is complete */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LookupReport"];
+                    "application/json": components["schemas"]["LookupReportOut"];
                 };
             };
             /** @description unauthorized, token_expired or device_revoked */
@@ -6725,6 +6795,44 @@ export interface operations {
             };
             /** @description validation: invalid ISBN */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    lookup_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per-source performance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupStats"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: guests cannot read it */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

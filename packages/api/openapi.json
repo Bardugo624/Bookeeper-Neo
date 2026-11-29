@@ -5229,15 +5229,24 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "partial",
+            "in": "query",
+            "description": "Answer after at most 800 ms with the sources that arrived; the others are pending",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Metadata (null when unknown) and source statuses",
+            "description": "Metadata (null when unknown), source statuses and whether the search is complete",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LookupReport"
+                  "$ref": "#/components/schemas/LookupReportOut"
                 }
               }
             }
@@ -5264,6 +5273,52 @@
           },
           "422": {
             "description": "validation: invalid ISBN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/lookup/stats": {
+      "get": {
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Calls and results of each visible source since the server started.",
+        "operationId": "lookup_stats",
+        "responses": {
+          "200": {
+            "description": "Per-source performance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: guests cannot read it",
             "content": {
               "application/json": {
                 "schema": {
@@ -9242,6 +9297,26 @@
           }
         }
       },
+      "FieldAlternative": {
+        "type": "object",
+        "description": "A value for `field` offered by `source` that was not chosen.",
+        "required": [
+          "field",
+          "value",
+          "source"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
       "GenreCount": {
         "type": "object",
         "required": [
@@ -10270,6 +10345,47 @@
           }
         }
       },
+      "LookupReportOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LookupReport"
+          },
+          {
+            "type": "object",
+            "required": [
+              "complete"
+            ],
+            "properties": {
+              "complete": {
+                "type": "boolean",
+                "description": "False while some source is still `pending`."
+              }
+            }
+          }
+        ],
+        "description": "The report plus whether the search is over."
+      },
+      "LookupStats": {
+        "type": "object",
+        "description": "Performance of the visible sources since the server started.",
+        "required": [
+          "since",
+          "providers"
+        ],
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderStats"
+            }
+          },
+          "since": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix seconds at which the counters started."
+          }
+        }
+      },
       "MeOut": {
         "type": "object",
         "required": [
@@ -10294,9 +10410,19 @@
         "required": [
           "authors",
           "cover_candidates",
-          "sources"
+          "sources",
+          "subjects",
+          "field_sources",
+          "alternatives"
         ],
         "properties": {
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldAlternative"
+            },
+            "description": "Values of other sources that differ from the chosen one."
+          },
           "authors": {
             "type": "array",
             "items": {
@@ -10315,6 +10441,23 @@
               "string",
               "null"
             ]
+          },
+          "dewey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dewey class, e.g. «823.914»."
+          },
+          "field_sources": {
+            "type": "object",
+            "description": "Field name → id of the source that gave it.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "genre": {
             "type": [
@@ -10360,12 +10503,25 @@
               "null"
             ]
           },
+          "series": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "sources": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "description": "Providers that contributed at least one field."
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "At most 8."
           },
           "subtitle": {
             "type": [
@@ -11097,6 +11253,60 @@
             "items": {
               "$ref": "#/components/schemas/RowRef"
             }
+          }
+        }
+      },
+      "ProviderStats": {
+        "type": "object",
+        "description": "Performance of one visible source since the server started.",
+        "required": [
+          "id",
+          "configured",
+          "calls",
+          "found",
+          "empty",
+          "failed",
+          "avg_ms"
+        ],
+        "properties": {
+          "avg_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "calls": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "found": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "paused_until": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Unix seconds, only while the source is paused."
           }
         }
       },
@@ -12407,7 +12617,8 @@
           "error",
           "timeout",
           "rate_limited",
-          "not_configured"
+          "not_configured",
+          "pending"
         ]
       },
       "Stats": {
