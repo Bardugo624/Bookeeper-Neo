@@ -34,7 +34,7 @@ function useTextField(form: Form, metadata?: Metadata | null) {
         />
       </Field>
       {name === 'title' || name === 'publisher' || name === 'year' || name === 'pages' ? (
-        <FieldChoices field={name} metadata={metadata} onPick={pick} />
+        <FieldChoices field={name} metadata={metadata} value={form.values[name]} onPick={pick} />
       ) : null}
     </div>
   );
@@ -50,7 +50,7 @@ export function EssentialsFields({ form, metadata }: { form: Form } & LookupProp
       {text('subtitle')}
       <div>
         <AuthorsField value={form.values.authors} error={form.errors.authors} onChange={(a) => form.setValue('authors', a)} />
-        <FieldChoices field="authors" metadata={metadata} onPick={pick} />
+        <FieldChoices field="authors" metadata={metadata} value={form.values.authors} onPick={pick} />
       </div>
       <div className={styles.pair}>
         {text('publisher')}
