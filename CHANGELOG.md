@@ -14,6 +14,38 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.5.0] - 2026-11-29
+
+### Added
+
+- **Tre biblioteche nazionali nella ricerca ISBN**: la Deutsche
+  Nationalbibliothek, la Bibliothèque nationale de France e la Biblioteca
+  Nacional de España. La ricerca sceglie le fonti dal prefisso dell'ISBN: un
+  libro italiano va a SBN, uno tedesco alla biblioteca tedesca, e le altre si
+  chiedono solo se non esce un titolo.
+- **Completare più tardi**: se una fonte non risponde mentre aggiungi un
+  libro, l'app riprova da sola nelle ore dopo e riempie i campi rimasti
+  vuoti. Quello che hai scritto tu non si tocca mai.
+- **Il riquadro «Fonti» si riempie man mano**: il primo risultato arriva
+  subito, e le fonti più lente restano «In attesa» finché rispondono.
+- **Altre versioni**: quando le fonti danno valori diversi per titolo,
+  autori, editore, anno o pagine, sul computer puoi scegliere quale tenere.
+- **Tag e genere suggeriti**: sul computer, dai soggetti e dalla
+  classificazione delle biblioteche.
+- **Impostazioni, «Fonti ISBN»**: quante volte ogni fonte ha trovato, in
+  quanto tempo e se è in pausa.
+
+### Changed
+
+- **SBN dà di più ed è più solido**: pagine, lingua, collana e
+  classificazione, e una seconda prova quando il catalogo dà errore.
+- **I dati si uniscono per qualità**: titolo, autori ed editore vengono dalla
+  biblioteca nazionale del libro; pagine e descrizione da Google Books. La
+  copertina di Open Library fa sempre da riserva.
+- **Una fonte che fallisce di continuo** si salta per qualche minuto, così
+  non rallenta ogni ricerca.
+
+
 ## [2.4.1] - 2026-11-29
 
 ### Fixed
