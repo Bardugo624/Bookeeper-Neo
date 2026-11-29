@@ -12,6 +12,9 @@ Nel servizio (`LookupService`), senza toccare l'API:
 - `was_unsettled(isbn_13, now) -> bool`, con il ricordo di un'ora;
 - `stats(now) -> Vec<ProviderStats>` con i campi che il contratto elenca per `GET /lookup/stats`.
 
+## Anna's Archive non conta
+`was_unsettled` guarda solo le fonti visibili: un errore di Anna's non lo rende vero (test `a_hidden_source_failure_is_not_unsettled`). `stats` non elenca Anna's.
+
 ## Test
 `tests/lookup_live.rs`, con fonti finte lente e veloci:
 - `partial_returns_the_fast_source_and_pending_for_the_slow_one`;

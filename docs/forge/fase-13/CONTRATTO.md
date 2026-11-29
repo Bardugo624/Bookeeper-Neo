@@ -69,6 +69,7 @@ pub alternatives: Vec<FieldAlternative>,   // FieldAlternative { field, value, s
 
 - **Primo giro:** Google Books, Open Library, Anna's Archive e le biblioteche nazionali il cui prefisso corrisponde all'ISBN.
 - **Secondo giro:** solo se dal primo non esce un titolo, le altre biblioteche nazionali.
+- **Anna's Archive non conta.** Dalla VPS risponde sempre 403 (pagina di DDoS-Guard). Un suo errore non impedisce di ricordare il «non trovato», non mette libri in coda (`was_unsettled`) e non compare nel rendimento.
 - **Il resoconto** elenca solo le fonti chieste, in quest'ordine:
   1. le biblioteche nazionali del prefisso;
   2. `google-books`;

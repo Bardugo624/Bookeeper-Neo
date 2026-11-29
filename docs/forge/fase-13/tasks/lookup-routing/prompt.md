@@ -8,6 +8,9 @@ Leggi prima `docs/forge/fase-13/CONTRATTO.md`.
 - L'unione va in `lookup/merge.rs` e la scelta delle fonti in `lookup/routing.rs`: sono funzioni pure, con i loro test. `mod.rs` resta l'orchestra.
 - La memoria e il «non trovato» seguono le regole di oggi, contando le fonti chieste nei due giri.
 
+## Anna's Archive non conta
+Dalla VPS Anna's risponde sempre 403. Da questo compito in poi, un errore della fonte nascosta **non** impedisce più di ricordare il «non trovato»: contano solo le fonti visibili chieste. Il test `a_hidden_source_failure_still_caches_not_found` lo prova; il vecchio test che diceva il contrario si aggiorna.
+
 ## Test
 `tests/lookup_merge.rs`, con fonti finte:
 - `an_italian_isbn_asks_sbn_google_and_open_library_first`;
