@@ -1,4 +1,6 @@
-# Richiesta (da pianificare)
+# Richiesta
+
+Il proprietario: «procedi con la 2.4.1».
 
 I P3 rimasti dopo la release 2.4.0, per la build hotfix successiva («se ci sono solo P3, prima la release»).
 
