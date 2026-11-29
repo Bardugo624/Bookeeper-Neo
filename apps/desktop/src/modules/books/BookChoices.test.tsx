@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocaleProvider } from '../../app';
+import { FieldChoices } from './FieldChoices';
 import { ok } from '../../session/fixtures';
 import { tagHandler } from '../tags/testkit';
 import { deweyGenre } from './deweyGenre';
@@ -69,6 +71,19 @@ describe('other versions of a field', () => {
     const items = await screen.findAllByRole('menuitem');
     expect(items[0].querySelector('svg')).not.toBeNull();
     expect(items[1].querySelector('svg')).toBeNull();
+  });
+
+  it('the_check_follows_the_value_given_by_the_form', async () => {
+    const metadata = withMeta({ alternatives: ALTERNATIVES });
+    render(
+      <LocaleProvider locale="it">
+        <FieldChoices field="publisher" metadata={metadata as never} value="Einaudi" onPick={() => {}} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre versioni (2)' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0].querySelector('svg')).toBeNull();
+    expect(items[2].querySelector('svg')).not.toBeNull();
   });
 
   it('choosing_a_version_writes_the_field', async () => {

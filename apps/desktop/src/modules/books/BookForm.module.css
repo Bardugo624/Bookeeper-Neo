@@ -183,6 +183,12 @@
   color: var(--bk-text-strong);
 }
 
+.suggestedName {
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .suggestedButton:disabled {
   cursor: default;
   opacity: 0.6;
