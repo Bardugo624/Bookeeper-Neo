@@ -18,7 +18,6 @@ async fn run(cfg: Config) -> Result<(), StartError> {
     }
     let state = app_state(db, &cfg)?;
     bookeeper_core::backup::schedule::spawn(state.clone());
-    bookeeper_core::lookup_queue::spawn(state.clone());
     let app = build_with_state(state);
     let addr = listener.local_addr().map_err(|source| StartError::Bind {
         addr: std::net::SocketAddr::new(cfg.bind, cfg.listen_port()),
