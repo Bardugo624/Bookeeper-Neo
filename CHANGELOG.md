@@ -14,6 +14,20 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.4.1] - 2026-11-29
+
+### Fixed
+
+- **Lettore**: mentre una ricerca lunga è ancora in corso, girare pagina resta
+  fluido. La ricerca lascia spazio alla pagina anche dentro i capitoli con
+  molti risultati.
+- **Etichette**: le righe stampate escono dalla coda con una dissolvenza
+  (subito, se hai chiesto meno movimento), e l'anteprima usa la finestra
+  larga del kit.
+- **Telefono**: mentre riempi un ripiano, «Riprova» non compare più accanto
+  all'avviso di un annullamento non riuscito.
+
+
 ## [2.4.0] - 2026-11-29
 
 ### Added
