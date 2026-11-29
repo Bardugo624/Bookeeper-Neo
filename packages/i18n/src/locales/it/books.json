@@ -144,14 +144,18 @@
         "sbn": "SBN (catalogo nazionale)",
         "google-books": "Google Books",
         "open-library": "Open Library",
-        "loc": "Library of Congress"
+        "loc": "Library of Congress",
+        "dnb": "Deutsche Nationalbibliothek",
+        "bnf": "Bibliothèque nationale de France",
+        "bne": "Biblioteca Nacional de España"
       },
       "status": {
         "found": "Trovato",
         "empty": "Nessun dato",
         "down": "Non risponde",
         "limit": "Limite raggiunto",
-        "notSet": "Chiave da configurare"
+        "notSet": "Chiave da configurare",
+        "waiting": "In attesa"
       }
     }
   },

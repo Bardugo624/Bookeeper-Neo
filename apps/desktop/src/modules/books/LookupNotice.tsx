@@ -14,6 +14,7 @@ const STATUS_KEY: Record<SourceStatus, string> = {
   timeout: 'down',
   rate_limited: 'limit',
   not_configured: 'notSet',
+  pending: 'waiting',
 };
 
 /** The statuses of a source that did not answer. */
