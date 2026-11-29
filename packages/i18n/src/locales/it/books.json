@@ -157,6 +157,29 @@
         "notSet": "Chiave da configurare",
         "waiting": "In attesa"
       }
+    },
+    "choices": {
+      "other": "Altre versioni ({count})",
+      "item": "{value} · {source}",
+      "suggestedTags": "Suggeriti:",
+      "suggestedGenre": "Suggerito: {genre}"
+    },
+    "dewey": {
+      "narrativa": "Narrativa",
+      "poesia": "Poesia",
+      "teatro": "Teatro",
+      "fumetti": "Fumetti",
+      "biografie": "Biografie",
+      "c0": "Informatica e opere generali",
+      "c1": "Filosofia e psicologia",
+      "c2": "Religione",
+      "c3": "Scienze sociali",
+      "c4": "Linguaggio",
+      "c5": "Scienze",
+      "c6": "Tecnologia",
+      "c7": "Arti",
+      "c8": "Letteratura",
+      "c9": "Storia e geografia"
     }
   },
   "form": {

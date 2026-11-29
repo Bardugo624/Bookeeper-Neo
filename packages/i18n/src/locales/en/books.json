@@ -157,6 +157,29 @@
         "notSet": "Key not set",
         "waiting": "Waiting"
       }
+    },
+    "choices": {
+      "other": "Other versions ({count})",
+      "item": "{value} · {source}",
+      "suggestedTags": "Suggested:",
+      "suggestedGenre": "Suggested: {genre}"
+    },
+    "dewey": {
+      "narrativa": "Fiction",
+      "poesia": "Poetry",
+      "teatro": "Drama",
+      "fumetti": "Comics",
+      "biografie": "Biographies",
+      "c0": "Computing and general works",
+      "c1": "Philosophy and psychology",
+      "c2": "Religion",
+      "c3": "Social sciences",
+      "c4": "Language",
+      "c5": "Science",
+      "c6": "Technology",
+      "c7": "Arts",
+      "c8": "Literature",
+      "c9": "History and geography"
     }
   },
   "form": {
