@@ -574,6 +574,7 @@ pub async fn create_book(
 ) -> ApiResult<(StatusCode, Json<BookOut>)> {
     who.require(Role::Member)?;
     let book = validate_new(body)?;
+    let lookup = state.lookup.clone();
     let out = state
         .db
         .run(move |conn| {
@@ -582,6 +583,12 @@ pub async fn create_book(
                 Ok(id) => id,
                 Err(e) => return Ok(Err(e)),
             };
+            if let Some(isbn) = book.isbn_13.as_deref() {
+                let now = now_secs();
+                if lookup.was_unsettled(isbn, now) {
+                    crate::lookup_queue::enqueue(&tx, &id, isbn, now)?;
+                }
+            }
             let out = fetch(&tx, &who.library_id, &id)?;
             tx.commit()?;
             Ok(out.ok_or_else(ApiError::internal))
@@ -711,6 +718,7 @@ pub async fn patch_book(
     ApiJson(patch): ApiJson<PatchBook>,
 ) -> ApiResult<Json<BookOut>> {
     who.require(Role::Member)?;
+    let lookup = state.lookup.clone();
     let out = state
         .db
         .run(move |conn| {
@@ -719,6 +727,7 @@ pub async fn patch_book(
                 return Ok(Err(ApiError::not_found()));
             };
             let old_updated = current.updated_at;
+            let old_isbn = current.isbn_13.clone();
             let progressive_touched = patch.progressive_number.is_some();
             let owner_touched = patch.owner_user_id.is_some();
             let book = match merge(current, patch) {
@@ -774,6 +783,18 @@ pub async fn patch_book(
             tx.execute("DELETE FROM books_fts WHERE rowid = ?1", [rowid])?;
             fts_insert(&tx, rowid, &book)?;
             audit::record(&tx, &who, "book.update", "book", &id, None, now)?;
+            if book.isbn_13 != old_isbn {
+                tx.execute("DELETE FROM lookup_retries WHERE book_id = ?1", [&id])?;
+            }
+            if let Some(isbn) = book
+                .isbn_13
+                .as_deref()
+                .filter(|i| Some(*i) != old_isbn.as_deref())
+            {
+                if lookup.was_unsettled(isbn, now) {
+                    crate::lookup_queue::enqueue(&tx, &id, isbn, now)?;
+                }
+            }
             let mut out = fetch(&tx, &who.library_id, &id)?;
             if let Some(b) = out.as_mut() {
                 attach_reading(&tx, &who.user_id, std::slice::from_mut(b))?;

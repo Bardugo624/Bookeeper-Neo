@@ -326,7 +326,11 @@ fn remove_stale_tmp(dir: &Path, now: i64) {
 }
 
 /// Starts a task that calls [`run_once`] at startup and then every hour. Call once per process.
+///
+/// It also starts the lookup queue job, so every host that runs the scheduled backups
+/// (server and desktop app) completes the books queued while a source was down.
 pub fn spawn(state: AppState) -> tokio::task::JoinHandle<()> {
+    crate::lookup_queue::spawn(state.clone());
     tokio::spawn(async move {
         let mut ticker = tokio::time::interval(TICK);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
