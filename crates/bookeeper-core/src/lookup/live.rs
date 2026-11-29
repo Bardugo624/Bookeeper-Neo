@@ -35,6 +35,7 @@ pub(super) struct Progress {
 #[derive(Clone)]
 pub(super) struct Flight {
     tx: Arc<watch::Sender<Progress>>,
+    fresh: bool,
 }
 
 impl LookupService {
@@ -75,7 +76,8 @@ impl LookupService {
                     };
                 }
             }
-            match flights.get(isbn_13) {
+            // A fresh caller does not join a search that honours the pauses.
+            match flights.get(isbn_13).filter(|f| f.fresh || !fresh) {
                 Some(f) => f.tx.subscribe(),
                 None => {
                     let (tx, rx) = watch::channel(Progress::default());
@@ -84,6 +86,7 @@ impl LookupService {
                         isbn_13.to_string(),
                         Flight {
                             tx: Arc::clone(&tx),
+                            fresh,
                         },
                     );
                     tokio::spawn(Arc::clone(inner).run(isbn_13.to_string(), fresh, now, tx));
@@ -161,6 +164,11 @@ impl Inner {
         now: i64,
         tx: Arc<watch::Sender<Progress>>,
     ) {
+        let guard = FlightGuard {
+            inner: Arc::clone(&self),
+            isbn: isbn_13.clone(),
+            tx: Arc::clone(&tx),
+        };
         let first = routing::first_round(&isbn_13, &self.sources);
         self.round(&isbn_13, &first, fresh, now, &tx).await;
         let has_title =
@@ -194,9 +202,7 @@ impl Inner {
         }
         self.remember(&isbn_13, now, unsettled);
         tx.send_modify(|p| p.done = Some(report));
-        if let Ok(mut flights) = self.flights.lock() {
-            flights.remove(&isbn_13);
-        }
+        drop(guard);
     }
 
     /// Asks the given providers in parallel, publishing each answer as it arrives.
@@ -280,6 +286,33 @@ impl Inner {
         }
         if map.len() < MAX_UNSETTLED || map.contains_key(isbn_13) {
             map.insert(isbn_13.to_string(), (now, unsettled));
+        }
+    }
+}
+
+/// Leaves the in-progress table when the search ends, even if its task panicked; in that
+/// case the waiting callers get the report as it was.
+struct FlightGuard {
+    inner: Arc<Inner>,
+    isbn: String,
+    tx: Arc<watch::Sender<Progress>>,
+}
+
+impl Drop for FlightGuard {
+    fn drop(&mut self) {
+        self.tx.send_modify(|p| {
+            if p.done.is_none() {
+                p.done = Some(self.inner.build_report(&self.isbn, &p.asked, &p.answers).0);
+            }
+        });
+        if let Ok(mut flights) = self.inner.flights.lock() {
+            // A newer (fresh) search for the same ISBN may have replaced this one.
+            if flights
+                .get(&self.isbn)
+                .is_some_and(|f| Arc::ptr_eq(&f.tx, &self.tx))
+            {
+                flights.remove(&self.isbn);
+            }
         }
     }
 }

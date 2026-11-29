@@ -76,16 +76,20 @@ impl Breaker {
                 } else {
                     e.empty += 1;
                 }
-                e.failures = 0;
-                e.tripped = false;
-                e.rate_limited = false;
-                e.paused_until = 0;
+                // A call that started before the pause does not end it: only the first
+                // call after the pause is the probe.
+                if e.paused_until <= now {
+                    e.failures = 0;
+                    e.tripped = false;
+                    e.rate_limited = false;
+                    e.paused_until = 0;
+                }
             }
             SourceStatus::RateLimited => {
                 e.failed += 1;
                 e.tripped = true;
                 e.rate_limited = true;
-                e.paused_until = now + RATE_LIMIT_PAUSE;
+                e.paused_until = e.paused_until.max(now + RATE_LIMIT_PAUSE);
             }
             SourceStatus::Error | SourceStatus::Timeout => {
                 e.failed += 1;
@@ -96,8 +100,11 @@ impl Breaker {
                 e.failures += 1;
                 if e.tripped || e.failures >= FAILURES_TO_PAUSE {
                     e.tripped = true;
-                    e.rate_limited = false;
-                    e.paused_until = now + PAUSE;
+                    // Never shorten a pause already running (nor drop its rate limit).
+                    if e.paused_until <= now {
+                        e.rate_limited = false;
+                        e.paused_until = now + PAUSE;
+                    }
                 }
             }
             SourceStatus::NotConfigured | SourceStatus::Pending => {
