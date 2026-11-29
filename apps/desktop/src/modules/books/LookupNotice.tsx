@@ -21,7 +21,7 @@ const STATUS_KEY: Record<SourceStatus, string> = {
 const FAILED = new Set(['error', 'timeout', 'rate_limited']);
 
 /** The display name of a source id: the translated name, "Anna's Archive", or the id itself. */
-function sourceName(t: (key: string) => string, id: string): string {
+export function sourceName(t: (key: string) => string, id: string): string {
   if (id === 'annas-archive') return "Anna's Archive";
   const key = `books.lookup.sources.names.${id}`;
   const name = t(key);
