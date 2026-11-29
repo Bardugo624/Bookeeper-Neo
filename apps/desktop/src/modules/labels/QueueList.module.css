@@ -45,7 +45,7 @@
   list-style: none;
   background: var(--bk-surface);
   border: 1px solid var(--bk-border);
-  border-radius: 12px;
+  border-radius: var(--bk-radius);
   overflow: hidden;
 }
 
@@ -56,6 +56,16 @@
   column-gap: 14px;
   height: 46px;
   padding-inline: 16px;
+}
+
+.row[data-leaving='true'] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    transition: opacity var(--bk-dur-fast) var(--bk-ease);
+  }
 }
 
 .row + .row,

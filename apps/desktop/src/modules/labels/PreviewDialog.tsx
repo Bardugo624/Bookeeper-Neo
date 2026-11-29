@@ -184,6 +184,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
         h: info.h,
       })}
       closeLabel={t('common.close')}
+      size="xl"
     >
       <div className={styles.root}>
         <div className={styles.sheetCol}>

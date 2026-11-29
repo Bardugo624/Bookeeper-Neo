@@ -14,7 +14,9 @@ export interface SearchableView {
   resolveCFI(cfi: string): { index: number } | Promise<{ index: number }>;
 }
 
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const defaultBreathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** Work done in a row beyond this holds up a page turn; the loop over a chapter's hits gives the page back by then. */
+const SLICE_MS = 8;
 
 /**
  * Runs one search and reports it as messages. Between two steps it gives the page back to the browser, so a long
@@ -29,8 +31,10 @@ export async function runSearch(
   send: (msg: FromFrame) => void,
   cancelled: () => boolean,
   onHit?: (cfi: string) => void,
+  breathe: () => Promise<void> = defaultBreathe,
 ): Promise<void> {
   try {
+    let sliceStart = performance.now();
     for await (const step of view.search({ query, ...draw })) {
       if (cancelled()) return;
       if (step === 'done') break;
@@ -45,6 +49,7 @@ export async function runSearch(
           } catch {
             // A hit whose section cannot be placed still counts; it sits at the start of the book.
           }
+          if (cancelled()) return;
           send({
             type: 'search-result',
             id,
@@ -55,9 +60,15 @@ export async function runSearch(
             match: item.excerpt.match,
             post: item.excerpt.post,
           });
+          if (performance.now() - sliceStart >= SLICE_MS) {
+            await breathe();
+            if (cancelled()) return;
+            sliceStart = performance.now();
+          }
         }
       }
       await breathe();
+      sliceStart = performance.now();
       // Before the iterator is asked for another step: a step done after a new search began would draw its marks.
       if (cancelled()) return;
     }

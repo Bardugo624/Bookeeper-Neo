@@ -21,7 +21,7 @@ const VIEWPORTS = [
 /** A page turn above this is a delay a reader notices. */
 const BUDGET_MS = 100;
 const TURNS = 100;
-const SEARCH_TURNS = 20;
+const SEARCH_TURNS = 40;
 /** The engine must have been silent this long before the next turn (see TURN). */
 const QUIET_MS = 250;
 const SEARCH_WORD = 'lento';
@@ -149,6 +149,18 @@ const TURN = async ({ turns, QUIET_MS }) => {
   return times;
 };
 
+/** In a frame: records the tasks above 50 ms (`longtask`) from now on. The search runs in the engine's frame, not in the host page. */
+const WATCH_LONG_TASKS = () => {
+  window.__bkLongTasks = [];
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) window.__bkLongTasks.push(e.duration);
+    }).observe({ type: 'longtask' });
+  } catch {
+    // A browser without long-task entries reports none.
+  }
+};
+
 const last = (page) => page.evaluate(() => window.bk.state.last);
 
 const scenarios = {
@@ -177,6 +189,7 @@ const scenarios = {
 
   async search({ page }) {
     await page.evaluate(OPEN, { book: 'grande.epub', fraction: null, fontSize: 18 });
+    await inEveryFrame(page, WATCH_LONG_TASKS);
     const searched = page.evaluate(
       async (word) => {
         let results = 0;
@@ -197,7 +210,10 @@ const scenarios = {
       return { results: window.bk.search.count(), done: window.bk.search.isDone() };
     });
     const s = stats(times);
-    return { ok: s.p95 < BUDGET_MS && outcome.results > 0 && outcome.done, ...s, ...outcome, budgetMs: BUDGET_MS, word: SEARCH_WORD };
+    const seen = await inEveryFrame(page, () => window.__bkLongTasks ?? []);
+    const tasks = seen.answers.flatMap((a) => a.value);
+    const longTasks = { count: tasks.length, maxMs: Math.round(Math.max(0, ...tasks)), totalMs: Math.round(tasks.reduce((a, b) => a + b, 0)) };
+    return { ok: s.p95 < BUDGET_MS && outcome.results > 0 && outcome.done, ...s, ...outcome, longTasks, budgetMs: BUDGET_MS, word: SEARCH_WORD };
   },
 
   async hostile({ page, watch }) {
