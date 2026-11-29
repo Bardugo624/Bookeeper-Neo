@@ -14,7 +14,7 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
-## [2.4.0] - 2026-11-28
+## [2.4.0] - 2026-11-29
 
 ### Added
 
