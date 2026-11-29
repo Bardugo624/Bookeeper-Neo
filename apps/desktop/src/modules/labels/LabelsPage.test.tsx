@@ -1,12 +1,29 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LabelBook, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
 import { renderApp } from '../../app/testing';
 import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
 import { DEFAULT_DEVICE, writeDevice } from './labelsDevice';
 import { module } from './routes';
+
+// The preview needs a PDF; this stand-in just «saves» whatever is ticked.
+vi.mock('./PreviewDialog', () => ({
+  PreviewDialog: ({ items, onSaved, onClose }: { items: unknown[]; onSaved(s: unknown): void; onClose(): void }) => (
+    <button
+      type="button"
+      onClick={() => {
+        onSaved({ fileName: 'etichette.pdf', count: items.length, firstCell: 1, items });
+        onClose();
+      }}
+    >
+      Salva finto
+    </button>
+  ),
+}));
 
 // Radix Select needs these in jsdom.
 const proto = window.HTMLElement.prototype as unknown as Record<string, unknown>;
@@ -60,6 +77,10 @@ function show(w: World, route = '/labels') {
         if (w.oldServer) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
         if (w.failQueue) return { status: 500, body: { error_code: 'internal', message: 'x' } };
         return ok(w.queue ?? emptyQueue);
+      }
+      if (p === '/api/v1/labels/printed') {
+        w.queue = emptyQueue;
+        return { status: 204, body: null };
       }
       if (p === '/api/v1/labels/count') {
         const q = w.queue ?? emptyQueue;
@@ -307,5 +328,55 @@ describe('sidebar entry', () => {
     expect(await within(link).findByText('6')).toBeInTheDocument();
     expect(link).toHaveAccessibleName(/6 etichette da stampare/);
     await act(async () => {});
+  });
+});
+
+const printQueue = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('button', { name: /^Anteprima/ }));
+  await user.click(await screen.findByRole('button', { name: 'Salva finto' }));
+  await user.click(await screen.findByRole('button', { name: 'Sì, sono stampate' }));
+};
+
+const stubReduced = (reduced: boolean) =>
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && q.includes('reduce'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
+describe('printed rows leave the list', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('printed_rows_fade_out_before_leaving', async () => {
+    stubReduced(false);
+    const user = userEvent.setup();
+    show({ queue: threeGroups });
+    // Watch the DOM: the fade lasts one `--bk-dur-fast`, too short to catch by polling.
+    let fadedWhileListed = 0;
+    const watch = new MutationObserver(() => {
+      const leaving = document.querySelectorAll('li[data-leaving="true"]');
+      if (leaving.length > 0) fadedWhileListed = Math.max(fadedWhileListed, leaving.length);
+    });
+    watch.observe(document.body, { subtree: true, attributes: true, childList: true });
+    await printQueue(user);
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Libro a/ })).toBeNull());
+    watch.disconnect();
+    expect(fadedWhileListed).toBeGreaterThan(0);
+    expect(screen.queryByRole('checkbox', { name: /Libro a/ })).toBeNull();
+  });
+
+  it('reduced_motion_removes_printed_rows_at_once', async () => {
+    stubReduced(true);
+    const user = userEvent.setup();
+    show({ queue: threeGroups });
+    await printQueue(user);
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Libro a/ })).toBeNull());
+    expect(document.querySelector('[data-leaving="true"]')).toBeNull();
+  });
+});
+
+describe('unit cards', () => {
+  it('unit_cards_do_not_animate_colours', () => {
+    const css = readFileSync(resolve(__dirname, 'LabelsPage.module.css'), 'utf8');
+    const rule = /\.unit\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    expect(rule).not.toBe('');
+    expect(rule).not.toMatch(/transition/);
+    expect(css).not.toMatch(/\.unit\b[^{]*\{[^}]*transition/);
   });
 });
