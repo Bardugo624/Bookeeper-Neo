@@ -80,6 +80,9 @@ fn lookup_service_lists_providers_in_order() {
             "sbn",
             "open-library",
             "loc",
+            "dnb",
+            "bnf",
+            "bne",
             "annas-archive"
         ]
     );
