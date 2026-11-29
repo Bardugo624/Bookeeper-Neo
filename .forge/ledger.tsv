@@ -1134,3 +1134,13 @@
 2026-11-29T01:48:02Z	bookeeper-fase-12b	hotfix-dialog-size	qa	opus	PASS	-	-	-	41
 2026-11-29T01:54:21Z	bookeeper-fase-12b	hotfix-search-turns	dwarf	sonnet	-	trap	e2e longtask observers must be installed in the reader frame via page frames the host page sees none because the search runs in	e2e longtask observers must be installed in the reader frame via `page.frames()`; the host page sees none, because the search runs in… [packages/reader/e2e/run.mjs]	779	1
 2026-11-29T01:57:06Z	bookeeper-fase-12b	hotfix-search-turns	qa	opus	PASS	-	-	-	154
+2026-11-29T19:06:59Z	bookeeper-fase-13	sources-pending-kit	dwarf	sonnet	-	-	-	-	177
+2026-11-29T19:08:22Z	bookeeper-fase-13	sources-pending-kit	qa	opus	PASS	-	-	-	42
+2026-11-29T19:09:10Z	bookeeper-fase-13	lookup-model	dwarf	sonnet	-	-	-	-	309
+2026-11-29T19:11:22Z	bookeeper-fase-13	lookup-model	qa	opus	PASS	-	-	-	124
+2026-11-29T19:12:46Z	bookeeper-fase-13	lookup-sbn	dwarf	sonnet	-	-	-	-	77
+2026-11-29T19:13:58Z	bookeeper-fase-13	lookup-national	dwarf	sonnet	-	-	-	-	149
+2026-11-29T19:14:25Z	bookeeper-fase-13	lookup-sbn	qa	opus	PASS	-	-	-	91
+2026-11-29T19:16:19Z	bookeeper-fase-13	lookup-national	qa	opus	PASS	-	-	-	133
+2026-11-29T19:21:43Z	bookeeper-fase-13	lookup-routing	dwarf	sonnet	-	trap	cargo test con pi test si ferma al primo binario che fallisce usa no fail fast per vedere tutti i fallimenti	`cargo test` con più `--test` si ferma al primo binario che fallisce: usa `--no-fail-fast` per vedere tutti i fallimenti [crates/bookeeper-core/tests/lookup_merge.rs]	316	1
+2026-11-29T19:23:49Z	bookeeper-fase-13	lookup-routing	qa	opus	FAIL	-	-	-	119
