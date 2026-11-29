@@ -8,13 +8,20 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 pub mod annas;
+pub mod bne;
+pub mod bnf;
+pub mod dnb;
 pub mod google;
 pub mod loc;
+mod marc;
 pub mod openlibrary;
 pub mod sbn;
 mod text;
 
 pub use annas::AnnasArchive;
+pub use bne::Bne;
+pub use bnf::Bnf;
+pub use dnb::Dnb;
 pub use google::GoogleBooks;
 pub use loc::LibraryOfCongress;
 pub use openlibrary::OpenLibrary;
