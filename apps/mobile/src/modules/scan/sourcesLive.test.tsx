@@ -45,6 +45,22 @@ describe('the sources fill in as they answer', () => {
     expect(reportCalls(platform)[0]?.path).toContain('partial=true');
   });
 
+  it('identical_partial_answers_keep_the_polling_going', async () => {
+    let n = 0;
+    const platform = await start({
+      extra: (c) => {
+        if (!c.path.includes('/report')) return undefined;
+        n += 1;
+        return n <= 2
+          ? report(meta(), { 'google-books': 'found', 'open-library': 'pending' }, false)
+          : report(meta(), { 'google-books': 'found', 'open-library': 'empty' }, true);
+      },
+    });
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(labels(dialog)).toEqual(['Google Books: trovato', 'Open Library: nessun dato']), { timeout: 3000 });
+    expect(reportCalls(platform)).toHaveLength(3);
+  });
+
   it('the_sheet_shows_the_book_on_the_first_metadata', async () => {
     let n = 0;
     const platform = await start({
@@ -83,6 +99,8 @@ describe('the sources fill in as they answer', () => {
     });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByText('Jane Austen');
+    // Still polling: the same partial answer keeps coming.
+    await waitFor(() => expect(reportCalls(platform).length).toBeGreaterThanOrEqual(3), { timeout: 3000 });
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const seen = reportCalls(platform).length;

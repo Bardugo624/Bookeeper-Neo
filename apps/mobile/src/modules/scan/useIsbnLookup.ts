@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type BookOut, type Metadata } from '@bookeeper/api';
 import { usePlatform } from '../../platform';
@@ -117,6 +117,8 @@ export function useIsbnLookup(isbn: Isbn | null) {
 
   // The book is on screen already; the sources still answering are asked again until the search is over.
   const key = ['scan', libraryId, isbn?.isbn13];
+  // Counts the answers: an answer equal to the last keeps the cached object, so identity cannot drive the loop.
+  const [asked, setAsked] = useState(0);
   const pending = remote.data && 'complete' in remote.data && !remote.data.complete ? remote.data : null;
   useEffect(() => {
     if (!pending || !isbn) return;
@@ -124,7 +126,9 @@ export function useIsbnLookup(isbn: Isbn | null) {
     const timer = setTimeout(() => {
       report(client, isbn, { partial: true })
         .then((next) => {
-          if (live) queryClient.setQueryData(key, next);
+          if (!live) return;
+          queryClient.setQueryData(key, next);
+          setAsked((n) => n + 1);
         })
         .catch(() => {
           // Keep what is on screen and stop asking.
@@ -136,7 +140,7 @@ export function useIsbnLookup(isbn: Isbn | null) {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, isbn?.isbn13, client, queryClient]);
+  }, [pending, asked, isbn?.isbn13, client, queryClient]);
 
   const entry = local.data?.entry ?? null;
   let data: Lookup | undefined = remote.data;
