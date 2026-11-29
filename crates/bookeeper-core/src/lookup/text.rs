@@ -149,6 +149,191 @@ pub async fn read_limited(mut resp: reqwest::Response, max: usize) -> Result<Str
     Ok(String::from_utf8_lossy(&buf).into_owned())
 }
 
+/// Removes the MARC non-sorting marks (U+0088, U+0089, U+0098, U+009C).
+pub fn strip_nonsorting(s: &str) -> String {
+    s.chars()
+        .filter(|c| !matches!(c, '\u{88}' | '\u{89}' | '\u{98}' | '\u{9c}'))
+        .collect()
+}
+
+/// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Saint-Exupéry, Antoine de (1900-1944).
+/// Auteur du texte» → «Antoine de Saint-Exupéry»; «Penguin Books» stays as it is.
+pub fn natural_name(s: &str) -> Option<String> {
+    let s = strip_nonsorting(s);
+    // Parenthesised dates and anything after them (roles) are not part of the name.
+    let s = s.split(" (").next().unwrap_or("");
+    let s = s.trim().trim_end_matches([',', ' ']);
+    let s = strip_role_after_stop(s);
+    let s = strip_full_stop(s);
+    let mut parts = s.split(',').map(str::trim);
+    let last = parts.next().unwrap_or("");
+    let first = parts
+        .next()
+        .filter(|f| !f.is_empty() && !f.starts_with(|c: char| c.is_ascii_digit()));
+    let out = match first {
+        // Anything after the second comma (dates, titles) is not part of the name.
+        Some(first) => format!("{} {last}", strip_full_stop(first)),
+        None => last.to_string(),
+    };
+    let out = strip_full_stop(out.trim_end_matches([',', ' ']));
+    (!out.is_empty()).then(|| out.to_string())
+}
+
+/// Where a role starts after a full stop («Dupont, Jean. Auteur du texte»: the byte of the dot).
+/// The stop must end a real word: an initial («M.») or a title («Dr.») does not count.
+fn role_stop(s: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(off) = s[from..].find(". ") {
+        let at = from + off;
+        from = at + 2;
+        let word = s[..at].rsplit([' ', ',']).next().unwrap_or("");
+        let is_title = matches!(
+            word.to_lowercase().as_str(),
+            "dr" | "mr" | "mrs" | "ms" | "st" | "sr" | "jr" | "prof" | "dott" | "sig"
+        );
+        if word.chars().count() > 1 && !word.contains('.') && !is_title {
+            return Some(at);
+        }
+    }
+    None
+}
+
+fn strip_role_after_stop(s: &str) -> &str {
+    role_stop(s).map_or(s, |at| &s[..at])
+}
+
+/// The role written after a full stop, if any («Michelin. Auteur du texte» → «Auteur du texte»).
+pub fn role_after_stop(s: &str) -> Option<&str> {
+    let role = s[role_stop(s)? + 2..].trim_matches(|c: char| c == '.' || c.is_whitespace());
+    (!role.is_empty()).then_some(role)
+}
+
+/// Drops a closing full stop, but keeps the dot of a final initial («Iain M.»).
+fn strip_full_stop(s: &str) -> &str {
+    let t = s.trim_end();
+    match t.strip_suffix('.') {
+        Some(head) => {
+            let word = head.rsplit(' ').next().unwrap_or("");
+            // A lone letter or «J.R.R» is an initial: it keeps its dot.
+            if word.chars().count() > 1 && !word.contains('.') {
+                head
+            } else {
+                t
+            }
+        }
+        None => t,
+    }
+}
+
+/// The largest Arabic number right before «p.», «pp.», «S.», «Seiten» or «páginas»
+/// («VIII, 947 p. ; 25 cm» → 947; «1.024 páginas» → 1024).
+#[allow(dead_code)] // used by the national-library sources (later tasks)
+pub fn pages_from(s: &str) -> Option<i32> {
+    let lower = s.to_lowercase();
+    let mut best: Option<i32> = None;
+    for marker in [
+        "seiten", "páginas", "paginas", "pp.", "p.", "s.", " p ", " p",
+    ] {
+        let mut from = 0;
+        while let Some(off) = lower[from..].find(marker) {
+            let at = from + off;
+            from = at + marker.len();
+            let head = lower[..at].trim_end();
+            let digits = number_before(head);
+            if digits.is_empty() {
+                continue;
+            }
+            // «p» alone must end the word (not «pages» tails etc. mid-word letters).
+            if marker.trim() == "p"
+                && lower[at + marker.len()..].starts_with(|c: char| c.is_alphabetic())
+            {
+                continue;
+            }
+            if let Ok(n) = digits.parse::<i32>() {
+                if n > 0 && best.is_none_or(|b| n > b) {
+                    best = Some(n);
+                }
+            }
+        }
+    }
+    best
+}
+
+/// The number that ends `head`, reading «.» or «,» followed by exactly three digits as a
+/// thousands separator («1.024» → «1024»; «2001.947» → «947»).
+fn number_before(head: &str) -> String {
+    let tail: String = head
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit() || matches!(c, '.' | ','))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let groups: Vec<&str> = tail.split(['.', ',']).collect();
+    let mut keep = groups.len();
+    // Walk back from the last group while the groups are three digits behind a 1–3 digit head.
+    while keep > 1 && groups[keep - 1].len() == 3 {
+        keep -= 1;
+    }
+    let first = groups[keep - 1];
+    let grouped = keep < groups.len() && !first.is_empty() && first.len() <= 3;
+    if grouped {
+        groups[keep - 1..].concat()
+    } else {
+        groups.last().map(|g| g.to_string()).unwrap_or_default()
+    }
+}
+
+/// ISO 639-2 (`ger`, `fre`, …) → ISO 639-1.
+pub fn lang_639_1(code: &str) -> Option<String> {
+    lang_639_1_static(code).map(str::to_string)
+}
+
+fn lang_639_1_static(code: &str) -> Option<&'static str> {
+    Some(match code.trim().to_ascii_lowercase().as_str() {
+        "eng" => "en",
+        "ita" => "it",
+        "fre" | "fra" => "fr",
+        "ger" | "deu" => "de",
+        "spa" => "es",
+        "por" => "pt",
+        "lat" => "la",
+        "dut" | "nld" => "nl",
+        "rus" => "ru",
+        "chi" | "zho" => "zh",
+        "jpn" => "ja",
+        "kor" => "ko",
+        "ara" => "ar",
+        "heb" => "he",
+        "gre" | "ell" => "el",
+        "swe" => "sv",
+        "dan" => "da",
+        "nor" => "no",
+        "fin" => "fi",
+        "pol" => "pl",
+        "cze" | "ces" => "cs",
+        "hun" => "hu",
+        "tur" => "tr",
+        "cat" => "ca",
+        "rum" | "ron" => "ro",
+        "hin" => "hi",
+        "ukr" => "uk",
+        "wel" | "cym" => "cy",
+        "gle" => "ga",
+        "hrv" => "hr",
+        "srp" => "sr",
+        "slv" => "sl",
+        "slo" | "slk" => "sk",
+        "bul" => "bg",
+        "lit" => "lt",
+        "lav" => "lv",
+        "est" => "et",
+        "ice" | "isl" => "is",
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -187,5 +372,77 @@ mod tests {
         assert_eq!(decode_entities("a&nbsp;b"), "a b");
         assert_eq!(decode_entities("&sconosciuta;"), "&sconosciuta;");
         assert_eq!(decode_entities("&szlig;&ntilde;&ccedil;"), "ßñç");
+    }
+
+    #[test]
+    fn strips_nonsorting_marks() {
+        assert_eq!(strip_nonsorting("\u{98}Der\u{9c} Gesang"), "Der Gesang");
+    }
+
+    #[test]
+    fn natural_names() {
+        assert_eq!(natural_name("Owens, Delia").as_deref(), Some("Delia Owens"));
+        assert_eq!(
+            natural_name("Banks, Iain M.").as_deref(),
+            Some("Iain M. Banks")
+        );
+        assert_eq!(
+            natural_name("Saint-Exupéry, Antoine de (1900-1944). Auteur du texte").as_deref(),
+            Some("Antoine de Saint-Exupéry")
+        );
+        assert_eq!(
+            natural_name("Austen, Jane, 1775-1817.").as_deref(),
+            Some("Jane Austen")
+        );
+        assert_eq!(
+            natural_name("Penguin Books").as_deref(),
+            Some("Penguin Books")
+        );
+    }
+
+    #[test]
+    fn a_role_after_a_full_stop_goes() {
+        assert_eq!(
+            natural_name("Dupont, Jean. Auteur du texte").as_deref(),
+            Some("Jean Dupont")
+        );
+        assert_eq!(
+            natural_name("Michelin. Auteur du texte").as_deref(),
+            Some("Michelin")
+        );
+        assert_eq!(
+            natural_name("Banks, Iain M.").as_deref(),
+            Some("Iain M. Banks")
+        );
+    }
+
+    #[test]
+    fn pages_with_a_thousands_separator() {
+        assert_eq!(pages_from("1.024 páginas"), Some(1024));
+        assert_eq!(pages_from("1,024 p. ; 25 cm"), Some(1024));
+        assert_eq!(pages_from("XII, 947 p."), Some(947));
+    }
+
+    #[test]
+    fn pages_with_pp() {
+        assert_eq!(pages_from("300 pp."), Some(300));
+        assert_eq!(pages_from("xii, 300 pp. ; 24 cm"), Some(300));
+    }
+
+    #[test]
+    fn pages() {
+        assert_eq!(pages_from("VIII, 947 p. ; 25 cm"), Some(947));
+        assert_eq!(pages_from("459 Seiten"), Some(459));
+        assert_eq!(pages_from("97 p. : ill."), Some(97));
+        assert_eq!(pages_from("320 páginas ; 21 cm"), Some(320));
+        assert_eq!(pages_from("ill."), None);
+    }
+
+    #[test]
+    fn languages() {
+        assert_eq!(lang_639_1("ger").as_deref(), Some("de"));
+        assert_eq!(lang_639_1("fre").as_deref(), Some("fr"));
+        assert_eq!(lang_639_1("deu").as_deref(), Some("de"));
+        assert_eq!(lang_639_1("xxx"), None);
     }
 }

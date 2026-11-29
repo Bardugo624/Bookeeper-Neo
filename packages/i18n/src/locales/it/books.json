@@ -130,6 +130,7 @@
     "searching": "Ricerca in corso",
     "manual": "Inserisci a mano",
     "found": "Dati trovati da: {sources}. Controllali prima di salvare.",
+    "foundChecked": "Dati trovati. Controllali prima di salvare.",
     "notFound": "Nessuna fonte conosce questo ISBN. Compila i dati a mano.",
     "notFoundRetry": "Le fonti che hanno risposto non conoscono questo ISBN. Riprova più tardi, o compila i dati a mano.",
     "failed": "Non riesco a cercare l'ISBN. {reason} Puoi compilare i dati a mano.",
@@ -144,15 +145,42 @@
         "sbn": "SBN (catalogo nazionale)",
         "google-books": "Google Books",
         "open-library": "Open Library",
-        "loc": "Library of Congress"
+        "loc": "Library of Congress",
+        "dnb": "Deutsche Nationalbibliothek",
+        "bnf": "Bibliothèque nationale de France",
+        "bne": "Biblioteca Nacional de España"
       },
       "status": {
         "found": "Trovato",
         "empty": "Nessun dato",
         "down": "Non risponde",
         "limit": "Limite raggiunto",
-        "notSet": "Chiave da configurare"
+        "notSet": "Chiave da configurare",
+        "waiting": "In attesa"
       }
+    },
+    "choices": {
+      "other": "Altre versioni ({count})",
+      "item": "{value} · {source}",
+      "suggestedTags": "Suggeriti:",
+      "suggestedGenre": "Suggerito: {genre}"
+    },
+    "dewey": {
+      "narrativa": "Narrativa",
+      "poesia": "Poesia",
+      "teatro": "Teatro",
+      "fumetti": "Fumetti",
+      "biografie": "Biografie",
+      "c0": "Informatica e opere generali",
+      "c1": "Filosofia e psicologia",
+      "c2": "Religione",
+      "c3": "Scienze sociali",
+      "c4": "Linguaggio",
+      "c5": "Scienze",
+      "c6": "Tecnologia",
+      "c7": "Arti",
+      "c8": "Letteratura",
+      "c9": "Storia e geografia"
     }
   },
   "form": {

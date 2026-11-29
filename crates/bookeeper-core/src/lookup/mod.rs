@@ -1,6 +1,6 @@
 //! ISBN metadata lookup across external providers.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -8,17 +8,33 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 pub mod annas;
+pub mod bne;
+pub mod bnf;
+mod breaker;
+pub mod dnb;
 pub mod google;
+mod live;
 pub mod loc;
+mod marc;
+pub mod merge;
 pub mod openlibrary;
+pub mod routing;
 pub mod sbn;
 mod text;
 
 pub use annas::AnnasArchive;
+pub use bne::Bne;
+pub use bnf::Bnf;
+pub use breaker::ProviderStats;
+pub use dnb::Dnb;
 pub use google::GoogleBooks;
+pub use live::PartialReport;
 pub use loc::LibraryOfCongress;
 pub use openlibrary::OpenLibrary;
 pub use sbn::Sbn;
+
+// Children (loc, sbn) reach it as `super::isbn10_from_13`.
+use merge::isbn10_from_13;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, ToSchema)]
 pub struct Metadata {
@@ -37,6 +53,23 @@ pub struct Metadata {
     pub cover_candidates: Vec<String>,
     /// Providers that contributed at least one field.
     pub sources: Vec<String>,
+    pub series: Option<String>,
+    /// Dewey class, e.g. «823.914».
+    pub dewey: Option<String>,
+    /// At most 8.
+    pub subjects: Vec<String>,
+    /// Field name → id of the source that gave it.
+    pub field_sources: BTreeMap<String, String>,
+    /// Values of other sources that differ from the chosen one.
+    pub alternatives: Vec<FieldAlternative>,
+}
+
+/// A value for `field` offered by `source` that was not chosen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct FieldAlternative {
+    pub field: String,
+    pub value: String,
+    pub source: String,
 }
 
 /// Failure of a provider (network, unexpected format).
@@ -74,6 +107,8 @@ pub enum SourceStatus {
     Timeout,
     RateLimited,
     NotConfigured,
+    /// Still being asked; not an answer.
+    Pending,
 }
 
 impl SourceStatus {
@@ -109,6 +144,10 @@ pub trait Provider: Send + Sync {
     fn configured(&self) -> bool {
         true
     }
+    /// ISBN-13 prefixes this provider is the national library for; empty = all ISBNs.
+    fn regions(&self) -> &'static [&'static str] {
+        &[]
+    }
 }
 
 const PROVIDER_TIMEOUT: Duration = Duration::from_secs(8);
@@ -131,13 +170,24 @@ struct Cache {
 }
 
 pub struct LookupService {
+    inner: Arc<Inner>,
+}
+
+/// Shared with the running searches, which outlive the callers that started them.
+struct Inner {
     providers: Vec<Arc<dyn Provider>>,
+    sources: Vec<routing::Source>,
     cache: Mutex<Cache>,
     timeout: Duration,
+    breaker: breaker::Breaker,
+    flights: Mutex<HashMap<String, live::Flight>>,
+    unsettled: Mutex<HashMap<String, (i64, bool)>>,
+    since: i64,
 }
 
 impl LookupService {
-    /// Google Books, SBN, Open Library, Library of Congress, Anna's Archive, in this order.
+    /// Every source: Google Books, SBN, Open Library, Library of Congress, DNB, BnF, BNE and
+    /// Anna's Archive. Which are asked, and in which order they are listed, depends on the ISBN.
     pub fn new(http: reqwest::Client) -> Self {
         Self::with_google_key(http, None)
     }
@@ -149,31 +199,58 @@ impl LookupService {
             Arc::new(Sbn::new(http.clone())),
             Arc::new(OpenLibrary::new(http.clone())),
             Arc::new(LibraryOfCongress::new(http.clone())),
+            Arc::new(Dnb::new(http.clone())),
+            Arc::new(Bnf::new(http.clone())),
+            Arc::new(Bne::new(http.clone())),
             Arc::new(AnnasArchive::new(http)),
         ])
     }
 
     pub fn with_providers(providers: Vec<Arc<dyn Provider>>) -> Self {
+        let sources = providers
+            .iter()
+            .map(|p| routing::Source {
+                name: p.name(),
+                regions: routing::effective_regions(p.name(), p.regions()),
+            })
+            .collect();
+        let since = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
         Self {
-            providers,
-            cache: Mutex::new(Cache::default()),
-            timeout: PROVIDER_TIMEOUT,
+            inner: Arc::new(Inner {
+                providers,
+                sources,
+                cache: Mutex::new(Cache::default()),
+                timeout: PROVIDER_TIMEOUT,
+                breaker: breaker::Breaker::default(),
+                flights: Mutex::new(HashMap::new()),
+                unsettled: Mutex::new(HashMap::new()),
+                since,
+            }),
         }
     }
 
     /// Overrides the per-provider time limit (8 s by default).
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.timeout = timeout;
+        }
         self
     }
 
     pub fn provider_names(&self) -> Vec<&'static str> {
-        self.providers.iter().map(|p| p.name()).collect()
+        self.inner.providers.iter().map(|p| p.name()).collect()
     }
 
     /// Number of cached ISBNs (positive and negative).
     pub fn cache_len(&self) -> usize {
-        self.cache.lock().map(|c| c.map.len()).unwrap_or(0)
+        self.inner.cache.lock().map(|c| c.map.len()).unwrap_or(0)
+    }
+
+    /// Unix seconds at which the counters of [`stats`](Self::stats) started.
+    pub fn since(&self) -> i64 {
+        self.inner.since
     }
 
     /// Merged metadata for the ISBN.
@@ -181,80 +258,57 @@ impl LookupService {
         self.lookup_report(isbn_13, fresh, now).await.metadata
     }
 
-    /// Merged metadata and the status of each visible source.
+    /// Merged metadata and the status of each visible source; waits for the end of the search.
     pub async fn lookup_report(&self, isbn_13: &str, fresh: bool, now: i64) -> LookupReport {
-        if !fresh {
-            if let Ok(cache) = self.cache.lock() {
-                if let Some(e) = cache.map.get(isbn_13) {
-                    if e.expires_at > now {
-                        return LookupReport {
-                            metadata: e.value.clone(),
-                            providers: e.providers.clone(),
-                        };
-                    }
-                }
-            }
-        }
+        self.lookup_partial(isbn_13, fresh, now, Duration::MAX)
+            .await
+            .report
+    }
+}
 
-        let mut tasks = Vec::with_capacity(self.providers.len());
-        for p in &self.providers {
-            let p = Arc::clone(p);
-            let isbn = isbn_13.to_string();
-            let limit = self.timeout;
-            tasks.push(tokio::spawn(async move {
-                if !p.configured() {
-                    return (SourceStatus::NotConfigured, None);
-                }
-                match tokio::time::timeout(limit, p.lookup(&isbn)).await {
-                    Ok(Ok(Some(m))) => (SourceStatus::Found, Some(m)),
-                    Ok(Ok(None)) => (SourceStatus::Empty, None),
-                    Ok(Err(e)) => {
-                        tracing::debug!(provider = p.name(), "lookup failed");
-                        let st = if e.is_rate_limited() {
-                            SourceStatus::RateLimited
-                        } else {
-                            SourceStatus::Error
-                        };
-                        (st, None)
-                    }
-                    Err(_) => {
-                        tracing::debug!(provider = p.name(), "lookup timed out");
-                        (SourceStatus::Timeout, None)
-                    }
-                }
-            }));
-        }
-        let mut results: Vec<(&'static str, Metadata)> = Vec::new();
+impl Inner {
+    fn cached(&self, isbn_13: &str, now: i64) -> Option<LookupReport> {
+        let cache = self.cache.lock().ok()?;
+        let e = cache.map.get(isbn_13).filter(|e| e.expires_at > now)?;
+        Some(LookupReport {
+            metadata: e.value.clone(),
+            providers: e.providers.clone(),
+        })
+    }
+
+    /// The report for the answers so far; sources asked but not yet answered are `Pending`.
+    /// The second value is true when every listed source is settled.
+    fn build_report(
+        &self,
+        isbn_13: &str,
+        asked: &[usize],
+        answers: &[(usize, SourceStatus, Option<Metadata>)],
+    ) -> (LookupReport, bool) {
+        let merged = merge_answers(isbn_13, &self.sources, answers);
+        // Anna's Archive is never listed and never decides a "not found".
         let mut providers = Vec::new();
         let mut all_settled = true;
-        for (p, t) in self.providers.iter().zip(tasks) {
-            let (status, m) = t.await.unwrap_or((SourceStatus::Error, None));
-            if let Some(m) = m {
-                results.push((p.name(), m));
+        for i in routing::report_order(isbn_13, &self.sources, asked) {
+            if self.sources[i].name == HIDDEN_PROVIDER {
+                continue;
             }
-            // The hidden source counts too: a failure there is not a "not found".
+            let status = answers
+                .iter()
+                .find(|(j, _, _)| *j == i)
+                .map_or(SourceStatus::Pending, |(_, s, _)| *s);
             all_settled &= status.settled();
-            if p.name() != HIDDEN_PROVIDER {
-                providers.push(ProviderStatus {
-                    id: p.name().to_string(),
-                    status,
-                });
-            }
+            providers.push(ProviderStatus {
+                id: self.sources[i].name.to_string(),
+                status,
+            });
         }
-
-        // Contract order, whatever the merge order is.
-        const ORDER: [&str; 4] = ["sbn", "google-books", "open-library", "loc"];
-        providers.sort_by_key(|s| ORDER.iter().position(|n| *n == s.id).unwrap_or(ORDER.len()));
-        let merged = merge(isbn_13, results);
-        if merged.is_some() {
-            self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
-        } else if all_settled {
-            self.store(isbn_13, None, &providers, now, NEGATIVE_TTL);
-        }
-        LookupReport {
-            metadata: merged,
-            providers,
-        }
+        (
+            LookupReport {
+                metadata: merged,
+                providers,
+            },
+            all_settled,
+        )
     }
 
     fn store(
@@ -295,80 +349,27 @@ impl LookupService {
     }
 }
 
-fn nonempty(s: &Option<String>) -> bool {
-    s.as_deref().is_some_and(|v| !v.trim().is_empty())
-}
-
-fn isbn10_from_13(isbn13: &str) -> Option<String> {
-    if isbn13.len() != 13
-        || !isbn13.starts_with("978")
-        || !isbn13.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    let body = &isbn13[3..12];
-    let sum: u32 = body
-        .bytes()
-        .enumerate()
-        .map(|(i, b)| u32::from(b - b'0') * (10 - i as u32))
-        .sum();
-    let check = (11 - sum % 11) % 11;
-    let c = if check == 10 {
-        'X'
-    } else {
-        char::from_digit(check, 10)?
-    };
-    Some(format!("{body}{c}"))
-}
-
-/// `results` are in provider order.
-fn merge(isbn_13: &str, results: Vec<(&'static str, Metadata)>) -> Option<Metadata> {
-    let mut out = Metadata::default();
-    let mut sources = Vec::new();
-    for (name, m) in results {
-        let mut contributed = false;
-        macro_rules! scalar {
-            ($f:ident) => {
-                if out.$f.is_none() && nonempty(&m.$f) {
-                    out.$f = m.$f.clone();
-                    contributed = true;
-                }
-            };
-        }
-        scalar!(title);
-        scalar!(subtitle);
-        scalar!(publisher);
-        scalar!(language);
-        scalar!(description);
-        scalar!(genre);
-        scalar!(isbn_10);
-        if out.published_year.is_none() && m.published_year.is_some_and(|v| v != 0) {
-            out.published_year = m.published_year;
-            contributed = true;
-        }
-        if out.page_count.is_none() && m.page_count.is_some_and(|v| v != 0) {
-            out.page_count = m.page_count;
-            contributed = true;
-        }
-        if out.authors.is_empty() && m.authors.iter().any(|a| !a.trim().is_empty()) {
-            out.authors = m.authors.clone();
-            contributed = true;
-        }
-        for url in &m.cover_candidates {
-            if url.starts_with("https://") && !out.cover_candidates.contains(url) {
-                out.cover_candidates.push(url.clone());
-                contributed = true;
-            }
-        }
-        if contributed {
-            sources.push(name.to_string());
-        }
-    }
-    out.title.as_ref()?;
-    out.isbn_13 = Some(isbn_13.to_string());
-    if out.isbn_10.is_none() {
-        out.isbn_10 = isbn10_from_13(isbn_13);
-    }
-    out.sources = sources;
-    Some(out)
+/// Merges the answers in service order (`answers` may be in two rounds).
+fn merge_answers(
+    isbn_13: &str,
+    sources: &[routing::Source],
+    answers: &[(usize, SourceStatus, Option<Metadata>)],
+) -> Option<Metadata> {
+    let mut inputs: Vec<(usize, merge::Input)> = answers
+        .iter()
+        .filter_map(|(i, _, m)| {
+            m.as_ref().map(|m| {
+                (
+                    *i,
+                    merge::Input {
+                        name: sources[*i].name,
+                        rank: routing::rank(isbn_13, &sources[*i]),
+                        meta: m.clone(),
+                    },
+                )
+            })
+        })
+        .collect();
+    inputs.sort_by_key(|(i, _)| *i);
+    merge::merge(isbn_13, inputs.into_iter().map(|(_, m)| m).collect())
 }

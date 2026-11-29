@@ -5,6 +5,7 @@ import { TagPicker } from '../tags';
 import { CollectionFields, EditionFields, EssentialsFields, NotesFields } from './BookFormFields';
 import { CoverPicker } from './CoverPicker';
 import { FieldGroup } from './FieldGroup';
+import { SuggestedTags } from './SuggestedTags';
 import { ExistingNotice, LookupNotice } from './LookupNotice';
 import { authorsOf } from './format';
 import { GROUP_IDS, filledCount, groupOf, groupsWithValues, type GroupId, type OpenGroups } from './bookFormGroups';
@@ -67,6 +68,8 @@ export function BookSheet({ id, editor, storedSrc, storedStatus, editing, coverR
   const t = useT();
   const { form } = editor;
   const { open, toggle } = useOpenGroups(editor, editing);
+  // Alternatives and suggestions come from a lookup of this dialog, never from a stored book.
+  const metadata = !editing && editor.outcome?.kind === 'found' ? editor.outcome.metadata : null;
   return (
     <form id={id} className={styles.sheet} onSubmit={editor.save(false)} noValidate>
       <div className={styles.top}>
@@ -92,10 +95,11 @@ export function BookSheet({ id, editor, storedSrc, storedStatus, editing, coverR
           ) : null}
           <LookupNotice outcome={editor.outcome} />
           <ExistingNotice existing={editor.duplicate} />
-          <EssentialsFields form={form} />
+          <EssentialsFields form={form} metadata={metadata} />
         </div>
       </div>
       <TagPicker value={editor.tagIds} onChange={editor.setTagIds} disabled={editor.saving} />
+      <SuggestedTags metadata={metadata} tagIds={editor.tagIds} onChange={editor.setTagIds} disabled={editor.saving} />
       <div className={styles.groups}>
         {GROUP_IDS.map((group) => {
           const Fields = GROUP_FIELD_COMPONENT[group];
@@ -107,7 +111,7 @@ export function BookSheet({ id, editor, storedSrc, storedStatus, editing, coverR
               onToggle={(next) => toggle(group, next)}
               count={filledCount(form.values, group)}
             >
-              <Fields form={form} />
+              <Fields form={form} metadata={metadata} />
             </FieldGroup>
           );
         })}

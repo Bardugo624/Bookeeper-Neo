@@ -1,6 +1,7 @@
 .content {
     z-index: var(--bk-z-dropdown);
     min-width: 180px;
+    max-width: min(420px, calc(100vw - 16px));
     padding: 6px;
     border: 1px solid var(--bk-border);
     border-radius: var(--bk-radius);
@@ -66,4 +67,21 @@
             transform: translateY(-4px);
         }
     }
+}
+
+.blank {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.secondary {
+    color: var(--bk-text-muted);
 }

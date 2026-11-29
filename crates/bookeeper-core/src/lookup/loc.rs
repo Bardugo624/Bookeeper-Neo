@@ -3,11 +3,13 @@
 //! Queries `{base}/sru/lcdb?...query=bath.isbn={isbn}&recordSchema=mods`, first with the
 //! ISBN-13 and, when that finds nothing, with the ISBN-10.
 
-use super::text::{decode_entities, read_limited};
+use super::text::{decode_entities, lang_639_1, natural_name, read_limited};
 use super::{isbn10_from_13, Metadata, Provider, ProviderError};
 
 const DEFAULT_BASE: &str = "https://lx2.loc.gov";
 const MAX_BODY: usize = 1 << 20;
+/// Deeper elements are an error, so walking the tree cannot overflow the stack.
+const MAX_DEPTH: usize = 64;
 
 pub struct LibraryOfCongress {
     http: reqwest::Client,
@@ -62,6 +64,10 @@ impl LibraryOfCongress {
 impl Provider for LibraryOfCongress {
     fn name(&self) -> &'static str {
         "loc"
+    }
+
+    fn regions(&self) -> &'static [&'static str] {
+        &["9780", "9781", "9798"]
     }
 
     async fn lookup(&self, isbn_13: &str) -> Result<Option<Metadata>, ProviderError> {
@@ -182,6 +188,9 @@ fn parse_xml(s: &str) -> Result<Node, String> {
                 if self_closing {
                     stack.last_mut().ok_or("empty stack")?.children.push(node);
                 } else {
+                    if stack.len() > MAX_DEPTH {
+                        return Err("XML nested too deeply".into());
+                    }
                     stack.push(node);
                 }
             }
@@ -267,8 +276,7 @@ pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderErro
         .kids("language")
         .flat_map(|l| l.kids("languageTerm"))
         .filter(|t| t.attr("type") == Some("code"))
-        .find_map(|t| t.text_of().and_then(|c| iso639_1(&c)))
-        .map(str::to_string);
+        .find_map(|t| t.text_of().and_then(|c| lang_639_1(&c)));
 
     let isbn_10 = mods
         .kids("identifier")
@@ -307,41 +315,6 @@ fn is_author(name: &Node) -> bool {
         || roles
             .iter()
             .any(|r| r == "author" || r == "creator" || r == "aut" || r == "cre")
-}
-
-/// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Penguin Books» stays as it is.
-fn natural_name(s: &str) -> Option<String> {
-    let s = s.trim().trim_end_matches([',', ' ']);
-    let s = strip_full_stop(s);
-    let mut parts = s.split(',').map(str::trim);
-    let last = parts.next().unwrap_or("");
-    let first = parts
-        .next()
-        .filter(|f| !f.is_empty() && !f.starts_with(|c: char| c.is_ascii_digit()));
-    let out = match first {
-        // Anything after the second comma (dates, titles) is not part of the name.
-        Some(first) => format!("{} {last}", strip_full_stop(first)),
-        None => s.split(',').next().unwrap_or("").trim().to_string(),
-    };
-    let out = strip_full_stop(out.trim_end_matches([',', ' ']));
-    (!out.is_empty()).then(|| out.to_string())
-}
-
-/// Drops a closing full stop, but keeps the dot of a final initial («Iain M.»).
-fn strip_full_stop(s: &str) -> &str {
-    let t = s.trim_end();
-    match t.strip_suffix('.') {
-        Some(head) => {
-            let word = head.rsplit(' ').next().unwrap_or("");
-            // A lone letter or «J.R.R» is an initial: it keeps its dot.
-            if word.chars().count() > 1 && !word.contains('.') {
-                head
-            } else {
-                t
-            }
-        }
-        None => t,
-    }
 }
 
 /// First run of exactly four digits in 1000..=2100.
@@ -392,48 +365,4 @@ fn pages(extent: &str) -> Option<i32> {
         }
     }
     None
-}
-
-fn iso639_1(code: &str) -> Option<&'static str> {
-    Some(match code.trim().to_ascii_lowercase().as_str() {
-        "eng" => "en",
-        "ita" => "it",
-        "fre" | "fra" => "fr",
-        "ger" | "deu" => "de",
-        "spa" => "es",
-        "por" => "pt",
-        "lat" => "la",
-        "dut" | "nld" => "nl",
-        "rus" => "ru",
-        "chi" | "zho" => "zh",
-        "jpn" => "ja",
-        "kor" => "ko",
-        "ara" => "ar",
-        "heb" => "he",
-        "gre" | "ell" => "el",
-        "swe" => "sv",
-        "dan" => "da",
-        "nor" => "no",
-        "fin" => "fi",
-        "pol" => "pl",
-        "cze" | "ces" => "cs",
-        "hun" => "hu",
-        "tur" => "tr",
-        "cat" => "ca",
-        "rum" | "ron" => "ro",
-        "hin" => "hi",
-        "ukr" => "uk",
-        "wel" | "cym" => "cy",
-        "gle" => "ga",
-        "hrv" => "hr",
-        "srp" => "sr",
-        "slv" => "sl",
-        "slo" | "slk" => "sk",
-        "bul" => "bg",
-        "lit" => "lt",
-        "lav" => "lv",
-        "est" => "et",
-        "ice" | "isl" => "is",
-        _ => return None,
-    })
 }

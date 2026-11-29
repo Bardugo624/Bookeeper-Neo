@@ -11,6 +11,7 @@ pub mod import;
 pub mod label_queue;
 pub mod labels;
 pub mod lookup;
+pub mod lookup_queue;
 pub mod openapi;
 pub mod state;
 

@@ -2,7 +2,7 @@ import { Button } from '../base/Button';
 import { cx } from '../base/cx';
 import styles from './SourceList.module.css';
 
-export type SourceStatus = 'found' | 'empty' | 'error' | 'timeout' | 'rate_limited' | 'not_configured';
+export type SourceStatus = 'found' | 'empty' | 'error' | 'timeout' | 'rate_limited' | 'not_configured' | 'pending';
 
 export interface SourceItem {
   id: string;
@@ -27,6 +27,7 @@ const FAILED: readonly SourceStatus[] = ['error', 'timeout', 'rate_limited'];
 function dotClass(status: SourceStatus): string {
   if (status === 'found') return styles.found ?? '';
   if (FAILED.includes(status)) return styles.warn ?? '';
+  if (status === 'pending') return cx(styles.hollow, styles.pending);
   return styles.hollow ?? '';
 }
 

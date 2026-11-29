@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { SourceList, type SourceItem, type SourceStatus } from './SourceList';
@@ -39,4 +40,32 @@ it('rows_have_accessible_names', () => {
   );
   expect(screen.getByRole('list')).toBeTruthy();
   expect(screen.getByRole('listitem', { name: 'Google Books: limite raggiunto' })).toBeTruthy();
+});
+
+it('pending_row_has_the_hollow_dot_and_its_label', () => {
+  const { container } = render(<SourceList title="Fonti" sources={[make('pending', 'In attesa')]} />);
+  expect(screen.getByText('In attesa')).toBeTruthy();
+  const dot = container.querySelector('[data-status="pending"]')!;
+  expect(dot.getAttribute('aria-hidden')).toBe('true');
+  expect(dot.className).toMatch(/hollow/);
+  expect(dot.className).toMatch(/pending/);
+});
+
+it('pending_ring_uses_text_faint', () => {
+  const css = readFileSync('src/book/SourceList.module.css', 'utf8');
+  expect(/\.pending\s*\{[^}]*border-color:\s*var\(--bk-text-faint\)/.exec(css)).not.toBeNull();
+});
+
+it('pending_pulse_matches_the_kit', () => {
+  const css = readFileSync('src/book/SourceList.module.css', 'utf8');
+  const media = /@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*)\}\s*$/.exec(css);
+  expect(media).not.toBeNull();
+  const inside = media![1]!;
+  const outside = css.replace(inside, '');
+  expect(outside).not.toMatch(/animation\s*:/);
+  expect(outside).not.toMatch(/@keyframes/);
+  expect(inside).toMatch(/animation:\s*source-pending-pulse 1400ms var\(--bk-ease\) infinite alternate;/);
+  expect(inside).toMatch(/@keyframes source-pending-pulse/);
+  expect(inside).toMatch(/opacity:\s*0\.45/);
+  expect(inside).toMatch(/animation:\s*source-dot-in var\(--bk-dur\)/);
 });

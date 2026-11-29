@@ -128,6 +128,14 @@ approvati qui sotto). Regole:
     escono in `--bk-dur-fast`. La linea sottile appare in `--bk-dur`.
   - Foglio del lettore (telefono): sale di 24px con dissolvenza,
     `--bk-dur-slow` `--bk-ease`.
+  - Fonte in attesa (`SourceList`, pallino `pending`): l'opacità pulsa da
+    1 a 0,45, `1400ms` `--bk-ease` `infinite alternate`, la stessa forma di
+    `Skeleton`; i keyframe stanno dentro la media query. È l'unico
+    movimento senza fine oltre a `Skeleton` e `Spinner`, e finisce quando
+    la fonte risponde. Con `reduce` resta l'anello fermo.
+  - Fonte che arriva (`SourceList`): il pallino entra in dissolvenza,
+    opacità da 0 a 1 in `--bk-dur` `--bk-ease`, al montaggio e quando
+    lascia `pending`.
 
 ## Vocabolario componenti (`packages/ui/src`)
 
@@ -145,7 +153,22 @@ approvati qui sotto). Regole:
   sotto, con una `drop-shadow` sul `--bk-scrim`: a 0% è un anello vuoto e
   la copertina si vede attraverso), `FillBar` (track su `--bk-inset`, soglie
   ok/warn/danger), `StatCard` (KPI editoriale: label piccola, valore grande
-  in Lora, count-up; niente icon-pill hero-metric).
+  in Lora, count-up; niente icon-pill hero-metric). `SourceList` è il
+  riquadro «Fonti» della ricerca ISBN: una riga per ogni fonte interrogata,
+  nell'ordine in cui arrivano dal core (la biblioteca nazionale per prima).
+  - Riquadro su `--bk-inset`, `--bk-radius`, padding 12px 14px, senza bordo
+    e senza colori nuovi. Testata alta almeno 28px: il titolo (12px, 600,
+    maiuscolo, 0,06em, `--bk-text-muted`) e, solo se una fonte è fallita,
+    «Riprova» (`Button` `ghost` `sm`).
+  - Righe di 28px: pallino di 8px, nome (13px, 500, `--bk-text`, troncato
+    con i puntini) e a destra lo stato in parole (13px, `--bk-text-muted`).
+    La riga ha il nome accessibile «fonte: stato»; il pallino è decorativo.
+  - Pallino: pieno `--bk-ok` per `found`; pieno `--bk-warn` per `error`,
+    `timeout` e `rate_limited`; vuoto con anello di 1,5px
+    `--bk-border-strong` per `empty` e `not_configured`; vuoto con anello
+    `--bk-text-faint` per `pending`, che così si distingue da «Nessun dato»
+    anche senza movimento. Lo stato sta sempre scritto: il colore non lo
+    dice mai da solo.
 - **Citazione** (`quote`): `Quotation` è la composizione del frontespizio:
   - Lora 500, interlinea 1,24, `text-wrap: balance`;
   - caporali in `--bk-accent-text`, il primo appeso nel margine;
@@ -166,6 +189,33 @@ approvati qui sotto). Regole:
 - **Stato nelle card** (Prestiti/Wishlist): MAI side-stripe; lo stato tinge
   l'intero bordo (`color-mix` col token del bordo) e il `Tag` resta
   l'indicatore esplicito.
+- **Ricerca ISBN** (nelle app): intorno a `SourceList` ci sono solo usi
+  del kit, piccoli e sotto il proprio campo, che non fanno concorrenza a
+  «Salva».
+  - «Altre versioni (N)» (`FieldChoices`): `Button` `ghost` `sm` sotto
+    titolo, autori, editore, anno e pagine, che apre un `Menu` allineato
+    all'inizio. Ogni voce è un valore, con la fonte accanto in
+    `--bk-text-muted`; quella in uso ha l'icona `check`, le altre l'icona
+    `blank` che tiene il testo sullo stesso filo. Il menu non supera
+    `min(420px, larghezza disponibile)` e tronca il testo.
+  - «Suggeriti:» (`SuggestedTags`): sotto il campo dei tag, l'etichetta in
+    12px `--bk-text-faint` e fino a cinque soggetti da premere. Ognuno è
+    una pillola alta almeno 24px con bordo di 1px `--bk-border-strong`,
+    senza fondo, icona `plus` di 12px e nome in 11px 500; al passaggio
+    `--bk-inset` e `--bk-text-strong`. Premuto, diventa un tag del libro
+    e lascia la fila.
+  - Genere suggerito: un `Button` `ghost` `sm` sotto «Genere», solo
+    finché il campo è vuoto.
+  - Impostazioni «Fonti ISBN» (`LookupSection`): un `SettingsBlock` a
+    tutta larghezza con una `DataTable`. Lo stato è un `Tag`: `ok`
+    «Attiva», `warn` «In pausa…», `neutral` «Chiave da configurare».
+    «Trovati» e «Tempo medio» sono allineati a destra con cifre tabulari,
+    e un trattino dove non ci sono chiamate. Sotto, una nota in 13px
+    `--bk-text-muted`. Nell'attesa, tre `Skeleton` `line`. La sezione la
+    vede solo chi può scrivere.
+  - Telefono (`ResultSheet`): lo stesso `SourceList`, in fondo al foglio
+    del risultato, sotto le azioni, sia quando il libro è trovato sia
+    quando non lo è.
 
 ## Zona pericolosa
 

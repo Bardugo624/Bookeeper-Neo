@@ -205,7 +205,7 @@ describe('book form', () => {
     const { platform } = renderWithWrites({ books: [] }, tagRoutes({ tags: [...TAGS] }));
     await openNewBook();
     await lookUp();
-    await screen.findByText(/Dati trovati da/);
+    await screen.findByText(/Dati trovati/);
     await userEvent.type(screen.getByRole('combobox', { name: 'Tag' }), 'fan');
     await userEvent.keyboard('{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Salva' }));

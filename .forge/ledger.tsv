@@ -1134,3 +1134,58 @@
 2026-11-29T01:48:02Z	bookeeper-fase-12b	hotfix-dialog-size	qa	opus	PASS	-	-	-	41
 2026-11-29T01:54:21Z	bookeeper-fase-12b	hotfix-search-turns	dwarf	sonnet	-	trap	e2e longtask observers must be installed in the reader frame via page frames the host page sees none because the search runs in	e2e longtask observers must be installed in the reader frame via `page.frames()`; the host page sees none, because the search runs in… [packages/reader/e2e/run.mjs]	779	1
 2026-11-29T01:57:06Z	bookeeper-fase-12b	hotfix-search-turns	qa	opus	PASS	-	-	-	154
+2026-11-29T19:06:59Z	bookeeper-fase-13	sources-pending-kit	dwarf	sonnet	-	-	-	-	177
+2026-11-29T19:08:22Z	bookeeper-fase-13	sources-pending-kit	qa	opus	PASS	-	-	-	42
+2026-11-29T19:09:10Z	bookeeper-fase-13	lookup-model	dwarf	sonnet	-	-	-	-	309
+2026-11-29T19:11:22Z	bookeeper-fase-13	lookup-model	qa	opus	PASS	-	-	-	124
+2026-11-29T19:12:46Z	bookeeper-fase-13	lookup-sbn	dwarf	sonnet	-	-	-	-	77
+2026-11-29T19:13:58Z	bookeeper-fase-13	lookup-national	dwarf	sonnet	-	-	-	-	149
+2026-11-29T19:14:25Z	bookeeper-fase-13	lookup-sbn	qa	opus	PASS	-	-	-	91
+2026-11-29T19:16:19Z	bookeeper-fase-13	lookup-national	qa	opus	PASS	-	-	-	133
+2026-11-29T19:21:43Z	bookeeper-fase-13	lookup-routing	dwarf	sonnet	-	trap	cargo test con pi test si ferma al primo binario che fallisce usa no fail fast per vedere tutti i fallimenti	`cargo test` con più `--test` si ferma al primo binario che fallisce: usa `--no-fail-fast` per vedere tutti i fallimenti [crates/bookeeper-core/tests/lookup_merge.rs]	316	1
+2026-11-29T19:23:49Z	bookeeper-fase-13	lookup-routing	qa	opus	FAIL	-	-	-	119
+2026-11-29T19:29:24Z	bookeeper-fase-13	lookup-routing	dwarf	sonnet	-	-	-	-	74
+2026-11-29T19:30:48Z	bookeeper-fase-13	lookup-routing	qa	opus	PASS	-	-	-	74
+2026-11-29T19:33:52Z	bookeeper-fase-13	lookup-live	dwarf	sonnet	-	-	-	-	177
+2026-11-29T19:36:24Z	bookeeper-fase-13	lookup-live	qa	opus	FAIL	-	-	-	142
+2026-11-29T19:37:54Z	bookeeper-fase-13	lookup-live	dwarf	sonnet	-	-	-	-	83
+2026-11-29T19:39:35Z	bookeeper-fase-13	lookup-live	qa	opus	PASS	-	-	-	92
+2026-11-29T19:42:15Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	verify	cargo test offline p bookeeper core test lookup queue test db test backup test books api	cargo test --offline -p bookeeper-core --test lookup_queue --test db --test backup --test books_api [crates/bookeeper-core/tests/lookup_queue.rs]	152	1
+2026-11-29T19:42:29Z	bookeeper-fase-13	lookup-api	dwarf	sonnet	-	-	-	-	167
+2026-11-29T19:43:49Z	bookeeper-fase-13	lookup-api	qa	opus	PASS	-	-	-	72
+2026-11-29T19:45:14Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	trap	cargo target dir is shared across forge worktrees home user cache bk cargo target so a stale lib build can give bogus unresolved import	CARGO_TARGET_DIR is shared across forge worktrees (/home/user/.cache/bk-cargo-target), so a stale lib build can give bogus "unresolved import"… [crates/bookeeper-core/src/lib.rs]	170	1
+2026-11-29T19:45:14Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	finding	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	170	1
+2026-11-29T19:46:21Z	bookeeper-fase-13	sources-live-desktop	dwarf	sonnet	-	-	-	-	144
+2026-11-29T19:46:31Z	bookeeper-fase-13	sources-live-mobile	dwarf	sonnet	-	-	-	-	155
+2026-11-29T19:46:40Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	trap	cargo target dir is shared across forge worktrees so a stale lib build can give bogus unresolved import errors in integration tests touch	CARGO_TARGET_DIR is shared across forge worktrees, so a stale lib build can give bogus "unresolved import" errors in integration tests; `touch… [crates/bookeeper-core/src/lib.rs]	72	1
+2026-11-29T19:48:47Z	bookeeper-fase-13	sources-live-mobile	qa	opus	FAIL	finding	polling driven by useeffect on react query data identity stalls when setquerydata gets a deep equal answer because structural	polling driven by `useEffect` on react-query data identity stalls when `setQueryData` gets a deep-equal answer, because structural… [apps/mobile/src/modules/scan/useIsbnLookup.ts]	126	1
+2026-11-29T19:49:32Z	bookeeper-fase-13	sources-live-mobile	dwarf	sonnet	-	-	-	-	38
+2026-11-29T19:49:45Z	bookeeper-fase-13	sources-live-desktop	qa	opus	FAIL	-	-	-	192
+2026-11-29T19:50:09Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	finding	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	199	1
+2026-11-29T19:50:17Z	bookeeper-fase-13	sources-live-mobile	qa	opus	PASS	-	-	-	37
+2026-11-29T19:51:52Z	bookeeper-fase-13	sources-stats-settings	dwarf	sonnet	-	trap	npm run typecheck w bookeeper desktop pu fallire per file di altri compiti non ancora uniti l errore in lookupnotice tsx	`npm run typecheck -w @bookeeper/desktop` può fallire per file di altri compiti non ancora uniti; l'errore in `LookupNotice.tsx`… [apps/desktop/src/modules/books/LookupNotice.tsx]	94	1
+2026-11-29T19:51:59Z	bookeeper-fase-13	sources-live-desktop	dwarf	sonnet	-	-	-	-	126
+2026-11-29T19:53:27Z	bookeeper-fase-13	sources-stats-settings	qa	opus	PASS	-	-	-	86
+2026-11-29T19:53:38Z	bookeeper-fase-13	sources-live-desktop	qa	opus	PASS	-	-	-	90
+2026-11-29T19:57:53Z	bookeeper-fase-13	sources-choices-desktop	dwarf	sonnet	-	-	-	-	247
+2026-11-29T20:00:14Z	bookeeper-fase-13	sources-choices-desktop	qa	opus	PASS	-	-	-	133
+2026-11-29T20:10:28Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	trap	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	49	1
+2026-11-29T20:11:36Z	bookeeper-fase-13	lookup-queue	qa	opus	PASS	-	-	-	60
+2026-11-29T20:37:14Z	bookeeper-fase-13a	fix-pending-dot	dwarf	sonnet	-	-	-	-	31
+2026-11-29T20:37:49Z	bookeeper-fase-13a	fix-form-choices	dwarf	sonnet	-	-	-	-	67
+2026-11-29T20:37:55Z	bookeeper-fase-13a	fix-pending-dot	qa	opus	PASS	-	-	-	32
+2026-11-29T20:38:42Z	bookeeper-fase-13a	fix-lookup-flow	dwarf	sonnet	-	-	-	-	121
+2026-11-29T20:39:11Z	bookeeper-fase-13a	fix-form-choices	qa	opus	FAIL	-	-	-	72
+2026-11-29T20:39:12Z	bookeeper-fase-13a	fix-settings-lookup	dwarf	sonnet	-	-	-	-	68
+2026-11-29T20:40:17Z	bookeeper-fase-13a	fix-form-choices	dwarf	sonnet	-	-	-	-	60
+2026-11-29T20:40:30Z	bookeeper-fase-13a	fix-settings-lookup	qa	opus	FAIL	trap	settingsblock s body is a column flex with align items flex start so children needing full width datatable	SettingsBlock's body is a column flex with align-items:flex-start, so children needing full width (DataTable,… [apps/desktop/src/modules/settings/SettingsBlock.module.css]	70	1
+2026-11-29T20:41:00Z	bookeeper-fase-13a	fix-settings-lookup	dwarf	sonnet	-	trap	settingsblock s body is a column flex with align items flex start so children needing full width datatable	SettingsBlock's body is a column flex with align-items:flex-start, so children needing full width (DataTable,… [apps/desktop/src/modules/settings/SettingsBlock.module.css]	22	1
+2026-11-29T20:41:06Z	bookeeper-fase-13a	fix-form-choices	qa	opus	FAIL	-	-	-	40
+2026-11-29T20:41:09Z	bookeeper-fase-13a	fix-lookup-flow	qa	opus	FAIL	-	-	-	136
+2026-11-29T20:41:51Z	bookeeper-fase-13a	fix-settings-lookup	qa	opus	PASS	-	-	-	42
+2026-11-29T20:44:19Z	bookeeper-fase-13a	fix-core-p3	dwarf	sonnet	-	trap	lookup marc rs and lookup loc rs each carry their own copy of parse xml a fix to one must be mirrored in the other	`lookup/marc.rs` and `lookup/loc.rs` each carry their own copy of `parse_xml`; a fix to one must be mirrored in the other [crates/bookeeper-core/src/lookup/loc.rs]	187	1
+2026-11-29T20:46:40Z	bookeeper-fase-13a	fix-core-p3	qa	opus	PASS	-	-	-	132
+2026-11-29T20:54:19Z	bookeeper-fase-13a	fix-form-choices	dwarf	sonnet	-	-	-	-	34
+2026-11-29T20:54:46Z	bookeeper-fase-13a	fix-lookup-flow	dwarf	sonnet	-	-	-	-	61
+2026-11-29T20:55:21Z	bookeeper-fase-13a	fix-form-choices	qa	opus	PASS	-	-	-	50
+2026-11-29T20:56:15Z	bookeeper-fase-13a	fix-lookup-flow	qa	opus	PASS	-	-	-	78
