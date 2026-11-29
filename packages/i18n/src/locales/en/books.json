@@ -130,6 +130,7 @@
     "searching": "Searching",
     "manual": "Enter by hand",
     "found": "Data found by: {sources}. Check it before saving.",
+    "foundChecked": "Details found. Check them before saving.",
     "notFound": "No source knows this ISBN. Fill in the details by hand.",
     "notFoundRetry": "The sources that answered don't know this ISBN. Try again later, or fill in the details by hand.",
     "failed": "I could not look the ISBN up. {reason} You can fill in the details by hand.",

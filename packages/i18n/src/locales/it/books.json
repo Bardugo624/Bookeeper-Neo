@@ -130,6 +130,7 @@
     "searching": "Ricerca in corso",
     "manual": "Inserisci a mano",
     "found": "Dati trovati da: {sources}. Controllali prima di salvare.",
+    "foundChecked": "Dati trovati. Controllali prima di salvare.",
     "notFound": "Nessuna fonte conosce questo ISBN. Compila i dati a mano.",
     "notFoundRetry": "Le fonti che hanno risposto non conoscono questo ISBN. Riprova più tardi, o compila i dati a mano.",
     "failed": "Non riesco a cercare l'ISBN. {reason} Puoi compilare i dati a mano.",

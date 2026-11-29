@@ -65,6 +65,14 @@ export const TYPING_PAUSE_MS = 500;
 /** Pause between two asks while some source is still working. */
 export const POLL_MS = 400;
 
+/** Failures in a row after which the search gives up. */
+export const MAX_FAILURES = 10;
+
+/** Wait before asking again after `failures` failed asks in a row: 400, 800, 1600 ms, then 3 s. */
+export function failureDelay(failures: number): number {
+  return failures <= 3 ? POLL_MS * 2 ** (failures - 1) : 3000;
+}
+
 /** One report of the sources; `complete` missing (an older server) counts as true. */
 export async function askReport(
   client: ReturnType<typeof useClient>,
@@ -103,10 +111,14 @@ export function useIsbnLookup() {
     mutationFn: async ({ isbn, fresh }: LookupRequest): Promise<LookupOutcome> => {
       const existing = await findExistingByIsbn(client, isbn);
       let outcome = await askReport(client, isbn, existing, fresh);
-      while (alive.current && outcome.kind === 'notFound' && !outcome.complete) {
-        await new Promise((r) => setTimeout(r, POLL_MS));
+      let failures = 0;
+      while (alive.current && ((outcome.kind === 'notFound' && !outcome.complete) || (outcome.kind === 'failed' && failures > 0 && failures < MAX_FAILURES))) {
+        const wait = outcome.kind === 'failed' ? failureDelay(failures) : POLL_MS;
+        await new Promise((r) => setTimeout(r, wait));
         if (!alive.current) break;
-        outcome = await askReport(client, isbn, existing);
+        const next = await askReport(client, isbn, existing);
+        failures = next.kind === 'failed' ? failures + 1 : 0;
+        outcome = next;
       }
       return outcome;
     },
