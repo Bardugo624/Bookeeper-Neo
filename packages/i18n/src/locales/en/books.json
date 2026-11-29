@@ -144,15 +144,42 @@
         "sbn": "SBN (Italian national catalogue)",
         "google-books": "Google Books",
         "open-library": "Open Library",
-        "loc": "Library of Congress"
+        "loc": "Library of Congress",
+        "dnb": "Deutsche Nationalbibliothek",
+        "bnf": "Bibliothèque nationale de France",
+        "bne": "Biblioteca Nacional de España"
       },
       "status": {
         "found": "Found",
         "empty": "No record",
         "down": "Not responding",
         "limit": "Limit reached",
-        "notSet": "Key not set"
+        "notSet": "Key not set",
+        "waiting": "Waiting"
       }
+    },
+    "choices": {
+      "other": "Other versions ({count})",
+      "item": "{value} · {source}",
+      "suggestedTags": "Suggested:",
+      "suggestedGenre": "Suggested: {genre}"
+    },
+    "dewey": {
+      "narrativa": "Fiction",
+      "poesia": "Poetry",
+      "teatro": "Drama",
+      "fumetti": "Comics",
+      "biografie": "Biographies",
+      "c0": "Computing and general works",
+      "c1": "Philosophy and psychology",
+      "c2": "Religion",
+      "c3": "Social sciences",
+      "c4": "Language",
+      "c5": "Science",
+      "c6": "Technology",
+      "c7": "Arts",
+      "c8": "Literature",
+      "c9": "History and geography"
     }
   },
   "form": {

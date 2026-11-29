@@ -29,6 +29,9 @@ const NAMES: Record<string, string> = {
   'google-books': 'mscan.sources.name.google',
   'open-library': 'mscan.sources.name.openLibrary',
   loc: 'mscan.sources.name.loc',
+  dnb: 'mscan.sources.name.dnb',
+  bnf: 'mscan.sources.name.bnf',
+  bne: 'mscan.sources.name.bne',
 };
 const WORDS: Record<SourceStatus, string> = {
   found: 'found',
@@ -37,6 +40,7 @@ const WORDS: Record<SourceStatus, string> = {
   timeout: 'down',
   rate_limited: 'limit',
   not_configured: 'key',
+  pending: 'pending',
 };
 
 function Sources({ providers, onRetry }: { providers: Providers; onRetry: () => Promise<void> }) {

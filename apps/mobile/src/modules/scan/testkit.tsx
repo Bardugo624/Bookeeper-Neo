@@ -18,6 +18,9 @@ export const meta = (over: Partial<Metadata> = {}): Metadata => ({
   authors: ['Jane Austen'],
   cover_candidates: [],
   sources: ['x'],
+  alternatives: [],
+  field_sources: {},
+  subjects: [],
   ...over,
 });
 

@@ -18,9 +18,13 @@ describe('resource routes', () => {
     const { c, calls } = rec();
     await c.lookupIsbnReport('978-0');
     await c.lookupIsbnReport('978', { fresh: true });
+    await c.lookupIsbnReport('978', { partial: true });
+    await c.lookupStats();
     expect(calls).toEqual([
       ['GET', `${B}/lookup/isbn/978-0/report`, undefined],
       ['GET', `${B}/lookup/isbn/978/report?fresh=true`, undefined],
+      ['GET', `${B}/lookup/isbn/978/report?partial=true`, undefined],
+      ['GET', `${B}/lookup/stats`, undefined],
     ]);
   });
   it('books', async () => {

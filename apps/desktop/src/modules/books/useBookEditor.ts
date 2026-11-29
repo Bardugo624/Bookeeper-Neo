@@ -2,11 +2,12 @@ import type { FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type BookOut } from '@bookeeper/api';
 import { useT } from '../../app';
+import { useClient } from '../../session';
 import { useFormState } from '../../kit';
 import {
   applyMetadata, emptyForm, fromBook, toCreateBody, toPatchBody, validateBook, type BookFormValues,
 } from './bookFormModel';
-import { useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
+import { POLL_MS, useIsbnLookup, useNextProgressive, useTypedIsbnDuplicate, type LookupOutcome } from './useIsbnLookup';
 import { sameSet } from '../tags';
 import { useBookWrites, type CoverPlan, type SaveResult } from './useBookWrites';
 
@@ -41,6 +42,7 @@ export function useBookEditor(
   hadCover = false,
 ): UseBookEditor {
   const t = useT();
+  const client = useClient();
   const writes = useBookWrites();
   const initial = useMemo(() => (book ? fromBook(book) : emptyForm()), [book]);
   const validate = useCallback((v: BookFormValues) => validateBook(v, t), [t]);
@@ -54,6 +56,33 @@ export function useBookEditor(
   // The form as it is now, not as it was when "Retry" was clicked.
   const latest = useRef(form.values);
   latest.current = form.values;
+  // Fields the person changed by hand (even if emptied again). Writes of this hook are told apart
+  // through `own`: key -> value written, expected on the next render.
+  const edited = useRef(new Set<keyof BookFormValues>());
+  const own = useRef(new Map<keyof BookFormValues, unknown>());
+  const prevValues = useRef(form.values);
+  const resync = useRef(false);
+  if (prevValues.current !== form.values) {
+    const before = prevValues.current;
+    prevValues.current = form.values;
+    if (resync.current) {
+      resync.current = false;
+      own.current.clear();
+    } else {
+      for (const key of Object.keys(form.values) as Array<keyof BookFormValues>) {
+        if (form.values[key] === before[key]) continue;
+        if (own.current.has(key) && JSON.stringify(own.current.get(key)) === JSON.stringify(form.values[key])) {
+          own.current.delete(key);
+        } else {
+          edited.current.add(key);
+        }
+      }
+    }
+  }
+  // Fields this hook wrote itself: one the person emptied afterwards is theirs, not to refill.
+  const autofilled = useRef(new Set<keyof BookFormValues>());
+  // Bumped when a different search starts, to restart the polling below.
+  const [epoch, setEpoch] = useState(0);
   const [plan, setPlan] = useState<CoverPlan>({ kind: 'keep' });
   // `undefined` until the user picks a color: what is stored then stays as it is.
   const [picked, setColor] = useState<string | null | undefined>(undefined);
@@ -71,19 +100,80 @@ export function useBookEditor(
   useEffect(() => {
     if (next === undefined || proposed.current) return;
     proposed.current = true;
-    if (typed === '') setValue('progressive', String(next));
+    if (typed === '') {
+      own.current.set('progressive', String(next));
+      setValue('progressive', String(next));
+    }
   }, [next, typed, setValue]);
 
   const start: UseBookEditor['start'] = ({ isbn, outcome: result }) => {
     searched.current = isbn;
     generation.current += 1;
+    autofilled.current.clear();
+    edited.current.clear();
+    setEpoch((n) => n + 1);
     setOutcome(result);
     const base = { ...form.values, isbn13: isbn.length === 13 ? isbn : '', isbn10: isbn.length === 10 ? isbn : '' };
     const filled = result?.kind === 'found' ? applyMetadata(base, result.metadata) : base;
     for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
-      if (filled[key] !== form.values[key]) setValue(key, filled[key]);
+      if (filled[key] !== form.values[key]) {
+        own.current.set(key, filled[key]);
+        setValue(key, filled[key]);
+        if (result?.kind === 'found') autofilled.current.add(key);
+      }
     }
   };
+
+  /** Fills the fields that are empty and that the person has not touched. */
+  const fillEmpty = (metadata: Parameters<typeof applyMetadata>[1]) => {
+    const now = latest.current;
+    const filled = applyMetadata(now, metadata);
+    for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
+      const v = now[key] as unknown;
+      const empty = Array.isArray(v) ? v.every((x) => String(x).trim() === '') : v === '';
+      if (!empty || filled[key] === now[key]) continue;
+      if (edited.current.has(key) || autofilled.current.has(key)) continue;
+      autofilled.current.add(key);
+      own.current.set(key, filled[key]);
+      setValue(key, filled[key]);
+    }
+  };
+
+  // While some source is pending, the report is asked again; later arrivals fill what is still
+  // empty. Closing the dialog (unmount), a new ISBN or "reset" ends it.
+  const incomplete = outcome?.kind === 'found' && !outcome.complete;
+  useEffect(() => {
+    if (!incomplete) return;
+    const isbn = searched.current;
+    const asked = generation.current;
+    let stop = false;
+    void (async () => {
+      for (;;) {
+        await new Promise((r) => setTimeout(r, POLL_MS));
+        if (stop) return;
+        // The ISBN edited in the form itself: this search is no longer the person's book.
+        if (edited.current.has('isbn13') || edited.current.has('isbn10')) return;
+        let report;
+        try {
+          report = await client.lookupIsbnReport(isbn, { partial: true });
+        } catch {
+          // A failed request is not the end: ask again at the next tick.
+          continue;
+        }
+        if (stop || asked !== generation.current) return;
+        const complete = (report as { complete?: boolean }).complete !== false;
+        setOutcome((prev) => (prev?.kind === 'found'
+          ? { ...prev, metadata: report.metadata ?? prev.metadata, providers: report.providers, complete }
+          : prev));
+        if (report.metadata) fillEmpty(report.metadata);
+        if (complete) return;
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomplete, epoch, client]);
 
   // "Retry" asks the sources again. The form is filled only if the first answer had nothing, so
   // what the user already edited stays.
@@ -97,18 +187,14 @@ export function useBookEditor(
         if (asked !== generation.current || isbn !== searched.current) return;
         // A worse answer never replaces a better one: a failed retry leaves what was shown.
         if (result.kind === 'failed') return;
+        setEpoch((n) => n + 1);
         if (had) {
           if (result.kind === 'found') setOutcome(result);
           return;
         }
         setOutcome(result);
-        if (result.kind !== 'found') return;
         // Only the empty fields are filled; what the user typed meanwhile stays.
-        const now = latest.current;
-        const filled = applyMetadata(now, result.metadata);
-        for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
-          if (now[key] === '' && filled[key] !== now[key]) setValue(key, filled[key]);
-        }
+        if (result.kind === 'found') fillEmpty(result.metadata);
       },
     });
   };
@@ -117,6 +203,10 @@ export function useBookEditor(
   const { reset: resetLookup } = lookup;
   const reset = () => {
     generation.current += 1;
+    autofilled.current.clear();
+    edited.current.clear();
+    own.current.clear();
+    resync.current = true;
     searched.current = '';
     resetLookup();
     resetForm();

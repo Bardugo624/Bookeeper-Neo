@@ -144,15 +144,42 @@
         "sbn": "SBN (catalogo nazionale)",
         "google-books": "Google Books",
         "open-library": "Open Library",
-        "loc": "Library of Congress"
+        "loc": "Library of Congress",
+        "dnb": "Deutsche Nationalbibliothek",
+        "bnf": "Bibliothèque nationale de France",
+        "bne": "Biblioteca Nacional de España"
       },
       "status": {
         "found": "Trovato",
         "empty": "Nessun dato",
         "down": "Non risponde",
         "limit": "Limite raggiunto",
-        "notSet": "Chiave da configurare"
+        "notSet": "Chiave da configurare",
+        "waiting": "In attesa"
       }
+    },
+    "choices": {
+      "other": "Altre versioni ({count})",
+      "item": "{value} · {source}",
+      "suggestedTags": "Suggeriti:",
+      "suggestedGenre": "Suggerito: {genre}"
+    },
+    "dewey": {
+      "narrativa": "Narrativa",
+      "poesia": "Poesia",
+      "teatro": "Teatro",
+      "fumetti": "Fumetti",
+      "biografie": "Biografie",
+      "c0": "Informatica e opere generali",
+      "c1": "Filosofia e psicologia",
+      "c2": "Religione",
+      "c3": "Scienze sociali",
+      "c4": "Linguaggio",
+      "c5": "Scienze",
+      "c6": "Tecnologia",
+      "c7": "Arti",
+      "c8": "Letteratura",
+      "c9": "Storia e geografia"
     }
   },
   "form": {

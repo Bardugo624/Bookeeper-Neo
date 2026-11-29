@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { BookOut, Metadata } from '@bookeeper/api';
 import { ApiError } from '@bookeeper/api';
@@ -9,8 +9,8 @@ import { isbnForms } from './isbn';
 export type LookupProviders = Awaited<ReturnType<ReturnType<typeof useClient>['lookupIsbnReport']>>['providers'];
 
 export type LookupOutcome = (
-  | { kind: 'found'; metadata: Metadata; existing: BookOut | null; providers: LookupProviders }
-  | { kind: 'notFound'; existing: BookOut | null; providers: LookupProviders }
+  | { kind: 'found'; metadata: Metadata; existing: BookOut | null; providers: LookupProviders; complete: boolean }
+  | { kind: 'notFound'; existing: BookOut | null; providers: LookupProviders; complete: boolean }
   | { kind: 'failed'; error: unknown }
 ) & {
   /** Asks the sources again, past the core's memory; set by the editor that shows the outcome. */
@@ -62,24 +62,53 @@ export function useTypedIsbnDuplicate(isbn13: string, isbn10: string, enabled: b
 /** Quiet time after the last keystroke before a typed ISBN is searched. */
 export const TYPING_PAUSE_MS = 500;
 
+/** Pause between two asks while some source is still working. */
+export const POLL_MS = 400;
+
+/** One report of the sources; `complete` missing (an older server) counts as true. */
+export async function askReport(
+  client: ReturnType<typeof useClient>,
+  isbn: string,
+  existing: BookOut | null,
+  fresh = false,
+): Promise<LookupOutcome> {
+  try {
+    const report = await client.lookupIsbnReport(isbn, fresh ? { fresh: true, partial: true } : { partial: true });
+    const complete = (report as { complete?: boolean }).complete !== false;
+    if (!report.metadata) return { kind: 'notFound', existing, providers: report.providers, complete };
+    return { kind: 'found', metadata: report.metadata, existing, providers: report.providers, complete };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'isbn_not_found') return { kind: 'notFound', existing, providers: [], complete: true };
+    return { kind: 'failed', error };
+  }
+}
+
 /**
  * ISBN lookup through the core, which merges its sources, names the ones that answered in
- * `sources` and reports how each visible source fared in `providers`. The core has no "duplicate ISBN" error, so the library
- * is searched for the same ISBN too, to point at the copy that is already there.
+ * `sources` and reports how each visible source fared in `providers`. The search asks again while
+ * sources are pending, until a first book appears or the search is over; the editor goes on
+ * asking after that. The core has no "duplicate ISBN" error, so the library is searched for the
+ * same ISBN too, to point at the copy that is already there.
  */
 export function useIsbnLookup() {
   const client = useClient();
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   return useMutation({
     mutationFn: async ({ isbn, fresh }: LookupRequest): Promise<LookupOutcome> => {
       const existing = await findExistingByIsbn(client, isbn);
-      try {
-        const report = await client.lookupIsbnReport(isbn, fresh ? { fresh: true } : {});
-        if (!report.metadata) return { kind: 'notFound', existing, providers: report.providers };
-        return { kind: 'found', metadata: report.metadata, existing, providers: report.providers };
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'isbn_not_found') return { kind: 'notFound', existing, providers: [] };
-        return { kind: 'failed', error };
+      let outcome = await askReport(client, isbn, existing, fresh);
+      while (alive.current && outcome.kind === 'notFound' && !outcome.complete) {
+        await new Promise((r) => setTimeout(r, POLL_MS));
+        if (!alive.current) break;
+        outcome = await askReport(client, isbn, existing);
       }
+      return outcome;
     },
   });
 }

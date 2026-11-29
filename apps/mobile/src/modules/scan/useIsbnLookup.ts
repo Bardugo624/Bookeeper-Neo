@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type BookOut, type Metadata } from '@bookeeper/api';
 import { usePlatform } from '../../platform';
@@ -13,8 +13,11 @@ export type Lookup =
   | { kind: 'local'; entry: IndexEntry }
   /** Not in the copy kept on the phone, and no network to ask further. */
   | { kind: 'offline'; syncedAt: number | null }
-  | { kind: 'found'; meta: Metadata; providers: Providers }
-  | { kind: 'none'; providers: Providers };
+  | { kind: 'found'; meta: Metadata; providers: Providers; complete: boolean }
+  | { kind: 'none'; providers: Providers; complete: boolean };
+
+/** Pause between two asks while some source is still answering. */
+export const POLL_MS = 400;
 
 type LookupReport = Awaited<ReturnType<Client['lookupIsbnReport']>>;
 
@@ -34,26 +37,38 @@ export async function findOwned(client: Client, isbn: Isbn): Promise<BookOut | n
 
 /** A bare metadata answer (no `providers`) is a report without a word on the sources. */
 function asReport(r: LookupReport | Metadata): LookupReport {
-  return 'providers' in r && Array.isArray(r.providers) ? r : { metadata: r as Metadata, providers: [] };
+  return 'providers' in r && Array.isArray(r.providers) ? r : { metadata: r as Metadata, providers: [], complete: true };
 }
 
-async function report(client: Client, isbn: Isbn, fresh: boolean): Promise<Lookup> {
+async function report(client: Client, isbn: Isbn, opts: { fresh?: boolean; partial?: boolean }): Promise<Lookup> {
   try {
-    const r = asReport(await client.lookupIsbnReport(isbn.isbn13, fresh ? { fresh: true } : {}));
+    const r = asReport(await client.lookupIsbnReport(isbn.isbn13, opts));
     const meta = r.metadata;
+    // A server that does not know `partial` sends no `complete`: that is a finished search.
+    const complete = (r as { complete?: boolean }).complete !== false;
     return meta?.title?.trim()
-      ? { kind: 'found', meta, providers: r.providers }
-      : { kind: 'none', providers: r.providers };
+      ? { kind: 'found', meta, providers: r.providers, complete }
+      : { kind: 'none', providers: r.providers, complete };
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return { kind: 'none', providers: [] };
+    if (e instanceof ApiError && e.status === 404) return { kind: 'none', providers: [], complete: true };
     throw e;
   }
 }
 
-async function resolve(client: Client, isbn: Isbn): Promise<Lookup> {
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Asks until there is a book to show or the search is over. */
+async function resolve(client: Client, isbn: Isbn, signal: AbortSignal): Promise<Lookup> {
   const book = await findOwned(client, isbn);
   if (book) return { kind: 'owned', book };
-  return report(client, isbn, false);
+  for (;;) {
+    const r = await report(client, isbn, { partial: true });
+    if (r.kind === 'none' && !r.complete && !signal.aborted) {
+      await sleep(POLL_MS);
+      if (!signal.aborted) continue;
+    }
+    return r;
+  }
 }
 
 /** The phone's own copy first: it answers at once and without the network. */
@@ -97,8 +112,35 @@ export function useIsbnLookup(isbn: Isbn | null) {
     gcTime: 0,
     staleTime: 0,
     refetchOnWindowFocus: false,
-    queryFn: () => resolve(client, isbn!),
+    queryFn: ({ signal }) => resolve(client, isbn!, signal),
   });
+
+  // The book is on screen already; the sources still answering are asked again until the search is over.
+  const key = ['scan', libraryId, isbn?.isbn13];
+  // Counts the answers: an answer equal to the last keeps the cached object, so identity cannot drive the loop.
+  const [asked, setAsked] = useState(0);
+  const pending = remote.data && 'complete' in remote.data && !remote.data.complete ? remote.data : null;
+  useEffect(() => {
+    if (!pending || !isbn) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      report(client, isbn, { partial: true })
+        .then((next) => {
+          if (!live) return;
+          queryClient.setQueryData(key, next);
+          setAsked((n) => n + 1);
+        })
+        .catch(() => {
+          // Keep what is on screen and stop asking.
+          if (live) queryClient.setQueryData(key, { ...pending, complete: true });
+        });
+    }, POLL_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, asked, isbn?.isbn13, client, queryClient]);
 
   const entry = local.data?.entry ?? null;
   let data: Lookup | undefined = remote.data;
@@ -116,7 +158,7 @@ export function useIsbnLookup(isbn: Isbn | null) {
     retrySources: async () => {
       if (!isbn) return;
       try {
-        queryClient.setQueryData(['scan', libraryId, isbn.isbn13], await report(client, isbn, true));
+        queryClient.setQueryData(['scan', libraryId, isbn.isbn13], await report(client, isbn, { fresh: true }));
       } catch {
         // The retry failed: the answer on screen stays and the button comes back.
       }

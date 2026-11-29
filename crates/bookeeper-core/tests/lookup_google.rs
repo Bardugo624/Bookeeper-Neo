@@ -331,10 +331,12 @@ mod statuses {
         assert_eq!(
             got,
             vec![
-                ("sbn", SourceStatus::Found),
+                // 9780…: loc is the prefix library; nobody gave a title in the first round,
+                // so sbn is asked in the second.
+                ("loc", SourceStatus::Error),
                 ("google-books", SourceStatus::RateLimited),
                 ("open-library", SourceStatus::Timeout),
-                ("loc", SourceStatus::Error),
+                ("sbn", SourceStatus::Found),
             ]
         );
         let j = serde_json::to_value(&r.providers[1]).unwrap();

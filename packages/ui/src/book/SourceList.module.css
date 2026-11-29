@@ -77,3 +77,19 @@
     font-size: 13px;
     color: var(--bk-text-muted);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pending {
+        animation: source-pending-pulse 1.2s ease-in-out infinite;
+    }
+}
+
+@keyframes source-pending-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.45;
+    }
+}

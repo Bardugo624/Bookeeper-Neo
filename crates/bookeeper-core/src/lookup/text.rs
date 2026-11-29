@@ -149,6 +149,140 @@ pub async fn read_limited(mut resp: reqwest::Response, max: usize) -> Result<Str
     Ok(String::from_utf8_lossy(&buf).into_owned())
 }
 
+/// Removes the MARC non-sorting marks (U+0088, U+0089, U+0098, U+009C).
+pub fn strip_nonsorting(s: &str) -> String {
+    s.chars()
+        .filter(|c| !matches!(c, '\u{88}' | '\u{89}' | '\u{98}' | '\u{9c}'))
+        .collect()
+}
+
+/// «Austen, Jane, 1775-1817.» → «Jane Austen»; «Saint-Exupéry, Antoine de (1900-1944).
+/// Auteur du texte» → «Antoine de Saint-Exupéry»; «Penguin Books» stays as it is.
+pub fn natural_name(s: &str) -> Option<String> {
+    let s = strip_nonsorting(s);
+    // Parenthesised dates and anything after them (roles) are not part of the name.
+    let s = s.split(" (").next().unwrap_or("");
+    let s = s.trim().trim_end_matches([',', ' ']);
+    let s = strip_full_stop(s);
+    let mut parts = s.split(',').map(str::trim);
+    let last = parts.next().unwrap_or("");
+    let first = parts
+        .next()
+        .filter(|f| !f.is_empty() && !f.starts_with(|c: char| c.is_ascii_digit()));
+    let out = match first {
+        // Anything after the second comma (dates, titles) is not part of the name.
+        Some(first) => format!("{} {last}", strip_full_stop(first)),
+        None => last.to_string(),
+    };
+    let out = strip_full_stop(out.trim_end_matches([',', ' ']));
+    (!out.is_empty()).then(|| out.to_string())
+}
+
+/// Drops a closing full stop, but keeps the dot of a final initial («Iain M.»).
+fn strip_full_stop(s: &str) -> &str {
+    let t = s.trim_end();
+    match t.strip_suffix('.') {
+        Some(head) => {
+            let word = head.rsplit(' ').next().unwrap_or("");
+            // A lone letter or «J.R.R» is an initial: it keeps its dot.
+            if word.chars().count() > 1 && !word.contains('.') {
+                head
+            } else {
+                t
+            }
+        }
+        None => t,
+    }
+}
+
+/// The largest Arabic number right before «p.», «S.», «Seiten» or «páginas»
+/// («VIII, 947 p. ; 25 cm» → 947).
+#[allow(dead_code)] // used by the national-library sources (later tasks)
+pub fn pages_from(s: &str) -> Option<i32> {
+    let lower = s.to_lowercase();
+    let mut best: Option<i32> = None;
+    for marker in ["seiten", "páginas", "paginas", "p.", "s.", " p ", " p"] {
+        let mut from = 0;
+        while let Some(off) = lower[from..].find(marker) {
+            let at = from + off;
+            from = at + marker.len();
+            let head = lower[..at].trim_end();
+            let digits: String = head
+                .chars()
+                .rev()
+                .take_while(char::is_ascii_digit)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect();
+            if digits.is_empty() {
+                continue;
+            }
+            // «p» alone must end the word (not «pages» tails etc. mid-word letters).
+            if marker.trim() == "p"
+                && lower[at + marker.len()..].starts_with(|c: char| c.is_alphabetic())
+            {
+                continue;
+            }
+            if let Ok(n) = digits.parse::<i32>() {
+                if n > 0 && best.is_none_or(|b| n > b) {
+                    best = Some(n);
+                }
+            }
+        }
+    }
+    best
+}
+
+/// ISO 639-2 (`ger`, `fre`, …) → ISO 639-1.
+pub fn lang_639_1(code: &str) -> Option<String> {
+    lang_639_1_static(code).map(str::to_string)
+}
+
+fn lang_639_1_static(code: &str) -> Option<&'static str> {
+    Some(match code.trim().to_ascii_lowercase().as_str() {
+        "eng" => "en",
+        "ita" => "it",
+        "fre" | "fra" => "fr",
+        "ger" | "deu" => "de",
+        "spa" => "es",
+        "por" => "pt",
+        "lat" => "la",
+        "dut" | "nld" => "nl",
+        "rus" => "ru",
+        "chi" | "zho" => "zh",
+        "jpn" => "ja",
+        "kor" => "ko",
+        "ara" => "ar",
+        "heb" => "he",
+        "gre" | "ell" => "el",
+        "swe" => "sv",
+        "dan" => "da",
+        "nor" => "no",
+        "fin" => "fi",
+        "pol" => "pl",
+        "cze" | "ces" => "cs",
+        "hun" => "hu",
+        "tur" => "tr",
+        "cat" => "ca",
+        "rum" | "ron" => "ro",
+        "hin" => "hi",
+        "ukr" => "uk",
+        "wel" | "cym" => "cy",
+        "gle" => "ga",
+        "hrv" => "hr",
+        "srp" => "sr",
+        "slv" => "sl",
+        "slo" | "slk" => "sk",
+        "bul" => "bg",
+        "lit" => "lt",
+        "lav" => "lv",
+        "est" => "et",
+        "ice" | "isl" => "is",
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -187,5 +321,48 @@ mod tests {
         assert_eq!(decode_entities("a&nbsp;b"), "a b");
         assert_eq!(decode_entities("&sconosciuta;"), "&sconosciuta;");
         assert_eq!(decode_entities("&szlig;&ntilde;&ccedil;"), "ßñç");
+    }
+
+    #[test]
+    fn strips_nonsorting_marks() {
+        assert_eq!(strip_nonsorting("\u{98}Der\u{9c} Gesang"), "Der Gesang");
+    }
+
+    #[test]
+    fn natural_names() {
+        assert_eq!(natural_name("Owens, Delia").as_deref(), Some("Delia Owens"));
+        assert_eq!(
+            natural_name("Banks, Iain M.").as_deref(),
+            Some("Iain M. Banks")
+        );
+        assert_eq!(
+            natural_name("Saint-Exupéry, Antoine de (1900-1944). Auteur du texte").as_deref(),
+            Some("Antoine de Saint-Exupéry")
+        );
+        assert_eq!(
+            natural_name("Austen, Jane, 1775-1817.").as_deref(),
+            Some("Jane Austen")
+        );
+        assert_eq!(
+            natural_name("Penguin Books").as_deref(),
+            Some("Penguin Books")
+        );
+    }
+
+    #[test]
+    fn pages() {
+        assert_eq!(pages_from("VIII, 947 p. ; 25 cm"), Some(947));
+        assert_eq!(pages_from("459 Seiten"), Some(459));
+        assert_eq!(pages_from("97 p. : ill."), Some(97));
+        assert_eq!(pages_from("320 páginas ; 21 cm"), Some(320));
+        assert_eq!(pages_from("ill."), None);
+    }
+
+    #[test]
+    fn languages() {
+        assert_eq!(lang_639_1("ger").as_deref(), Some("de"));
+        assert_eq!(lang_639_1("fre").as_deref(), Some("fr"));
+        assert_eq!(lang_639_1("deu").as_deref(), Some("de"));
+        assert_eq!(lang_639_1("xxx"), None);
     }
 }
