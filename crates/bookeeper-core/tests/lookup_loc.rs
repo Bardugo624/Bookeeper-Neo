@@ -292,3 +292,13 @@ fn names_drop_the_trailing_full_stop() {
         assert_eq!(m.authors[0], want);
     }
 }
+
+#[test]
+fn deeply_nested_xml_is_an_error() {
+    let deep = format!("{}x{}", "<a>".repeat(200), "</a>".repeat(200));
+    let body = format!(
+        r#"<?xml version="1.0"?><zs:searchRetrieveResponse xmlns:zs="http://www.loc.gov/zing/srw/">{deep}</zs:searchRetrieveResponse>"#
+    );
+    let err = bookeeper_core::lookup::loc::parse(&body, ISBN13).unwrap_err();
+    assert!(err.0.contains("nested"), "{}", err.0);
+}
