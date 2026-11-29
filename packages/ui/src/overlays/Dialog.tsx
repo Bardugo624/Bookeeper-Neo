@@ -17,8 +17,8 @@ export interface DialogProps {
   footer?: ReactNode;
   /** Accessible name of the close button (already translated by the caller). */
   closeLabel: string;
-  /** Width of the panel; `wide` is for forms that grow as they are filled in. */
-  size?: 'default' | 'wide';
+  /** Width of the panel; `wide` is for forms that grow as they are filled in; `xl` for previews. */
+  size?: 'default' | 'wide' | 'xl';
   /** The element that opened the dialog: the panel is born from its centre. */
   origin?: HTMLElement | null;
   /** `danger`: red outline on the panel and an alert icon before the title. */
@@ -126,5 +126,5 @@ export function DialogPanel({
 }
 
 export function Dialog({ size = 'default', ...props }: DialogProps) {
-  return <DialogPanel {...props} motion panelClassName={cx(styles.dialog, size === 'wide' && styles.wide)} />;
+  return <DialogPanel {...props} motion panelClassName={cx(styles.dialog, size === 'wide' && styles.wide, size === 'xl' && styles.xl)} />;
 }
