@@ -1,6 +1,6 @@
 //! ISBN metadata lookup across external providers.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -37,6 +37,23 @@ pub struct Metadata {
     pub cover_candidates: Vec<String>,
     /// Providers that contributed at least one field.
     pub sources: Vec<String>,
+    pub series: Option<String>,
+    /// Dewey class, e.g. «823.914».
+    pub dewey: Option<String>,
+    /// At most 8.
+    pub subjects: Vec<String>,
+    /// Field name → id of the source that gave it.
+    pub field_sources: BTreeMap<String, String>,
+    /// Values of other sources that differ from the chosen one.
+    pub alternatives: Vec<FieldAlternative>,
+}
+
+/// A value for `field` offered by `source` that was not chosen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct FieldAlternative {
+    pub field: String,
+    pub value: String,
+    pub source: String,
 }
 
 /// Failure of a provider (network, unexpected format).
@@ -74,6 +91,8 @@ pub enum SourceStatus {
     Timeout,
     RateLimited,
     NotConfigured,
+    /// Still being asked; not an answer.
+    Pending,
 }
 
 impl SourceStatus {
@@ -108,6 +127,10 @@ pub trait Provider: Send + Sync {
     /// `false` when the provider lacks required configuration (never called then).
     fn configured(&self) -> bool {
         true
+    }
+    /// ISBN-13 prefixes this provider is the national library for; empty = all ISBNs.
+    fn regions(&self) -> &'static [&'static str] {
+        &[]
     }
 }
 
