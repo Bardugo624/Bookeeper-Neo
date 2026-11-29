@@ -58,7 +58,9 @@ export function FieldChoices({ field, metadata, onPick }: FieldChoicesProps) {
         }
         items={entries.map((e, i) => ({
           id: `${i}`,
-          label: t('books.lookup.choices.item', { value: e.value, source: e.source ? sourceName(t, e.source) : '' }),
+          icon: i === 0 && current !== null ? ('check' as const) : ('blank' as const),
+          label: e.value,
+          secondary: e.source ? `· ${sourceName(t, e.source)}` : undefined,
           onSelect: () => onPick(field, choiceValue(field, e.value)),
         }))}
       />

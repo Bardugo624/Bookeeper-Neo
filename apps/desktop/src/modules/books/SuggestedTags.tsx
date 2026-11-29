@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Metadata } from '@bookeeper/api';
-import { Tag } from '@bookeeper/ui/base';
+import { Icon, Tag } from '@bookeeper/ui/base';
 import { useT } from '../../app';
 import { MAX_TAGS_PER_BOOK, useTags, useTagWrites } from '../tags';
 import styles from './BookForm.module.css';
@@ -67,6 +67,7 @@ export function SuggestedTags({ metadata, tagIds, onChange, disabled }: Suggeste
           disabled={disabled || busy || full || tags.isPending}
           onClick={() => void press(name)}
         >
+          <Icon name="plus" size={12} />
           <Tag>{name}</Tag>
         </button>
       ))}
