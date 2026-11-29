@@ -454,3 +454,21 @@ async fn an_archive_without_label_prints_restores() {
     assert_eq!(count(&s.state, "book_label_prints").await, 0);
     assert_eq!(count(&s.state, "row_label_prints").await, 0);
 }
+
+#[tokio::test]
+async fn lookup_retries_stay_out_of_the_backup() {
+    let s = seed(Role::Owner, None, None).await;
+    let book = insert_book(&s.state, &s.library_id, "Libro").await;
+    let b = book.clone();
+    s.state
+        .db
+        .run(move |c| bookeeper_core::lookup_queue::enqueue(c, &b, "9780306406157", 1))
+        .await
+        .unwrap();
+    let bytes = archive_of(&s).await;
+    let data = entry(&bytes, "data.json");
+    assert!(data.get("lookup_retries").is_none());
+    assert!(!data.to_string().contains("lookup_retries"));
+    restore(&s.state, &s, bytes).await;
+    assert_eq!(count(&s.state, "lookup_retries").await, 0);
+}
