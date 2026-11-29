@@ -281,4 +281,28 @@ Tutte le chiamate richiedono `who.require(Role::Member)`, tranne `resolve` e il 
   - `UPDATE_OPENAPI=1 cargo test -p bookeeper-core --test openapi -- --include-ignored`, poi `npm run gen -w @bookeeper/api`;
   - `cargo test -p bookeeper-core --test openapi_errors` deve passare: ogni operazione con un parametro nel percorso documenta il 404.
 - **JS:** `npm test -w <pacchetto>` e `npm run typecheck -w <pacchetto>`.
+- **Nomi dei file:** un test porta il nome del suo componente con le stesse maiuscole (`SheetBar.test.tsx`). `caseCollisions.test.ts` vieta due nomi che differiscono solo per le maiuscole.
 - **Lancio:** con `CARGO_TARGET_DIR=/home/user/.cache/bk-cargo-target CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0`.
+
+## Hotfix (i P3 della 11A)
+
+- **Lettore, la percentuale:**
+  - sull'ultima pagina la barra in basso e il cursore dicono 100%;
+  - prima della fine resta la regola della 11A, cioè mai 100%: «99%» o «99,x%».
+- **Lettore, la barra di avanzamento:**
+  - il riempimento cresce con `scaleX`, ma la sua estremità resta arrotondata a ogni percentuale;
+  - per esempio, l'arrotondamento sta su un contenitore che taglia (`overflow: hidden` con il raggio) e il riempimento non ha raggio proprio.
+- **Lettore, Lora di riserva:** «Times New Roman» e «Times» sono famiglie con un nome, non generiche. Contano come disponibili quando `document.fonts.check` lo dice.
+- **VPS, il file `.env`:** la chiave non è mai leggibile da altri, neanche per un momento e neanche se `/opt/bookeeper/.env` esisteva già con permessi larghi.
+  - Si scrive in un file temporaneo creato con `mktemp` nella stessa cartella (permessi 600).
+  - Poi si sposta con `mv -f` su `/opt/bookeeper/.env`.
+  - La chiave passa sempre e solo dallo stdin di ssh.
+- **Ricerca ISBN, il testo del «non trovato»:**
+  - Quando nessuna fonte ha dati e almeno una ha fallito (`error`, `timeout`, `rate_limited`):
+    - computer: «Le fonti che hanno risposto non conoscono questo ISBN. Riprova più tardi, o compila i dati a mano.»;
+    - telefono: «Le fonti che hanno risposto non conoscono questo ISBN.»;
+    - `en`: «The sources that answered don't know this ISBN. Try again later, or fill in the details by hand.» / «The sources that answered don't know this ISBN.»
+  - Quando hanno risposto tutte:
+    - computer: «Nessuna fonte conosce questo ISBN. Compila i dati a mano.»;
+    - telefono: «Nessuna fonte conosce questo ISBN.»;
+    - `en`: «No source knows this ISBN. Fill in the details by hand.» / «No source knows this ISBN.»

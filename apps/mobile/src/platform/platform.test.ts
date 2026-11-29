@@ -93,7 +93,7 @@ describe('barcode scanner', () => {
     const video = { readyState: 4 } as HTMLVideoElement;
     const stop = scanner.start(video, onResult);
     await vi.advanceTimersByTimeAsync(0);
-    expect(Detector).toHaveBeenCalledWith({ formats: ['ean_13', 'ean_8', 'upc_a', 'qr_code'] });
+    expect(Detector).toHaveBeenCalledWith({ formats: ['ean_13', 'ean_8', 'upc_a', 'qr_code', 'data_matrix'] });
     expect(onResult).toHaveBeenCalledWith({ text: '9788804668237', format: 'ean_13' });
     stop();
     expect(zxing).not.toHaveBeenCalled();

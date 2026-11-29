@@ -49,3 +49,57 @@ describe('sidebar and the tour', () => {
     expect(screen.queryByRole('button', { name: /^Primi passi/ })).not.toBeInTheDocument();
   });
 });
+
+describe('sidebar useVisible', () => {
+  it('hides_an_item_whose_useVisible_is_false', async () => {
+    const hidden: AppModule = { ...page('shelves', 'main', 'Pagina scaffali') };
+    hidden.nav = { ...hidden.nav!, useVisible: () => false };
+    renderApp({
+      platform: fakePlatform({
+        connections: { active: 'c1', items: [fakeConnection()] },
+        handler: (r) => (r.path === '/api/v1/me' ? ok(ME) : { status: 204, body: null }),
+      }),
+      modules: [page('books', 'main', 'Pagina libri'), hidden],
+      route: '/books',
+    });
+    await screen.findByRole('heading', { name: 'Pagina libri' });
+    expect(document.querySelector('nav [data-tour="nav.books"]')).not.toBeNull();
+    expect(document.querySelector('nav [data-tour="nav.shelves"]')).toBeNull();
+  });
+
+  it('shows_items_without_useVisible', async () => {
+    show();
+    await screen.findByRole('heading', { name: 'Pagina libri' });
+    for (const id of ['books', 'shelves', 'devices']) {
+      expect(document.querySelector(`nav [data-tour="nav.${id}"]`)).not.toBeNull();
+    }
+  });
+});
+
+describe('sidebar badge tone', () => {
+  const withBadge = (badgeTone?: 'warn' | 'accent'): AppModule => {
+    const m = page('books', 'main', 'Pagina libri');
+    m.nav = { ...m.nav!, useBadge: () => 3, badgeLabelKey: 'labels.badge', badgeTone };
+    return m;
+  };
+  const badge = async (m: AppModule) => {
+    renderApp({
+      platform: fakePlatform({
+        connections: { active: 'c1', items: [fakeConnection()] },
+        handler: (r) => (r.path === '/api/v1/me' ? ok(ME) : { status: 204, body: null }),
+      }),
+      modules: [m],
+      route: '/books',
+    });
+    await screen.findByRole('heading', { name: 'Pagina libri' });
+    return screen.getByText('3');
+  };
+
+  it('badge_tone_accent_uses_the_accent_class', async () => {
+    expect((await badge(withBadge('accent'))).className).toMatch(/badgeAccent/);
+  });
+
+  it('badge_without_tone_stays_warn', async () => {
+    expect((await badge(withBadge())).className).not.toMatch(/badgeAccent/);
+  });
+});

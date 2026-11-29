@@ -362,6 +362,46 @@
       "description": "Solo in fondo alle Impostazioni e all'Account del telefono; il rosso dice «attenzione».",
       "html": "<section class=\"ds-danger\"><h3>Zona pericolosa</h3><div class=\"ds-danger-row\"><p><strong>Esci da questo dispositivo</strong><br>Serve di nuovo il codice per rientrare.</p><button>Esci</button></div></section>",
       "css": ".ds-danger{border:1px solid var(--bk-danger,#b4493b);background:var(--bk-danger-bg,rgb(180 73 59 / 0.12));border-radius:var(--bk-radius,12px);padding:16px;font:14px 'Inter Variable',system-ui,sans-serif;color:#27241f}.ds-danger h3{margin:0 0 8px;color:var(--bk-danger-strong,#98382b);font-size:15px}.ds-danger-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.ds-danger-row p{margin:0}.ds-danger-row button{min-height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--bk-danger-fill,#b4493b);color:#fff;font:500 14px inherit;cursor:pointer}.ds-danger-row button:focus-visible{outline:2px solid var(--bk-focus,#4d8369);outline-offset:2px}"
+    },
+    {
+      "name": "Misuratore del foglio",
+      "kind": "custom",
+      "refersTo": "SheetBar gauge",
+      "description": "Tre tratti su una riga: caselle già usate (tratteggio), questa stampa (salvia), libere (incassate con contorno). Nella barra del foglio delle Etichette.",
+      "html": "<div class=\"ds-gauge\"><div class=\"ds-gauge-line\"><strong>22 etichette, dalla casella 25</strong><strong class=\"ds-num\">46 di 65 caselle</strong></div><div class=\"ds-meter\" role=\"meter\" aria-valuemin=\"0\" aria-valuemax=\"65\" aria-valuenow=\"46\" aria-valuetext=\"46 di 65 caselle\"><span class=\"ds-used\" style=\"width:36.9%\"></span><span class=\"ds-mine\" style=\"width:33.8%\"></span><span class=\"ds-free\" style=\"width:29.3%\"></span></div><div class=\"ds-gauge-line\"><span>già usate · questa stampa · libere</span><span class=\"ds-num\">Ne mancano 19 per finire il foglio</span></div></div>",
+      "css": ".ds-gauge{display:flex;flex-direction:column;gap:6px;max-width:520px;font:14px 'Inter Variable',system-ui,sans-serif;}.ds-gauge-line{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--bk-text-muted,#5b554d)}.ds-gauge-line strong{font-weight:600;color:var(--bk-text-strong,#181613)}.ds-num{font-variant-numeric:tabular-nums}.ds-meter{display:flex;height:14px;overflow:hidden;background:var(--bk-inset,#f5f3ef);border-radius:7px}.ds-meter span{display:block;height:100%;transition:width var(--bk-dur,200ms) var(--bk-ease,cubic-bezier(0.25,1,0.5,1))}.ds-used{background:repeating-linear-gradient(135deg,var(--bk-border-strong,#d8d2c8) 0 2px,var(--bk-inset,#f5f3ef) 2px 5px)}.ds-mine{background:var(--bk-accent-control,#4d8369)}.ds-free{background:var(--bk-inset,#f5f3ef);box-shadow:inset 0 0 0 1px var(--bk-border-strong,#d8d2c8)}@media (prefers-reduced-motion:reduce){.ds-meter span{transition:none}}"
+    },
+    {
+      "name": "Riga spostata della coda",
+      "kind": "custom",
+      "refersTo": "QueueList moved row",
+      "description": "Vecchio posto barrato → freccia ambra → nuovo posto: l'unico ambra delle etichette.",
+      "html": "<div class=\"ds-qrow\"><input type=\"checkbox\" checked aria-label=\"Il deserto dei Tartari\"><span class=\"ds-qtext\"><b>Il deserto dei Tartari</b><span>Dino Buzzati</span></span><span class=\"ds-place\"><s>3 · 1</s><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg><span>1 · 6</span></span><span class=\"ds-no\">N. 409</span></div>",
+      "css": ".ds-qrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto minmax(72px,auto);align-items:center;column-gap:14px;height:46px;padding-inline:16px;background:var(--bk-surface,#fff);border:1px solid var(--bk-border,#ebe7e0);border-radius:12px;font:14px 'Inter Variable',system-ui,sans-serif;}.ds-qrow input{width:18px;height:18px;margin:0;accent-color:var(--bk-accent-control,#4d8369)}.ds-qrow input:focus-visible{outline:2px solid var(--bk-accent-control,#4d8369);outline-offset:2px}.ds-qtext{display:flex;gap:10px;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden}.ds-qtext b{font-weight:500;color:var(--bk-text-strong,#181613)}.ds-qtext span{font-size:13px;color:var(--bk-text-muted,#5b554d)}.ds-place{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bk-text-strong,#181613)}.ds-place s{font-weight:400;color:var(--bk-text-muted,#5b554d)}.ds-place svg{color:var(--bk-warn,#b7791f)}.ds-no{white-space:nowrap;text-align:end;font-size:13px;font-variant-numeric:tabular-nums;color:var(--bk-text-muted,#5b554d)}"
+    },
+    {
+      "name": "Carta dell'anteprima con caselle",
+      "kind": "custom",
+      "refersTo": "PreviewDialog sheet + cell overlay",
+      "description": "Carta bianca in entrambi i temi; caselle cliccabili sopra il PDF; chip «Si comincia da qui» sempre dentro la carta (sinistra/destra e sopra/sotto secondo la posizione).",
+      "html": "<div class=\"ds-paper\"><button class=\"ds-cell ds-used\" style=\"left:4%;top:4%\" aria-label=\"Casella 1, già usata\"></button><button class=\"ds-cell ds-start\" style=\"left:36%;top:4%\" aria-label=\"Casella 2, si comincia da qui\"><span class=\"ds-chip\" data-h=\"right\" data-v=\"below\">Si comincia da qui</span></button><button class=\"ds-cell\" style=\"left:68%;top:4%\" aria-label=\"Casella 3, libera\"></button></div>",
+      "css": ".ds-paper{position:relative;width:240px;aspect-ratio:210/297;background:#ffffff;box-shadow:var(--bk-shadow-2,0 2px 4px rgb(39 36 31 / 0.04),0 6px 16px rgb(39 36 31 / 0.07));font:14px 'Inter Variable',system-ui,sans-serif;}.ds-cell{position:absolute;width:28%;height:7%;box-sizing:border-box;padding:0;border:0;background:transparent;border-radius:2px;cursor:pointer}.ds-cell:hover{outline:1px solid var(--bk-accent-control,#4d8369);outline-offset:-1px}.ds-used{background:repeating-linear-gradient(45deg,rgb(0 0 0 / 0.12) 0 1px,transparent 1px 6px);border:1px dashed #b9b2a6}.ds-start{outline:2px solid var(--bk-accent-control,#4d8369);outline-offset:-1px}.ds-cell:focus-visible{outline:2px solid var(--bk-accent-control,#4d8369);outline-offset:1px}.ds-chip{position:absolute;right:0;bottom:calc(100% + 4px);padding:3px 9px;border-radius:6px;background:var(--bk-primary-fill,#3b6953);color:var(--bk-on-primary,#fff);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}.ds-chip[data-h='left']{right:auto;left:0}.ds-chip[data-v='below']{bottom:auto;top:calc(100% + 4px)}"
+    },
+    {
+      "name": "Badge della barra laterale",
+      "kind": "nav",
+      "refersTo": "NavItem badgeTone",
+      "description": "warn (ambra) per ciò che è scaduto, accent (salvia) per un lavoro che aspetta: Prestiti e Etichette.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Etichette <span class=\"ds-badge ds-badge-accent\" role=\"img\" aria-label=\"21 etichette da stampare\">21</span></a><a href=\"#\">Prestiti <span class=\"ds-badge\" role=\"img\" aria-label=\"2 prestiti scaduti\">2</span></a></nav>",
+      "css": ".ds-nav{display:grid;gap:4px;width:200px;font:14px 'Inter Variable',system-ui,sans-serif;}.ds-nav a{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:8px;color:var(--bk-text,#27241f);text-decoration:none}.ds-nav a:hover{background:var(--bk-surface,#fff)}.ds-nav a:focus-visible{outline:2px solid var(--bk-focus,#4d8369);outline-offset:2px}.ds-badge{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;display:inline-grid;place-items:center;border-radius:10px;background:var(--bk-warn-bg,rgb(183 121 31 / 0.14));color:var(--bk-warn-strong,#7d5010);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}.ds-badge-accent{background:var(--bk-accent-surface-strong,#dcebe2);color:var(--bk-on-accent-surface,#284439)}"
+    },
+    {
+      "name": "Card di conferma del telefono",
+      "kind": "card",
+      "refersTo": "SessionFeedback card",
+      "description": "Lettura riuscita durante «Riempi un ripiano»: segno di spunta, titolo in grassetto, seconda riga tenue.",
+      "html": "<div class=\"ds-confirm\" role=\"status\"><span class=\"ds-confirm-mark\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></span><div><p class=\"ds-confirm-title\">Il barone rampante</p><p class=\"ds-confirm-sub\"><s>3 · 1</s> → 1 · 1 · l'etichetta va rifatta</p></div></div>",
+      "css": ".ds-confirm{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 12px;border-radius:var(--bk-radius,12px);background:var(--bk-surface,#fff);color:var(--bk-text-strong,#181613);max-width:360px;font:14px 'Inter Variable',system-ui,sans-serif;}.ds-confirm-mark{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--bk-accent-surface-strong,#dcebe2);color:var(--bk-on-accent-surface,#284439)}.ds-confirm p{margin:0}.ds-confirm-title{font-size:14px;font-weight:700}.ds-confirm-sub{margin-top:2px!important;font-size:14px;color:var(--bk-text-muted,#5b554d)}"
     }
   ],
   "narrative": {
@@ -399,6 +439,16 @@
         "name": "Il rosso nella conferma",
         "body": "Il rosso compare nel pop-up di conferma; fissa solo la zona pericolosa delle impostazioni.",
         "section": "components"
+      },
+      {
+        "name": "L'ambra è solo della freccia",
+        "body": "Nelle etichette --bk-warn colora solo la freccia della riga spostata; il conteggio delle etichette nella barra laterale è salvia.",
+        "section": "colors"
+      },
+      {
+        "name": "La carta è carta",
+        "body": "Il foglio dell'anteprima è #ffffff in entrambi i temi, come il PDF; sopra la carta solo segni fissi, mai token che cambiano col tema.",
+        "section": "colors"
       }
     ],
     "dos": [

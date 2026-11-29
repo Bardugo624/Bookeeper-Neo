@@ -1057,3 +1057,72 @@
 2026-11-28T20:35:18Z	bookeeper-fase-11a1	found-names	qa	opus	FAIL	trap	the desktop t from bookeeper i18n ignores defaultvalue and returns the key path itself for a missing key a fallback has to be coded	the desktop `t()` from @bookeeper/i18n ignores `{ defaultValue }` and returns the key path itself for a missing key; a fallback has to be coded… [packages/i18n/src/index.ts]	52	1
 2026-11-28T20:36:27Z	bookeeper-fase-11a1	found-names	dwarf	sonnet	-	trap	the desktop t from bookeeper i18n ignores defaultvalue and returns the key path itself for a missing key a fallback has to be coded	the desktop `t()` from @bookeeper/i18n ignores `{ defaultValue }` and returns the key path itself for a missing key; a fallback has to be coded… [packages/i18n/src/index.ts]	62	1
 2026-11-28T20:37:16Z	bookeeper-fase-11a1	found-names	qa	opus	PASS	-	-	-	39
+2026-11-28T21:12:58Z	bookeeper-fase-12	labels-kit	dwarf	sonnet	-	verify	npm ci offline at the root then npm test w bookeeper ui and cd apps desktop npx vitest run src shell	npm ci --offline at the root, then `npm test -w @bookeeper/ui` and `cd apps/desktop && npx vitest run src/shell` [package.json]	57	1
+2026-11-28T21:13:49Z	bookeeper-fase-12	labels-kit	qa	opus	PASS	-	-	-	42
+2026-11-28T21:15:02Z	bookeeper-fase-12	labels-store	dwarf	sonnet	-	-	-	-	182
+2026-11-28T21:15:47Z	bookeeper-fase-12	hotfix-reader	dwarf	sonnet	-	-	-	-	106
+2026-11-28T21:16:44Z	bookeeper-fase-12	labels-store	qa	opus	PASS	-	-	-	86
+2026-11-28T21:16:45Z	bookeeper-fase-12	hotfix-reader	qa	opus	PASS	-	-	-	49
+2026-11-28T21:17:27Z	bookeeper-fase-12	hotfix-vps-env	dwarf	sonnet	-	-	-	-	31
+2026-11-28T21:17:28Z	bookeeper-fase-12	labels-render	dwarf	sonnet	-	-	-	-	327
+2026-11-28T21:18:29Z	bookeeper-fase-12	hotfix-vps-env	qa	opus	PASS	-	-	-	51
+2026-11-28T21:19:01Z	bookeeper-fase-12	hotfix-lookup-copy	dwarf	sonnet	-	-	-	-	125
+2026-11-28T21:19:54Z	bookeeper-fase-12	labels-render	qa	opus	PASS	-	-	-	135
+2026-11-28T21:20:01Z	bookeeper-fase-12	hotfix-lookup-copy	qa	opus	FAIL	-	-	-	49
+2026-11-28T21:23:55Z	bookeeper-fase-12	labels-api	dwarf	sonnet	-	-	-	-	233
+2026-11-28T21:25:34Z	bookeeper-fase-12	labels-api	qa	opus	PASS	trap	utoipa intoparams structs used for query strings need into params parameter in query otherwise openapi json documents	`utoipa::IntoParams` structs used for query strings need `#[into_params(parameter_in = Query)]`, otherwise openapi.json documents… [crates/bookeeper-core/src/api/annotations.rs]	90	1
+2026-11-28T21:30:32Z	bookeeper-fase-12	labels-page	dwarf	sonnet	-	-	-	-	292
+2026-11-28T21:32:26Z	bookeeper-fase-12	labels-page	qa	opus	FAIL	verify	from apps desktop npx vitest run src modules labels runs the labels page tests in about 5 s	from apps/desktop, `npx vitest run src/modules/labels` runs the labels page tests in about 5 s [apps/desktop/src/modules/labels/labelsPage.test.tsx]	105	1
+2026-11-28T21:33:24Z	bookeeper-fase-12	labels-page	dwarf	sonnet	-	-	-	-	52
+2026-11-28T21:34:32Z	bookeeper-fase-12	labels-page	qa	opus	PASS	-	-	-	60
+2026-11-28T21:36:52Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	134
+2026-11-28T21:40:23Z	bookeeper-fase-12	hotfix-lookup-copy	dwarf	sonnet	-	-	-	-	49
+2026-11-28T21:41:40Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	98
+2026-11-28T21:42:46Z	bookeeper-fase-12	hotfix-lookup-copy	qa	opus	PASS	-	-	-	58
+2026-11-28T21:44:38Z	bookeeper-fase-12	labels-scan	dwarf	sonnet	-	-	-	-	102
+2026-11-28T21:46:10Z	bookeeper-fase-12	labels-scan	qa	opus	PASS	-	-	-	82
+2026-11-28T21:48:53Z	bookeeper-fase-12	labels-fill	dwarf	sonnet	-	-	-	-	154
+2026-11-28T21:50:41Z	bookeeper-fase-12	labels-fill	qa	opus	PASS	-	-	-	98
+2026-11-28T22:08:08Z	bookeeper-fase-12	labels-sheet-bar	dwarf	sonnet	-	-	-	-	33
+2026-11-28T22:09:42Z	bookeeper-fase-12	labels-sheet-bar	qa	opus	PASS	-	-	-	83
+2026-11-28T22:14:43Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	trap	a fresh worktree has no node modules run npm ci offline at the root before any vitest tsc or vitest fails with cannot find package vitest	a fresh worktree has no node_modules: run `npm ci --offline` at the root before any vitest/tsc, or vitest fails with "Cannot find package 'vitest'" [package.json]	292	1
+2026-11-28T22:14:43Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	trap	apps desktop styles test ts fails any css module using a bk token that does not exist in packages ui src tokens css e g	apps/desktop `styles.test.ts` fails any CSS module using a `--bk-*` token that does not exist in packages/ui/src/tokens.css (e.g.… [apps/desktop/src/kit/styles.test.ts]	292	1
+2026-11-28T22:17:24Z	bookeeper-fase-12	labels-preview	qa	opus	FAIL	finding	a pdf js render on a reused canvas must cancel the previous rendertask in the effect cleanup pdf js 5 throws cannot use the same	a pdf.js render on a reused canvas must cancel the previous RenderTask in the effect cleanup; pdf.js 5 throws "Cannot use the same… [apps/desktop/src/modules/labels/pdfPreview.ts]	151	1
+2026-11-28T22:18:33Z	bookeeper-fase-12	labels-preview	dwarf	sonnet	-	-	-	-	61
+2026-11-28T22:19:53Z	bookeeper-fase-12	labels-preview	qa	opus	PASS	-	-	-	71
+2026-11-28T22:21:16Z	bookeeper-fase-12	labels-entry	dwarf	sonnet	-	trap	a fresh worktree has no node modules run npm ci offline at the root before vitest or tsc in apps desktop	a fresh worktree has no node_modules; run `npm ci --offline` at the root before vitest or tsc in apps/desktop [package.json]	74	1
+2026-11-28T22:22:31Z	bookeeper-fase-12	labels-entry	qa	opus	PASS	-	-	-	64
+2026-11-28T22:50:15Z	bookeeper-fase-12a	review-badge	dwarf	sonnet	-	-	-	-	63
+2026-11-28T22:50:44Z	bookeeper-fase-12a	review-bar	dwarf	sonnet	-	trap	in vitest import meta url is not a file url so read repo files with resolve process cwd src from apps desktop	in vitest `import.meta.url` is not a file: URL, so read repo files with `resolve(process.cwd(), 'src/...')` from apps/desktop [apps/desktop/vite.config.ts]	91	1
+2026-11-28T22:50:46Z	bookeeper-fase-12a	review-preview	dwarf	sonnet	-	-	-	-	93
+2026-11-28T22:51:14Z	bookeeper-fase-12a	review-badge	qa	opus	PASS	-	-	-	43
+2026-11-28T22:52:08Z	bookeeper-fase-12a	review-device	dwarf	sonnet	-	-	-	-	43
+2026-11-28T22:52:10Z	bookeeper-fase-12a	review-preview	qa	opus	FAIL	trap	src kit styles test ts fails any app css module with a literal colour unless the file is listed in its literalok set so a contract that	`src/kit/styles.test.ts` fails any app CSS module with a literal colour unless the file is listed in its `literalOk` set, so a contract that… [apps/desktop/src/kit/styles.test.ts]	72	1
+2026-11-28T22:52:19Z	bookeeper-fase-12a	review-bar	qa	opus	FAIL	trap	the desktop scroll container content has 32px bottom padding and chromium s position sticky bottom 0 stops at that padding so	the desktop scroll container `.content` has 32px bottom padding, and Chromium's `position: sticky; bottom: 0` stops at that padding, so… [apps/desktop/src/shell/Shell.module.css]	82	1
+2026-11-28T22:52:49Z	bookeeper-fase-12a	review-bar	dwarf	sonnet	-	-	-	-	22
+2026-11-28T22:52:50Z	bookeeper-fase-12a	review-device	qa	opus	PASS	-	-	-	31
+2026-11-28T22:53:50Z	bookeeper-fase-12a	review-phone-retry	dwarf	sonnet	-	-	-	-	51
+2026-11-28T22:53:57Z	bookeeper-fase-12a	review-bar	qa	opus	PASS	-	-	-	57
+2026-11-28T22:54:12Z	bookeeper-fase-12a	review-phone	dwarf	sonnet	-	trap	a fresh worktree has no node modules run npm ci offline at the root before any vitest or tsc	a fresh worktree has no node_modules; run `npm ci --offline` at the root before any vitest or tsc [package.json]	112	1
+2026-11-28T22:54:45Z	bookeeper-fase-12a	review-phone-retry	qa	opus	FAIL	finding	a reducer only task can pass its own test while the ui still keys its retry button on feedback kind rather than on	a reducer-only task can pass its own test while the UI still keys its retry button on `feedback.kind` rather than on… [apps/mobile/src/modules/scan/SessionFeedback.tsx]	43	1
+2026-11-28T22:55:32Z	bookeeper-fase-12a	review-page	dwarf	sonnet	-	verify	cd apps desktop npx vitest run src modules labels npm run typecheck after npm ci offline at the root	cd apps/desktop && npx vitest run src/modules/labels && npm run typecheck (after `npm ci --offline` at the root) [apps/desktop/package.json]	85	1
+2026-11-28T22:56:16Z	bookeeper-fase-12a	review-api	dwarf	sonnet	-	-	-	-	79
+2026-11-28T22:56:19Z	bookeeper-fase-12a	review-phone	qa	opus	FAIL	trap	changing mscan camera hint breaks most of apps mobile src modules scan test tsx which wait for the literal italian hint text	changing `mscan.camera.hint` breaks most of apps/mobile/src/modules/scan/*.test.tsx, which wait for the literal Italian hint text [apps/mobile/src/modules/scan/CameraView.tsx]	114	1
+2026-11-28T22:57:01Z	bookeeper-fase-12a	review-page	qa	opus	PASS	-	-	-	68
+2026-11-28T22:57:07Z	bookeeper-fase-12a	review-phone	dwarf	sonnet	-	trap	changing mscan camera hint breaks most of apps mobile src modules scan test tsx which wait for the literal italian hint text	changing `mscan.camera.hint` breaks most of apps/mobile/src/modules/scan/*.test.tsx, which wait for the literal Italian hint text [apps/mobile/src/modules/scan/CameraView.tsx]	35	1
+2026-11-28T22:57:36Z	bookeeper-fase-12a	review-api	qa	opus	PASS	-	-	-	66
+2026-11-28T22:58:05Z	bookeeper-fase-12a	review-reader-ticks	dwarf	sonnet	-	-	-	-	52
+2026-11-28T22:58:34Z	bookeeper-fase-12a	review-phone	qa	opus	FAIL	finding	a here already on this row shelf feedback never records whether it came from a book label or a barcode so ui that differs by	a `here` (already on this row) shelf feedback never records whether it came from a book label or a barcode, so UI that differs by… [apps/mobile/src/modules/scan/shelfFlow.ts]	75	1
+2026-11-28T22:58:49Z	bookeeper-fase-12a	review-reader-ticks	qa	opus	PASS	-	-	-	33
+2026-11-28T23:09:09Z	bookeeper-fase-12a	review-preview	dwarf	sonnet	-	-	-	-	28
+2026-11-28T23:09:54Z	bookeeper-fase-12a	review-phone	dwarf	sonnet	-	-	-	-	72
+2026-11-28T23:10:31Z	bookeeper-fase-12a	review-preview	qa	opus	FAIL	-	-	-	70
+2026-11-28T23:11:05Z	bookeeper-fase-12a	review-phone	qa	opus	FAIL	-	-	-	61
+2026-11-28T23:19:07Z	bookeeper-fase-12a	review-preview	dwarf	opus	-	-	-	-	50
+2026-11-28T23:19:08Z	bookeeper-fase-12a	review-phone	dwarf	opus	-	-	-	-	51
+2026-11-28T23:19:49Z	bookeeper-fase-12a	review-preview	qa	opus	PASS	-	-	-	30
+2026-11-28T23:20:08Z	bookeeper-fase-12a	review-phone	qa	opus	PASS	-	-	-	48
+2026-11-28T23:20:52Z	bookeeper-fase-12a	review-phone-retry	dwarf	sonnet	-	-	-	-	36
+2026-11-28T23:21:48Z	bookeeper-fase-12a	review-phone-retry	qa	opus	PASS	-	-	-	45
+2026-11-28T23:35:15Z	bookeeper-fase-12a	review-verify	dwarf	sonnet	-	-	-	-	62
+2026-11-28T23:35:50Z	bookeeper-fase-12a	review-verify	qa	opus	PASS	-	-	-	23

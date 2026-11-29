@@ -16,6 +16,9 @@ const STATUS_KEY: Record<SourceStatus, string> = {
   not_configured: 'notSet',
 };
 
+/** The statuses of a source that did not answer. */
+const FAILED = new Set(['error', 'timeout', 'rate_limited']);
+
 /** The display name of a source id: the translated name, "Anna's Archive", or the id itself. */
 function sourceName(t: (key: string) => string, id: string): string {
   if (id === 'annas-archive') return "Anna's Archive";
@@ -63,7 +66,7 @@ export function LookupNotice({ outcome }: { outcome: LookupOutcome | null }) {
       {outcome.kind === 'found' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}
       {outcome.kind === 'notFound' ? (
         <p className={styles.notice} role="status">
-          {t('books.lookup.notFound')}
+          {t(outcome.providers.some((p) => FAILED.has(p.status)) ? 'books.lookup.notFoundRetry' : 'books.lookup.notFound')}
         </p>
       ) : null}
       {outcome.kind === 'notFound' ? <Sources providers={outcome.providers} onRetry={outcome.retry} retrying={outcome.retrying} /> : null}

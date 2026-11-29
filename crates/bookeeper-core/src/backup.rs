@@ -92,7 +92,7 @@ struct Table {
     from: &'static str,
 }
 
-const TABLES: [Table; 12] = [
+const TABLES: [Table; 14] = [
     Table {
         name: "rooms",
         cols: &[
@@ -280,6 +280,21 @@ const TABLES: [Table; 12] = [
         ],
         from: "annotations t WHERE t.library_id = ?1",
     },
+    Table {
+        name: "book_label_prints",
+        cols: &[
+            ("book_id", Id),
+            ("label_code", Int),
+            ("shelf_row", Int),
+            ("printed_at", Int),
+        ],
+        from: "book_label_prints t JOIN books b ON b.id = t.book_id WHERE b.library_id = ?1",
+    },
+    Table {
+        name: "row_label_prints",
+        cols: &[("shelf_id", Id), ("shelf_row", Int), ("printed_at", Int)],
+        from: "row_label_prints t JOIN shelves s ON s.id = t.shelf_id WHERE s.library_id = ?1",
+    },
 ];
 
 const T_ROOMS: usize = 0;
@@ -294,6 +309,8 @@ const T_BOOK_TAGS: usize = 8;
 const T_BOOK_FILES: usize = 9;
 const T_POSITIONS: usize = 10;
 const T_ANNOTATIONS: usize = 11;
+const T_BOOK_PRINTS: usize = 12;
+const T_ROW_PRINTS: usize = 13;
 
 const USER_COLS: [(&str, Kind); 3] = [("id", Id), ("display_name", Text), ("role", Text)];
 
@@ -831,6 +848,8 @@ pub fn restore_archive(
         [lib],
     )?;
     for sql in [
+        "DELETE FROM book_label_prints WHERE book_id IN (SELECT id FROM books WHERE library_id = ?1)",
+        "DELETE FROM row_label_prints WHERE shelf_id IN (SELECT id FROM shelves WHERE library_id = ?1)",
         "DELETE FROM reading_positions WHERE library_id = ?1",
         "DELETE FROM annotations WHERE library_id = ?1",
         "DELETE FROM book_files WHERE library_id = ?1",
@@ -963,6 +982,8 @@ pub fn restore_archive(
                     remap(&maps[&T_BOOKS], row, "book_id")?;
                     user_ref(row, "user_id", Some(&who.user_id));
                 }
+                T_BOOK_PRINTS => remap(&maps[&T_BOOKS], row, "book_id")?,
+                T_ROW_PRINTS => remap(&maps[&T_SHELVES], row, "shelf_id")?,
                 _ => {}
             }
             if let Some(map) = maps.get(&ti) {

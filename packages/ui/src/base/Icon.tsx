@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  ArrowRight,
   Bell,
   BookOpen,
   ChartColumn,
@@ -10,6 +11,7 @@ import {
   ChevronUp,
   Copy,
   Filter,
+  File,
   FolderOpen,
   GripVertical,
   Heart,
@@ -27,6 +29,8 @@ import {
   Pencil,
   Plus,
   Power,
+  Printer,
+  Ruler,
   Search,
   Server,
   Settings,
@@ -35,6 +39,7 @@ import {
   Square,
   SquarePlus,
   Sun,
+  Tags,
   Trash2,
   TriangleAlert,
   User,
@@ -87,6 +92,12 @@ const ICONS = {
   bell: Bell,
   share: Share,
   'square-plus': SquarePlus,
+  tags: Tags,
+  printer: Printer,
+  ruler: Ruler,
+  file: File,
+  minus: Minus,
+  arrowRight: ArrowRight,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

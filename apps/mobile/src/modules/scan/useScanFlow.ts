@@ -18,6 +18,7 @@ function vibrate(): void {
  */
 export function useScanFlow() {
   const [isbn, setIsbn] = useState<Isbn | null>(null);
+  const [label, setLabel] = useState<string | null>(null);
   const [notice, setNotice] = useState(false);
   const open = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -36,6 +37,10 @@ export function useScanFlow() {
       if (code.kind === 'isbn') {
         vibrate();
         take(code.isbn);
+      } else if (code.kind === 'label') {
+        vibrate();
+        open.current = true;
+        setLabel(code.code);
       } else {
         setNotice(true);
         clearTimeout(timer.current);
@@ -59,7 +64,8 @@ export function useScanFlow() {
   const close = useCallback(() => {
     open.current = false;
     setIsbn(null);
+    setLabel(null);
   }, []);
 
-  return { isbn, notice, onCode, submitManual, close };
+  return { isbn, label, notice, onCode, submitManual, close };
 }

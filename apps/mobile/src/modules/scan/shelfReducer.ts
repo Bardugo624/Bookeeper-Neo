@@ -19,21 +19,28 @@ export interface Step {
   slot?: number;
   /** Where it was before (`moved`); `null` when it had no place. */
   from?: Place | null;
+  /** Where it landed, with the slot. */
+  to?: Place;
+  /** Read from its own label rather than its ISBN. */
+  viaLabel?: boolean;
 }
 
-export type FeedbackKind = StepKind | 'here' | 'undone' | 'error' | 'undoError';
+export type FeedbackKind = StepKind | 'here' | 'undone' | 'error' | 'undoError' | 'rowLabel' | 'unknownLabel';
 
 export interface Feedback {
   kind: FeedbackKind;
   title: string;
   slot?: number;
   from?: Place | null;
+  to?: Place;
+  viaLabel?: boolean;
 }
 
 export type Outcome =
   | { kind: 'step'; step: Step }
-  | { kind: 'here'; title: string; slot: number }
+  | { kind: 'here'; title: string; slot: number; viaLabel?: boolean }
   | { kind: 'need-title' }
+  | { kind: 'unknown-label' }
   | { kind: 'full' };
 
 export interface SessionState {
@@ -57,6 +64,7 @@ export type Action =
   | { type: 'titled' }
   | { type: 'outcome'; isbn: string; outcome: Outcome }
   | { type: 'skip'; isbn: string }
+  | { type: 'row-label'; code: string }
   | { type: 'fail'; isbn: string }
   | { type: 'undo-start' }
   | { type: 'undo-done'; at: number }
@@ -86,7 +94,14 @@ export const countPlaced = (steps: Step[]): number => steps.filter((s) => s.kind
 export const countKind = (steps: Step[], kind: StepKind): number => steps.filter((s) => s.kind === kind).length;
 
 function record(state: SessionState, step: Step): SessionState {
-  const feedback: Feedback = { kind: step.kind, title: step.title, slot: step.slot, from: step.from };
+  const feedback: Feedback = {
+    kind: step.kind,
+    title: step.title,
+    slot: step.slot,
+    from: step.from,
+    to: step.to,
+    viaLabel: step.viaLabel,
+  };
   return {
     ...state,
     steps: [...state.steps, step],
@@ -111,11 +126,20 @@ export function reduce(state: SessionState, action: Action): SessionState {
       const { outcome } = action;
       if (outcome.kind === 'step') return record(state, outcome.step);
       if (outcome.kind === 'here') {
-        return { ...state, busy: false, feedback: { kind: 'here', title: outcome.title, slot: outcome.slot } };
+        return { ...state, busy: false, feedback: { kind: 'here', title: outcome.title, slot: outcome.slot, viaLabel: outcome.viaLabel },
+        };
+      }
+      if (outcome.kind === 'unknown-label') {
+        return { ...state, busy: false, feedback: { kind: 'unknownLabel', title: action.isbn } };
       }
       if (outcome.kind === 'full') return { ...state, busy: false, status: 'full', feedback: null };
       return { ...state, awaiting: action.isbn };
     }
+    case 'row-label':
+      // A shelf label is not a reading: it takes no turn, and the session goes on.
+      return state.status === 'running' && !state.busy
+        ? { ...state, feedback: { kind: 'rowLabel', title: action.code } }
+        : state;
     case 'skip':
       return record(state, { kind: 'skipped', isbn: action.isbn, title: action.isbn });
     case 'fail':

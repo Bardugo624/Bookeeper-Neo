@@ -62,6 +62,21 @@ it('animations_only_move_transform_and_opacity_and_respect_reduced_motion', () =
   expect(problems).toEqual([]);
 });
 
+const sliderRule = (sel: string) => {
+  const css = readFileSync(join(here, 'ui', 'view', 'ProgressSlider.module.css'), 'utf8');
+  return new RegExp(`(?:^|\\})\\s*${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+};
+
+it('rail_does_not_clip_the_ticks', () => {
+  expect(sliderRule('.rail')).not.toMatch(/overflow/);
+  expect(sliderRule('.fill')).not.toMatch(/radius/);
+});
+
+it('fill_clip_has_the_radius', () => {
+  expect(sliderRule('.fillClip')).toMatch(/border-radius/);
+  expect(sliderRule('.fillClip')).toMatch(/overflow:\s*hidden/);
+});
+
 it('every_bk_token_is_defined', () => {
   const tokens = readFileSync(join(here, '..', '..', 'ui', 'src', 'tokens.css'), 'utf8');
   const defined = new Set([...tokens.matchAll(/(--bk-[\w-]+)\s*:/g)].map((m) => m[1]));

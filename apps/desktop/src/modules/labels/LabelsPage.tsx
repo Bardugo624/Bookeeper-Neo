@@ -1,0 +1,212 @@
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
+import { Select } from '@bookeeper/ui/overlays';
+import { useLocale, useT } from '../../app';
+import { ErrorState, PageHeader } from '../../kit';
+import { useClient } from '../../session';
+import { CalibrateDialog } from './CalibrateDialog';
+import { FirstUse } from './FirstUse';
+import { PreviewDialog } from './PreviewDialog';
+import { StartedSheet } from './StartedSheet';
+import { QueueList } from './QueueList';
+import { SheetBar, type SavedSheet } from './SheetBar';
+import {
+  buildGroups,
+  isOldServer,
+  selectedItems,
+  unitsOf,
+  useLabelsData,
+  useLabelsKey,
+  type Group,
+  type GroupId,
+  type LabelsData,
+} from './useLabelsQueue';
+import styles from './LabelsPage.module.css';
+
+const ALL = 'all';
+
+/** `?books=a,b` → the ids; `null` when the page shows the queue. */
+function pickedIds(param: string | null): string[] | null {
+  if (param === null) return null;
+  const ids = param.split(',').map((s) => s.trim()).filter(Boolean);
+  return ids.length > 0 ? ids : null;
+}
+
+function useShelfNames(enabled: boolean) {
+  const client = useClient();
+  const key = useLabelsKey();
+  return useQuery({ queryKey: [...key, 'shelves'], enabled, retry: false, queryFn: () => client.listShelves() });
+}
+
+/** The page; its body restarts (everything ticked again) whenever the mode or the picked books change. */
+export function LabelsPage() {
+  const [params] = useSearchParams();
+  const ids = pickedIds(params.get('books'));
+  return <LabelsBody key={ids === null ? 'queue' : ids.join(',')} />;
+}
+
+function LabelsBody() {
+  const t = useT();
+  const locale = useLocale();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const ids = pickedIds(params.get('books'));
+  const picked = ids !== null;
+  const { data, isPending, error, refetch } = useLabelsData(ids);
+
+  // The selection is kept as what is switched OFF, so everything starts ticked and newcomers come ticked too.
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<GroupId>>(new Set());
+  const [pickedUnit, setUnit] = useState<string | null>(null);
+
+  const units = useMemo(() => (data ? unitsOf(data) : []), [data]);
+  const unit = !picked && units.some((u) => u.shelfId === pickedUnit) ? pickedUnit : null;
+  const groups = useMemo(() => (data ? buildGroups(data, picked, unit) : []), [data, picked, unit]);
+  const items = useMemo(() => selectedItems(groups, off), [groups, off]);
+  // What a save left behind: the sheet bar then asks «Le hai stampate?» (labels-preview sets it).
+  const [saved, setSaved] = useState<SavedSheet | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
+
+  const firstUse = !picked && data !== undefined && data.lastPrintedAt === null && (data.books.length > 0 || data.rows.length > 0);
+  const shelves = useShelfNames(firstUse);
+
+  const toggleEntry = (key: string) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const toggleGroup = (group: Group) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      const allOn = group.entries.every((e) => !prev.has(e.key));
+      for (const e of group.entries) {
+        if (allOn) next.add(e.key);
+        else next.delete(e.key);
+      }
+      return next;
+    });
+  const toggleOpen = (id: GroupId) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  if (error) {
+    return (
+      <div className={styles.page}>
+        <PageHeader title={t('labels.nav')} />
+        {isOldServer(error) ? (
+          <EmptyState icon="alert" title={t('labels.oldServer.title')} text={t('labels.oldServer.text')} />
+        ) : (
+          <ErrorState error={error} onRetry={refetch} />
+        )}
+      </div>
+    );
+  }
+  if (isPending || !data) {
+    return (
+      <div className={styles.page}>
+        <PageHeader title={t('labels.nav')} />
+        <p role="status" className={styles.loading}>
+          {t('labels.loading')}
+        </p>
+      </div>
+    );
+  }
+
+  const num = (n: number) => n.toLocaleString(locale);
+  const empty = data.books.length === 0 && data.rows.length === 0;
+  const last = data.lastPrintedAt;
+  const lastText = (kind: 'last' | 'empty') => {
+    if (last === null) return null;
+    const date = new Date(last * 1000);
+    const now = new Date();
+    const today = date.toDateString() === now.toDateString();
+    if (today) return t(kind === 'last' ? 'labels.header.lastToday' : 'labels.header.emptyToday');
+    const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date);
+    return t(kind === 'last' ? 'labels.header.lastOn' : 'labels.header.emptyOn', { date: day });
+  };
+
+  let count: string;
+  if (picked) {
+    count = t('labels.header.picked', { count: data.books.length, n: num(data.books.length) });
+  } else if (empty) {
+    count = lastText('empty') ?? t('labels.header.emptyNever');
+  } else if (last === null) {
+    const books = t('labels.counts.books', { count: data.books.length, n: num(data.books.length) });
+    const rows = t('labels.counts.rows', { count: data.rows.length, n: num(data.rows.length) });
+    const items = data.books.length === 0 ? rows : data.rows.length === 0 ? books : t('labels.header.and', { a: books, b: rows });
+    count = t('labels.header.firstUse', { items });
+  } else {
+    count = [t('labels.header.toPrint', { n: num(data.books.length + data.rows.length) }), lastText('last')].join(' · ');
+  }
+
+  const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: u.name }))];
+
+  let body;
+  if (picked && data.books.length === 0) {
+    body = <EmptyState icon="tags" title={t('labels.picked.title', { count: 0 })} text={t('labels.picked.none')} />;
+  } else if (!picked && empty) {
+    body = (
+      <>
+        <EmptyState icon="tags" title={t('labels.empty.title')} text={t('labels.empty.text')} />
+        <StartedSheet />
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
+        <QueueList groups={groups} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+      </>
+    );
+  }
+
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        title={t('labels.nav')}
+        count={count}
+        actions={
+          <Button variant="secondary" icon="ruler" onClick={() => setCalibrating(true)}>
+            {t('labels.header.calibrate')}
+          </Button>
+        }
+      />
+      {picked ? (
+        <div className={styles.picked}>
+          <span className={styles.pickedText}>{t('labels.picked.title', { count: data.books.length })}</span>
+          <IconButton icon="close" size="sm" label={t('labels.picked.back')} onClick={() => navigate('/labels')} />
+        </div>
+      ) : units.length > 0 ? (
+        <div className={styles.filter}>
+          <span className={styles.filterLabel}>{t('labels.filter.label')}</span>
+          <Select
+            aria-label={t('labels.filter.label')}
+            options={filterOptions}
+            value={unit ?? ALL}
+            onValueChange={(v) => setUnit(v === ALL ? null : v)}
+          />
+        </div>
+      ) : null}
+      {body}
+      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} /> : null}
+      {previewing ? (
+        <PreviewDialog
+          items={items}
+          onClose={() => setPreviewing(false)}
+          onSaved={setSaved}
+          onCalibrate={() => setCalibrating(true)}
+        />
+      ) : null}
+      <CalibrateDialog open={calibrating} onClose={() => setCalibrating(false)} />
+    </div>
+  );
+}
+
+export type { LabelsData };

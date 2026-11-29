@@ -31,10 +31,17 @@ async function lookup(client: Client, isbn: Isbn) {
 
 const isFull = (e: unknown) => e instanceof ApiError && e.status === 409 && e.code === 'row_full';
 
-async function place(client: Client, target: Target, isbn: Isbn, book: BookOut, created: Created): Promise<Outcome> {
+async function place(
+  client: Client,
+  target: Target,
+  key: string,
+  book: BookOut,
+  created: Created,
+  viaLabel = false,
+): Promise<Outcome> {
   const was = book.placement ?? null;
   if (was && was.shelf_id === target.shelfId && was.row_index === target.row) {
-    return { kind: 'here', title: book.title, slot: was.slot_index };
+    return { kind: 'here', title: book.title, slot: was.slot_index, ...(viaLabel ? { viaLabel } : {}) };
   }
   let slot: number;
   try {
@@ -49,7 +56,8 @@ async function place(client: Client, target: Target, isbn: Isbn, book: BookOut, 
   }
   const from: Place | null = was ? { shelfId: was.shelf_id, row: was.row_index, slot: was.slot_index } : null;
   const kind = was ? 'moved' : created.has(book.id) ? 'added' : 'placed';
-  const step: Step = { kind, isbn: isbn.isbn13, title: book.title, bookId: book.id, slot, from };
+  const to: Place = { shelfId: target.shelfId, row: target.row, slot };
+  const step: Step = { kind, isbn: key, title: book.title, bookId: book.id, slot, from, to, ...(viaLabel ? { viaLabel } : {}) };
   return { kind: 'step', step };
 }
 
@@ -66,7 +74,7 @@ export async function placeScanned(
   typed?: Typed,
 ): Promise<Outcome> {
   const owned = await findOwned(client, isbn);
-  if (owned) return place(client, target, isbn, owned, created);
+  if (owned) return place(client, target, isbn.isbn13, owned, created);
   const meta = await lookup(client, isbn);
   if (!meta && !typed) return { kind: 'need-title' };
   const author = typed?.author?.trim();
@@ -77,7 +85,24 @@ export async function placeScanned(
       : { isbn, title: typed!.title, authors: author ? [author] : undefined },
   );
   if (added.kind === 'created') created.add(added.book.id);
-  return place(client, target, isbn, added.book, created);
+  return place(client, target, isbn.isbn13, added.book, created);
+}
+
+/**
+ * A book label (`BK:412`) read in the session: the server says which book it is, and it goes on the
+ * row like a scanned ISBN. An unknown number is reported, not thrown. Throws on a network failure.
+ */
+export async function placeBook(client: Client, target: Target, code: string, created: Created): Promise<Outcome> {
+  let id: string;
+  try {
+    const resolved = await client.resolveLabel(code);
+    if (resolved.kind !== 'book') return { kind: 'unknown-label' };
+    id = resolved.book_id;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { kind: 'unknown-label' };
+    throw e;
+  }
+  return place(client, target, code, await client.getBook(id), created, true);
 }
 
 /** Puts the last book back: deleted if this session created it, else where it was, else unplaced. */

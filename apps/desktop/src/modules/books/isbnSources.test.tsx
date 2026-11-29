@@ -56,14 +56,24 @@ describe('the sources box in the ISBN step', () => {
     expect(note.textContent).not.toMatch(/books\.lookup/);
   });
 
-  it('the_sources_box_explains_not_found', async () => {
+  it('not_found_with_a_failed_source_says_to_retry_later', async () => {
     renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata: null, providers: providers('rate_limited') }) });
     await openNewBook();
     await lookUp();
-    expect(await screen.findByText(/Nessun fornitore conosce questo ISBN/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Le fonti che hanno risposto non conoscono questo ISBN. Riprova più tardi, o compila i dati a mano.'),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Google Books: limite raggiunto')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Riprova le fonti' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('');
+  });
+
+  it('not_found_with_every_source_answered', async () => {
+    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata: null, providers: providers('empty') }) });
+    await openNewBook();
+    await lookUp();
+    expect(await screen.findByText('Nessuna fonte conosce questo ISBN. Compila i dati a mano.')).toBeInTheDocument();
+    expect(screen.queryByText(/Riprova più tardi/)).toBeNull();
   });
 
   it('retry_asks_fresh', async () => {

@@ -1,0 +1,229 @@
+/* The preview is a large dialog: the panel is widened from here, the kit only offers `wide`. */
+[role='dialog']:has(.root) {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding-top: 12px;
+}
+
+.sheetCol {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: var(--bk-inset);
+  border-radius: var(--bk-radius-sm);
+}
+
+.sheet {
+  position: relative;
+  /* Sized by the height, the width follows: the whole sheet shows at 1280x800 and 960x600. */
+  height: clamp(260px, calc(100vh - 230px), 700px);
+  max-width: 100%;
+  aspect-ratio: 210 / 297;
+  background: #ffffff;
+  box-shadow: var(--bk-shadow-2);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 14px;
+  color: var(--bk-text-muted);
+}
+
+.cell {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.free:hover {
+  outline: 1px solid var(--bk-accent-control);
+  outline-offset: -1px;
+}
+
+.used {
+  background: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 6px);
+  border: 1px dashed #b9b2a6;
+}
+
+.start {
+  outline: 2px solid var(--bk-accent-control);
+  outline-offset: -1px;
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--bk-accent-control);
+  outline-offset: 1px;
+}
+
+.tag {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bk-primary-fill);
+  color: var(--bk-on-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tag[data-h='left'] {
+  right: auto;
+  left: 0;
+}
+
+.tag[data-v='below'] {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+
+.side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bk-text-strong);
+  font-weight: 500;
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.caption {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bk-text-muted);
+}
+
+.hint {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  color: var(--bk-text-muted);
+}
+
+.facts {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.facts dt {
+  color: var(--bk-text);
+}
+
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--bk-text-strong);
+}
+
+.facts > div:first-child dd {
+  font-weight: 600;
+}
+
+.outlines {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.outlines input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--bk-accent-control);
+  cursor: pointer;
+}
+
+.outlinesName {
+  display: block;
+  color: var(--bk-text);
+}
+
+.note {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--bk-radius-sm);
+  background: var(--bk-inset);
+  color: var(--bk-text);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--bk-accent-text);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--bk-accent-control);
+  outline-offset: 2px;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--bk-danger-strong);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .root {
+    grid-template-columns: 1fr;
+  }
+}

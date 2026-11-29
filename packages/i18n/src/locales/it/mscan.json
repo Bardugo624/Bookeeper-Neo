@@ -50,7 +50,8 @@
     },
     "none": {
       "title": "Nessun dato trovato",
-      "text": "Non ho trovato informazioni per questo ISBN.",
+      "text": "Nessuna fonte conosce questo ISBN.",
+      "textRetry": "Le fonti che hanno risposto non conoscono questo ISBN.",
       "readOnly": "Non puoi aggiungere libri a questa libreria.",
       "titleLabel": "Titolo",
       "add": "Aggiungi con il solo ISBN e titolo",
@@ -108,6 +109,7 @@
         "other": "{count} libri collocati"
       },
       "counterLabel": "Libri collocati",
+      "hint": "Inquadra l'etichetta o il codice a barre del libro",
       "undo": "Annulla l'ultimo",
       "finish": "Ho finito"
     },
@@ -123,7 +125,12 @@
       "error": "Non è andata a buon fine per l'ISBN {isbn}.",
       "retry": "Riprova",
       "fromShelf": "{shelf}, ripiano {row}",
-      "fromRow": "ripiano {row}"
+      "fromRow": "ripiano {row}",
+      "rowLabel": "È l'etichetta di un ripiano: finisci prima questo.",
+      "unknownLabel": "Nessun libro con il numero {number}",
+      "errorLabel": "Non è andata a buon fine per l'etichetta {number}.",
+      "reprint": "l'etichetta va rifatta",
+      "hereOnRow": "Già su questo ripiano"
     },
     "none": {
       "text": "Non ho trovato informazioni per questo libro.",
@@ -180,5 +187,20 @@
       "limit": "Limite raggiunto",
       "key": "Chiave da configurare"
     }
+  },
+  "label": {
+    "title": "Etichetta",
+    "looking": "Leggo l'etichetta…",
+    "row": "Ripiano",
+    "where": "{shelf}, ripiano {row}",
+    "books": {
+      "one": "{count} libro",
+      "other": "{count} libri"
+    },
+    "fill": "Riempi questo ripiano",
+    "see": "Vedi i libri",
+    "noBook": "Nessun libro con il numero {number}",
+    "noRow": "Questo ripiano non c'è più",
+    "offline": "Serve la rete per leggere le etichette."
   }
 }

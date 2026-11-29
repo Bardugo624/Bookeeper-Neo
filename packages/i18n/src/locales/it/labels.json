@@ -1,28 +1,193 @@
 {
-  "title": "Etichette",
-  "summary": {
-    "one": "{count} libro",
-    "other": "{count} libri"
-  },
-  "sheet": "Foglio A4 · 4 × 11 etichette, con un codice Data Matrix per libro",
-  "note": "Le etichette partono dalla prima casella del foglio.",
   "preview": {
-    "label": "Anteprima del foglio: {used} caselle su {total} usate",
-    "sheets": {
-      "one": "{count} foglio",
-      "other": "{count} fogli"
+    "title": "Anteprima",
+    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "sheetOf": "Foglio {n} di {total}",
+    "prev": "Foglio precedente",
+    "next": "Foglio successivo",
+    "alt": "Anteprima del foglio {n} di {total}",
+    "loading": "Preparo l'anteprima…",
+    "firstCell": "Prima casella libera",
+    "dec": "Una casella in meno",
+    "inc": "Una casella in più",
+    "firstHintNone": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano.",
+    "firstHint": {
+      "one": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano. La casella prima resta vuota.",
+      "other": "Tocca sul foglio la prima casella ancora libera di quello che hai in mano. Le {n} prima restano vuote."
+    },
+    "onSheet": "Sul foglio",
+    "mine": {
+      "one": "{n} etichetta di questa stampa",
+      "other": "{n} etichette di questa stampa"
+    },
+    "range": "{from} – {to}",
+    "free": "Restano libere",
+    "outlines": "Disegna i bordi delle caselle",
+    "outlinesHint": "Per una prova su carta normale",
+    "noteBefore": "Stampa al 100%, senza «Adatta alla pagina». Se le etichette escono spostate, ",
+    "noteLink": "calibra la stampante",
+    "noteAfter": ".",
+    "startHere": "Si comincia da qui",
+    "cell": {
+      "start": "Casella {n}: si comincia da qui",
+      "used": "Casella {n}: già usata",
+      "free": "Casella {n}"
     }
   },
   "create": "Crea il PDF",
   "creating": "Creo il PDF…",
-  "tooMany": "Troppi libri per una sola richiesta: il massimo è {max}. Selezionane meno.",
-  "toast": {
-    "saved": "Etichette salvate",
-    "skipped": {
-      "one": "Etichette salvate: {count} libro saltato (senza numero progressivo o non trovato)",
-      "other": "Etichette salvate: {count} libri saltati (senza numero progressivo o non trovati)"
+  "action": "Etichette",
+  "menu": "Ristampa l'etichetta",
+  "nav": "Etichette",
+  "badge": {
+    "one": "{count} etichetta da stampare",
+    "other": "{count} etichette da stampare"
+  },
+  "loading": "Caricamento delle etichette",
+  "counts": {
+    "books": {
+      "one": "{n} libro",
+      "other": "{n} libri"
+    },
+    "rows": {
+      "one": "{n} ripiano",
+      "other": "{n} ripiani"
+    },
+    "sheets": {
+      "one": "{n} foglio",
+      "other": "{n} fogli"
     }
   },
-  "action": "Etichette",
-  "menu": "Etichetta"
+  "header": {
+    "toPrint": "{n} da stampare",
+    "lastOn": "ultima stampa il {date}",
+    "lastToday": "ultima stampa oggi",
+    "firstUse": "{items} senza etichetta · nessuna stampa finora",
+    "and": "{a} e {b}",
+    "emptyOn": "Ultima stampa il {date}",
+    "emptyToday": "Ultima stampa oggi",
+    "emptyNever": "Nessuna stampa finora",
+    "picked": {
+      "one": "{n} etichetta",
+      "other": "{n} etichette"
+    },
+    "calibrate": "Calibra la stampante"
+  },
+  "filter": {
+    "label": "Mobile",
+    "all": "Tutti"
+  },
+  "groups": {
+    "new": "Senza etichetta",
+    "newHint": "In ordine di scaffale",
+    "newHintUnit": "{unit}, in ordine di scaffale",
+    "moved": "Spostati dopo la stampa",
+    "movedHint": "L'etichetta sul dorso dice ancora il posto vecchio",
+    "rows": "Ripiani nuovi",
+    "rowsHint": "Per il bordo del ripiano",
+    "books": "Da stampare",
+    "booksHint": "Nell'ordine in cui li hai scelti",
+    "select": "Seleziona {title}",
+    "more": "Altri {count}",
+    "less": "Mostra meno"
+  },
+  "row": {
+    "select": "Seleziona {title}",
+    "title": "{name} · ripiano {row}",
+    "sub": "etichetta del ripiano",
+    "unplaced": "Non collocato",
+    "number": "N. {n}",
+    "newNumber": "nuovo numero",
+    "was": "era {old}, ora {now}"
+  },
+  "picked": {
+    "title": "Scelti da Libri · {count}",
+    "back": "Torna alla coda",
+    "none": "Nessuno di questi libri può avere un'etichetta: forse non ci sono più, oppure sono e-book o audiolibri."
+  },
+  "firstUse": {
+    "title": "Un mobile alla volta",
+    "text": "Le etichette escono nell'ordine dei libri sui ripiani, da sinistra a destra: così le attacchi camminando lungo il mobile. Scegli da quale cominciare.",
+    "others": {
+      "one": "Altro {count} mobile",
+      "other": "Altri {count} mobili"
+    },
+    "list": "Mobili da cui cominciare",
+    "counts": "{books} · {sheets}"
+  },
+  "empty": {
+    "title": "Tutte le etichette sono a posto",
+    "text": "I libri nuovi, quelli spostati e i ripiani nuovi compariranno qui. Per rifare un'etichetta rovinata, apri il libro e scegli «Ristampa l'etichetta»."
+  },
+  "started": {
+    "format": "{name} · {w} × {h} mm",
+    "line": {
+      "one": "Sul foglio avviato {format} resta {n} casella: la prossima stampa parte dalla {m}.",
+      "other": "Sul foglio avviato {format} restano {n} caselle: la prossima stampa parte dalla {m}."
+    },
+    "alt": "Foglio avviato: caselle usate e libere"
+  },
+  "oldServer": {
+    "title": "Server non aggiornato",
+    "text": "Il server è a una versione precedente: aggiornalo per stampare le etichette."
+  },
+  "bar": {
+    "format": "Formato",
+    "option": "{name} · {w} × {h} mm · {per} per foglio",
+    "formats": {
+      "dorso": "Dorso",
+      "striscia": "Striscia",
+      "grande": "Grande"
+    },
+    "meter": "Caselle del foglio",
+    "none": "Nessuna etichetta scelta",
+    "oneSheet": {
+      "one": "{n} etichetta, dalla casella {from}",
+      "other": "{n} etichette, dalla casella {from}"
+    },
+    "manySheets": {
+      "one": "{n} etichetta, {sheets} fogli",
+      "other": "{n} etichette, {sheets} fogli"
+    },
+    "cells": "{n} di {total} caselle",
+    "lastSheet": "ultimo foglio {n} di {total}",
+    "legend": {
+      "used": "già usate",
+      "mine": "questa stampa",
+      "free": "libere"
+    },
+    "missing": "Ne mancano {n} per finire il foglio",
+    "full": "Il foglio è pieno",
+    "preview": "Anteprima",
+    "asked": "Le hai stampate?",
+    "savedAs": {
+      "one": "Salvato «{file}» · {n} etichetta, casella {from}. Quelle stampate escono dalla coda.",
+      "other": "Salvato «{file}» · {n} etichette, caselle {from}–{to}. Quelle stampate escono dalla coda."
+    },
+    "yes": "Sì, sono stampate",
+    "notYet": "Non ancora",
+    "saving": "Registro la stampa…",
+    "removed": {
+      "one": "{n} etichetta tolta dalla coda",
+      "other": "{n} etichette tolte dalla coda"
+    }
+  },
+  "calibrate": {
+    "title": "Calibra la stampante",
+    "subtitle": "Una volta sola, per ogni computer. Vale per tutti i formati.",
+    "step1": "Stampa la pagina di prova su un foglio normale, al 100%.",
+    "testPage": "Crea la pagina di prova",
+    "step2": "Appoggiala su un foglio di etichette e guardala in controluce.",
+    "step2Hint": "Le cornici tratteggiate devono cadere sulle etichette.",
+    "step3": "Se sono spostate, correggi di quanto.",
+    "horizontal": "In orizzontale",
+    "horizontalHint": "+ sposta a destra",
+    "vertical": "In verticale",
+    "verticalHint": "+ sposta in basso",
+    "less": "{axis}: un po' meno",
+    "more": "{axis}: un po' di più",
+    "value": "{v} mm",
+    "reset": "Azzera",
+    "save": "Salva"
+  }
 }

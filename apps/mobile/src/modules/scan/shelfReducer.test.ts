@@ -158,6 +158,16 @@ describe('network failure and retry', () => {
     expect(countPlaced(s.steps)).toBe(1);
   });
 
+  it('row_label_after_a_failure_keeps_retry', () => {
+    let s = run([read('BK:1', 0), { type: 'fail', isbn: 'BK:1' }]);
+    s = reduce(s, { type: 'row-label', code: 'SH:1.2' });
+    expect(s.failed).toBe('BK:1');
+    expect(s.feedback?.kind).toBe('rowLabel');
+    s = reduce(s, { type: 'retry' });
+    expect(s.busy).toBe(true);
+    expect(s.failed).toBeNull();
+  });
+
   it('ignores a retry when nothing failed', () => {
     expect(reduce(initialState, { type: 'retry' })).toBe(initialState);
   });

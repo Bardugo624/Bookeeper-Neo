@@ -68,7 +68,7 @@ jobs:
           ssh vps 'mkdir -p /opt/bookeeper'
           # The key travels on ssh's stdin only: never in a command line or the log.
           printf 'BOOKEEPER_GOOGLE_BOOKS_KEY=%s\n' "$GOOGLE_BOOKS_API_KEY" |
-            ssh vps 'umask 077; cat > /opt/bookeeper/.env; chmod 600 /opt/bookeeper/.env'
+            ssh vps 'umask 077; t=$(mktemp /opt/bookeeper/.env.XXXXXX) && trap "rm -f \"$t\"" EXIT && cat > "$t" && mv -f "$t" /opt/bookeeper/.env && chmod 600 /opt/bookeeper/.env'
           scp ops/vps/deploy/docker-compose.yml ops/vps/deploy/deploy.sh ops/vps/deploy/caddy.sh vps:/opt/bookeeper/
           scp "$SITE" vps:/opt/bookeeper/bookeeper.caddy
           ssh vps 'bash /opt/bookeeper/deploy.sh'

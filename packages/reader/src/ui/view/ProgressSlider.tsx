@@ -6,6 +6,8 @@ import styles from './ProgressSlider.module.css';
 export interface ProgressSliderProps {
   /** 0 to 1. */
   fraction: number;
+  /** On the last page: 100%. */
+  atEnd?: boolean;
   /** Where the chapters start, 0 to 1. */
   ticks: readonly number[];
   /** The chapter that holds a point of the book. */
@@ -20,7 +22,7 @@ const BIG_STEP = 0.1;
 /** How long the chosen point stays while the page catches up. */
 const HOLD_MS = 1500;
 
-export function ProgressSlider({ fraction, ticks, chapterAt, onSeek }: ProgressSliderProps) {
+export function ProgressSlider({ fraction, atEnd = false, ticks, chapterAt, onSeek }: ProgressSliderProps) {
   const t = useReaderT();
   const track = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<number | null>(null);
@@ -36,7 +38,7 @@ export function ProgressSlider({ fraction, ticks, chapterAt, onSeek }: ProgressS
   }, [held]);
 
   const shown = clamp(draft ?? held ?? fraction);
-  const percent = percentOf(shown);
+  const percent = percentOf(shown, draft === null && held === null ? atEnd : shown >= 1);
   const chapter = chapterAt(shown);
   const scrubbing = draft !== null;
 
@@ -126,7 +128,9 @@ export function ProgressSlider({ fraction, ticks, chapterAt, onSeek }: ProgressS
         onPointerCancel={onPointerCancel}
       >
         <div className={styles.rail}>
-          <div className={styles.fill} style={{ transform: `scaleX(${shown})` }} />
+          <div className={styles.fillClip}>
+            <div className={styles.fill} style={{ transform: `scaleX(${shown})` }} />
+          </div>
           {ticks.map((f) => (
             <span key={f} className={styles.tick} data-passed={f <= shown || undefined} style={{ left: `${f * 100}%` }} />
           ))}

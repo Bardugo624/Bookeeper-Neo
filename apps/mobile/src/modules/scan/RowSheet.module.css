@@ -1,0 +1,34 @@
+.code {
+  margin: 0;
+  color: var(--bk-text-strong);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.name {
+  margin: 4px 0 0;
+  color: var(--bk-text-strong);
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.room {
+  margin: 0;
+  color: var(--bk-text-muted);
+  font-size: 14px;
+}
+
+.message {
+  margin: 0;
+  color: var(--bk-text);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}

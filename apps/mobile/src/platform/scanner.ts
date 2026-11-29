@@ -1,6 +1,6 @@
 import type { BarcodeFormat, BarcodeResult, BarcodeScanner } from './types';
 
-export const FORMATS: readonly BarcodeFormat[] = ['ean_13', 'ean_8', 'upc_a', 'qr_code'];
+export const FORMATS: readonly BarcodeFormat[] = ['ean_13', 'ean_8', 'upc_a', 'qr_code', 'data_matrix'];
 
 interface DetectedBarcode {
   rawValue: string;
@@ -82,7 +82,7 @@ export const startWithZxing: ZxingStarter = async (video, onResult) => {
     import('@zxing/library'),
   ]);
   const hints = new Map<number, unknown>([
-    [DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.QR_CODE]],
+    [DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.QR_CODE, F.DATA_MATRIX]],
   ]);
   const reader = new BrowserMultiFormatReader(hints);
   const names = new Map<number, BarcodeFormat>([
@@ -90,6 +90,7 @@ export const startWithZxing: ZxingStarter = async (video, onResult) => {
     [F.EAN_8, 'ean_8'],
     [F.UPC_A, 'upc_a'],
     [F.QR_CODE, 'qr_code'],
+    [F.DATA_MATRIX, 'data_matrix'],
   ]);
   return reader.decodeFromVideoElement(video, (result) => {
     const format = result ? names.get(result.getBarcodeFormat()) : undefined;

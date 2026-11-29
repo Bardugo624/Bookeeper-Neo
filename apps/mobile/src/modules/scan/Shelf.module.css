@@ -182,3 +182,51 @@
 .actions > button {
   min-height: 44px;
 }
+
+.whereCode {
+  margin-right: 8px;
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: var(--bk-radius);
+  background: var(--bk-surface);
+  color: var(--bk-text-strong);
+}
+
+.cardMark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bk-accent-surface-strong);
+  color: var(--bk-on-accent-surface);
+}
+
+.cardText {
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cardSub {
+  margin: 2px 0 0;
+  color: var(--bk-text-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

@@ -17,27 +17,35 @@ function items(modules: AppModule[], group: NavItem['group']): Entry[] {
     .sort((a, b) => a.order - b.order);
 }
 
-function NavBadge({ use, labelKey }: { use: () => number | null; labelKey: string }) {
+function NavBadge({ use, labelKey, tone }: { use: () => number | null; labelKey: string; tone: 'warn' | 'accent' }) {
   const t = useT();
   const count = use();
   if (!count || count <= 0) return null;
   return (
-    <span className={styles.badge} role="img" aria-label={t(labelKey, { count })}>
+    <span className={cx(styles.badge, tone === 'accent' && styles.badgeAccent)} role="img" aria-label={t(labelKey, { count })}>
       {count}
     </span>
   );
 }
 
-function NavGroup({ list }: { list: Entry[] }) {
+function NavEntry({ n }: { n: Entry }) {
   const t = useT();
+  const visible = n.useVisible ? n.useVisible() : true;
+  if (!visible) return null;
+  return (
+    <NavLink to={n.to} {...tourAnchor(`nav.${n.id}`)} className={({ isActive }) => cx(styles.item, isActive && styles.active)}>
+      <Icon name={n.icon} size={17} />
+      <span className={styles.label}>{t(n.labelKey)}</span>
+      {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} tone={n.badgeTone ?? 'warn'} /> : null}
+    </NavLink>
+  );
+}
+
+function NavGroup({ list }: { list: Entry[] }) {
   return (
     <>
       {list.map((n) => (
-        <NavLink key={n.to} to={n.to} {...tourAnchor(`nav.${n.id}`)} className={({ isActive }) => cx(styles.item, isActive && styles.active)}>
-          <Icon name={n.icon} size={17} />
-          <span className={styles.label}>{t(n.labelKey)}</span>
-          {n.useBadge && n.badgeLabelKey ? <NavBadge use={n.useBadge} labelKey={n.badgeLabelKey} /> : null}
-        </NavLink>
+        <NavEntry key={n.to} n={n} />
       ))}
     </>
   );

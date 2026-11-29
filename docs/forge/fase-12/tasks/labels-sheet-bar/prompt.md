@@ -7,7 +7,7 @@ In `apps/desktop/src/modules/labels/`:
 - `SheetBar.tsx` e `.module.css`;
 - `sheetMath.ts` e `sheetMath.test.ts`;
 - `labelsDevice.ts` e `labelsDevice.test.ts`;
-- `sheetBar.test.tsx`;
+- `SheetBar.test.tsx`;
 - `LabelsPage.tsx`, per montare la barra.
 
 I testi in `labels.json` (it ed en).
@@ -29,6 +29,13 @@ I testi in `labels.json` (it ed en).
   - «Non ancora» torna al misuratore.
 - Il movimento: la larghezza dei tratti cambia in `--bk-dur` `--bk-ease`. Con `prefers-reduced-motion` cambia di colpo.
 
+## Nomi dei test
+`packages/ui/src/caseCollisions.test.ts` vieta due file della stessa cartella con nomi che differiscono solo per le maiuscole. Oggi:
+- `labelsPage.test.tsx` collide con `LabelsPage.tsx`: rinominalo `LabelsPage.test.tsx`;
+- il test della barra si chiama `SheetBar.test.tsx`, non `sheetBar.test.tsx`.
+
+Usa `git mv`. Il contenuto dei test non cambia per questo.
+
 ## Test
 - `sheetMath.test.ts`:
   - `one_sheet_from_cell_25`: dorso, nextCell 25, 22 etichette → 46 di 65, ne mancano 19;
@@ -36,12 +43,13 @@ I testi in `labels.json` (it ed en).
   - `exactly_full_sheet_starts_a_new_one_next_time`;
   - `advance_wraps`.
 - `labelsDevice.test.ts`: `defaults_when_storage_is_empty_or_broken` e `saves_format_next_cell_and_offset`.
-- `sheetBar.test.tsx`:
+- `SheetBar.test.tsx`:
   - `meter_follows_the_selection`;
   - `format_choice_is_remembered`;
   - `printed_yes_records_and_advances`;
   - `printed_not_yet_changes_nothing`.
 
 ## Acceptance criteria
+- `npx vitest run src/caseCollisions.test.ts` in `packages/ui` passa.
 - `npm test -w @bookeeper/desktop -- src/modules/labels` e `npm test -w @bookeeper/i18n` passano.
 - `npm run typecheck -w @bookeeper/desktop` passa.
