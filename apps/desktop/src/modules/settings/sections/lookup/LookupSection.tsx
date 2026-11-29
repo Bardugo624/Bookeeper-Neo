@@ -71,7 +71,9 @@ export function LookupSection() {
   } else {
     body = (
       <>
-        <DataTable label={t('settings.lookup.table')} columns={columns} rows={stats.data.providers} rowKey={(p) => p.id} />
+        <div className={styles.wide}>
+          <DataTable label={t('settings.lookup.table')} columns={columns} rows={stats.data.providers} rowKey={(p) => p.id} />
+        </div>
         <p className={styles.note}>{t('settings.lookup.since')}</p>
       </>
     );

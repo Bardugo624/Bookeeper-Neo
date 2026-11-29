@@ -4,7 +4,12 @@
   color: var(--bk-text-muted);
 }
 
+.wide {
+  width: 100%;
+}
+
 .loading {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
