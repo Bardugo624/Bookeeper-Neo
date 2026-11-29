@@ -157,6 +157,7 @@ pub fn parse(body: &str, isbn_13: &str) -> Result<Option<Metadata>, ProviderErro
         isbn_10: first_id("isbn_10").map(|s| s.to_uppercase()),
         cover_candidates: covers,
         sources: vec!["open-library".to_string()],
+        ..Metadata::default()
     }))
 }
 
