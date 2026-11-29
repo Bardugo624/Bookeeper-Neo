@@ -56,8 +56,29 @@ export function useBookEditor(
   // The form as it is now, not as it was when "Retry" was clicked.
   const latest = useRef(form.values);
   latest.current = form.values;
-  const touchedNow = useRef(form.touched);
-  touchedNow.current = form.touched;
+  // Fields the person changed by hand (even if emptied again). Writes of this hook are told apart
+  // through `own`: key -> value written, expected on the next render.
+  const edited = useRef(new Set<keyof BookFormValues>());
+  const own = useRef(new Map<keyof BookFormValues, unknown>());
+  const prevValues = useRef(form.values);
+  const resync = useRef(false);
+  if (prevValues.current !== form.values) {
+    const before = prevValues.current;
+    prevValues.current = form.values;
+    if (resync.current) {
+      resync.current = false;
+      own.current.clear();
+    } else {
+      for (const key of Object.keys(form.values) as Array<keyof BookFormValues>) {
+        if (form.values[key] === before[key]) continue;
+        if (own.current.has(key) && JSON.stringify(own.current.get(key)) === JSON.stringify(form.values[key])) {
+          own.current.delete(key);
+        } else {
+          edited.current.add(key);
+        }
+      }
+    }
+  }
   // Fields this hook wrote itself: one the person emptied afterwards is theirs, not to refill.
   const autofilled = useRef(new Set<keyof BookFormValues>());
   // Bumped when a different search starts, to restart the polling below.
@@ -79,19 +100,24 @@ export function useBookEditor(
   useEffect(() => {
     if (next === undefined || proposed.current) return;
     proposed.current = true;
-    if (typed === '') setValue('progressive', String(next));
+    if (typed === '') {
+      own.current.set('progressive', String(next));
+      setValue('progressive', String(next));
+    }
   }, [next, typed, setValue]);
 
   const start: UseBookEditor['start'] = ({ isbn, outcome: result }) => {
     searched.current = isbn;
     generation.current += 1;
     autofilled.current.clear();
+    edited.current.clear();
     setEpoch((n) => n + 1);
     setOutcome(result);
     const base = { ...form.values, isbn13: isbn.length === 13 ? isbn : '', isbn10: isbn.length === 10 ? isbn : '' };
     const filled = result?.kind === 'found' ? applyMetadata(base, result.metadata) : base;
     for (const key of Object.keys(filled) as Array<keyof BookFormValues>) {
       if (filled[key] !== form.values[key]) {
+        own.current.set(key, filled[key]);
         setValue(key, filled[key]);
         if (result?.kind === 'found') autofilled.current.add(key);
       }
@@ -106,8 +132,9 @@ export function useBookEditor(
       const v = now[key] as unknown;
       const empty = Array.isArray(v) ? v.every((x) => String(x).trim() === '') : v === '';
       if (!empty || filled[key] === now[key]) continue;
-      if (touchedNow.current[key] || autofilled.current.has(key)) continue;
+      if (edited.current.has(key) || autofilled.current.has(key)) continue;
       autofilled.current.add(key);
+      own.current.set(key, filled[key]);
       setValue(key, filled[key]);
     }
   };
@@ -124,11 +151,14 @@ export function useBookEditor(
       for (;;) {
         await new Promise((r) => setTimeout(r, POLL_MS));
         if (stop) return;
+        // The ISBN edited in the form itself: this search is no longer the person's book.
+        if (edited.current.has('isbn13') || edited.current.has('isbn10')) return;
         let report;
         try {
           report = await client.lookupIsbnReport(isbn, { partial: true });
         } catch {
-          return;
+          // A failed request is not the end: ask again at the next tick.
+          continue;
         }
         if (stop || asked !== generation.current) return;
         const complete = (report as { complete?: boolean }).complete !== false;
@@ -174,6 +204,9 @@ export function useBookEditor(
   const reset = () => {
     generation.current += 1;
     autofilled.current.clear();
+    edited.current.clear();
+    own.current.clear();
+    resync.current = true;
     searched.current = '';
     resetLookup();
     resetForm();
