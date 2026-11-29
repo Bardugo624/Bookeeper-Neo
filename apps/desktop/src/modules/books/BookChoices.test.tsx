@@ -1,6 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LocaleProvider } from '../../app';
+import { FieldChoices } from './FieldChoices';
 import { ok } from '../../session/fixtures';
 import { tagHandler } from '../tags/testkit';
 import { deweyGenre } from './deweyGenre';
@@ -61,6 +65,27 @@ describe('other versions of a field', () => {
     ]);
   });
 
+  it('the_version_in_use_has_the_check', async () => {
+    await lookedUp(withMeta({ alternatives: ALTERNATIVES }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre versioni (2)' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0].querySelector('svg')).not.toBeNull();
+    expect(items[1].querySelector('svg')).toBeNull();
+  });
+
+  it('the_check_follows_the_value_given_by_the_form', async () => {
+    const metadata = withMeta({ alternatives: ALTERNATIVES });
+    render(
+      <LocaleProvider locale="it">
+        <FieldChoices field="publisher" metadata={metadata as never} value="Einaudi" onPick={() => {}} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre versioni (2)' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0].querySelector('svg')).toBeNull();
+    expect(items[2].querySelector('svg')).not.toBeNull();
+  });
+
   it('choosing_a_version_writes_the_field', async () => {
     await lookedUp(withMeta({ alternatives: ALTERNATIVES }));
     await userEvent.click(await screen.findByRole('button', { name: 'Altre versioni (2)' }));
@@ -83,6 +108,21 @@ describe('suggested tags', () => {
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Tag scelti' })).getByText('Medioevo')).toBeInTheDocument());
     expect(within(group).queryByRole('button', { name: 'Medioevo' })).toBeNull();
     expect(within(group).getByRole('button', { name: 'Gialli' })).toBeInTheDocument();
+  });
+
+  it('suggested_tags_are_buttons_with_a_plus_and_a_border', async () => {
+    await lookedUp(withMeta({ subjects: ['Medioevo'] }));
+    const group = await screen.findByRole('group', { name: 'Suggeriti:' });
+    const button = within(group).getByRole('button', { name: 'Medioevo' });
+    expect(button.querySelector('svg')).not.toBeNull();
+    const css = readFileSync(join(process.cwd(), 'src/modules/books/BookForm.module.css'), 'utf8');
+    const rule = (sel: string) => css.match(new RegExp(`${sel.replace(/[.:()]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    const base = rule('.suggestedButton');
+    expect(base).toMatch(/min-height:\s*24px/);
+    expect(base).toMatch(/border:\s*1px solid var\(--bk-border-strong\)/);
+    const hover = rule('.suggestedButton:hover:not(:disabled)');
+    expect(hover).toMatch(/background:\s*var\(--bk-inset\)/);
+    expect(hover).toMatch(/color:\s*var\(--bk-text-strong\)/);
   });
 
   it('at_most_five_suggested_tags', async () => {

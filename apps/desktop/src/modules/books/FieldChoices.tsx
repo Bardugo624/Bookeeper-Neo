@@ -32,11 +32,13 @@ export interface FieldChoicesProps {
   field: ChoiceField;
   /** The lookup; absent when there was none (or the book is being edited). */
   metadata: Metadata | null | undefined;
+  /** What the form holds now; the check goes to the version equal to it. Absent: the lookup's own value. */
+  value?: string | string[] | number | null;
   onPick(field: ChoiceField, value: string | string[]): void;
 }
 
 /** "Other versions (2)": the values the other sources gave for a field, in a menu. Nothing without any. */
-export function FieldChoices({ field, metadata, onPick }: FieldChoicesProps) {
+export function FieldChoices({ field, metadata, value, onPick }: FieldChoicesProps) {
   const t = useT();
   const name = FIELDS[field];
   const others = metadata?.alternatives?.filter((a) => a.field === name) ?? [];
@@ -47,6 +49,9 @@ export function FieldChoices({ field, metadata, onPick }: FieldChoicesProps) {
     ...(current !== null ? [{ value: current, source: used ?? metadata.sources[0] ?? '' }] : []),
     ...others,
   ];
+  const now = value === undefined ? undefined : Array.isArray(value) ? value.join('; ') : String(value ?? '').trim();
+  const checked = (e: { value: string }, i: number): boolean =>
+    now === undefined ? i === 0 && current !== null : e.value.trim() === now;
   return (
     <div className={styles.choices}>
       <Menu
@@ -58,7 +63,9 @@ export function FieldChoices({ field, metadata, onPick }: FieldChoicesProps) {
         }
         items={entries.map((e, i) => ({
           id: `${i}`,
-          label: t('books.lookup.choices.item', { value: e.value, source: e.source ? sourceName(t, e.source) : '' }),
+          icon: checked(e, i) ? ('check' as const) : ('blank' as const),
+          label: e.value,
+          secondary: e.source ? t('books.lookup.choices.item', { value: '', source: sourceName(t, e.source) }).trim() : undefined,
           onSelect: () => onPick(field, choiceValue(field, e.value)),
         }))}
       />

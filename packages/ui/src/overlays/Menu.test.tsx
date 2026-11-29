@@ -87,3 +87,22 @@ it('does not leave two dividers in a row around a dangerous item', async () => {
 it('drops leading, trailing and doubled separators', async () => {
   expect(await menuShape([sep('a'), item('X'), sep('b'), sep('c'), item('Y'), sep('d')])).toEqual(['X', 'separator', 'Y']);
 });
+
+it('shows a secondary text after the label and keeps the indent of an item with a blank icon', async () => {
+  const user = userEvent.setup();
+  render(
+    <Menu
+      trigger={<button>Actions</button>}
+      items={[
+        { id: 'a', label: 'A', icon: 'check', secondary: '· Source', onSelect: () => {} },
+        { id: 'b', label: 'B', icon: 'blank', onSelect: () => {} },
+      ]}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  const [a, b] = await screen.findAllByRole('menuitem');
+  expect(a).toHaveTextContent('A · Source');
+  expect(a.querySelector('svg')).not.toBeNull();
+  expect(b.querySelector('svg')).toBeNull();
+  expect(b.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+});
