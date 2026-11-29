@@ -1,0 +1,27 @@
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+}
+
+.wide {
+  width: 100%;
+}
+
+.loading {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

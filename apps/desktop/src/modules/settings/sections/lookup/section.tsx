@@ -1,3 +1,4 @@
+import { roleCan } from '../../../../kit';
 import type { SettingsSection } from '../../types';
 import { LookupSection } from './LookupSection';
 
@@ -7,6 +8,6 @@ export const section: SettingsSection = {
   icon: 'search',
   order: 55,
   element: <LookupSection />,
-  // Desktop only: the phone has no settings page.
-  visible: ({ platform }) => platform === 'tauri',
+  // Whoever can write books can read how the sources perform; guests cannot.
+  visible: ({ role }) => roleCan(role, 'write'),
 };
