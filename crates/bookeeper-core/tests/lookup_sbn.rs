@@ -140,3 +140,126 @@ async fn an_sbn_error_is_reported_and_not_cached_as_not_found() {
     assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
     assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
 }
+
+// ---- retry and full record ----
+
+const SEARCH_FIXTURE: &str = include_str!("fixtures/sbn/search-9788804739494.json");
+const FULL_FIXTURE: &str = include_str!("fixtures/sbn/full-PAR1275530.json");
+const ERROR_FIXTURE: &str = include_str!("fixtures/sbn/error-solr.json");
+
+/// Serves the given (status, body) replies in order, one per connection; reports each request line.
+fn serve_seq(replies: Vec<(u16, String)>) -> (String, mpsc::Receiver<String>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for (status, body) in replies {
+            let Ok((mut s, _)) = listener.accept() else {
+                return;
+            };
+            let mut buf = [0u8; 4096];
+            let n = s.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let _ = tx.send(req.lines().next().unwrap_or("").to_string());
+            let resp = format!(
+                "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = s.write_all(resp.as_bytes());
+        }
+    });
+    (base, rx)
+}
+
+fn fast(base: &str) -> Sbn {
+    Sbn::with_base_url(reqwest::Client::new(), base)
+        .with_retry_delay(std::time::Duration::from_millis(5))
+}
+
+#[tokio::test]
+async fn an_error_reply_is_retried_once_and_then_succeeds() {
+    let (base, rx) = serve_seq(vec![
+        (200, ERROR_FIXTURE.to_string()),
+        (200, SEARCH_FIXTURE.to_string()),
+        (200, FULL_FIXTURE.to_string()),
+    ]);
+    let m = fast(&base).lookup(ISBN).await.unwrap().unwrap();
+    assert_eq!(m.title.as_deref(), Some("Il ciclo della cultura"));
+    let reqs: Vec<String> = rx.try_iter().collect();
+    assert_eq!(reqs.len(), 3, "{reqs:?}");
+    assert!(reqs[0].contains("search.json") && reqs[1].contains("search.json"));
+}
+
+#[tokio::test]
+async fn two_error_replies_are_an_error() {
+    let (base, rx) = serve_seq(vec![
+        (200, ERROR_FIXTURE.to_string()),
+        (200, ERROR_FIXTURE.to_string()),
+    ]);
+    let err = fast(&base).lookup(ISBN).await.unwrap_err();
+    assert!(err.0.contains("Error executing query"), "{}", err.0);
+    assert_eq!(rx.try_iter().count(), 2);
+}
+
+#[tokio::test]
+async fn a_5xx_is_retried() {
+    let (base, rx) = serve_seq(vec![
+        (503, String::new()),
+        (200, SEARCH_FIXTURE.to_string()),
+        (200, FULL_FIXTURE.to_string()),
+    ]);
+    assert!(fast(&base).lookup(ISBN).await.unwrap().is_some());
+    assert_eq!(rx.try_iter().count(), 3);
+}
+
+#[tokio::test]
+async fn the_full_record_adds_pages_language_series_and_dewey() {
+    let (base, rx) = serve_seq(vec![
+        (200, SEARCH_FIXTURE.to_string()),
+        (200, FULL_FIXTURE.to_string()),
+    ]);
+    let m = fast(&base).lookup(ISBN).await.unwrap().unwrap();
+    assert_eq!(m.page_count, Some(947));
+    assert_eq!(m.language.as_deref(), Some("it"));
+    assert_eq!(m.series.as_deref(), Some("Oscar draghi. Urania"));
+    assert_eq!(m.dewey.as_deref(), Some("823.914"));
+    assert_eq!(m.subjects, vec!["Narrativa inglese, 1945-1999".to_string()]);
+    assert_eq!(m.publisher.as_deref(), Some("Mondadori"));
+    let reqs: Vec<String> = rx.try_iter().collect();
+    assert!(
+        reqs[1].starts_with("GET /opacmobilegw/full.json?bid=IT%5CICCU%5CPAR%5C1275530 "),
+        "{}",
+        reqs[1]
+    );
+}
+
+#[tokio::test]
+async fn a_failed_full_record_keeps_the_brief_data() {
+    let (base, _rx) = serve_seq(vec![
+        (200, SEARCH_FIXTURE.to_string()),
+        (500, String::new()),
+    ]);
+    let m = fast(&base).lookup(ISBN).await.unwrap().unwrap();
+    assert_eq!(m.title.as_deref(), Some("Il ciclo della cultura"));
+    assert_eq!(m.publisher.as_deref(), Some("Mondadori"));
+    assert_eq!(m.page_count, None);
+    assert_eq!(m.dewey, None);
+}
+
+#[test]
+fn nonsorting_marks_are_stripped_from_the_title() {
+    let body = RECORD.replace(
+        "Il ciclo della cultura",
+        "\u{98}Il\u{9c} ciclo della cultura",
+    );
+    let m = bookeeper_core::lookup::sbn::parse(&body, ISBN)
+        .unwrap()
+        .unwrap();
+    assert_eq!(m.title.as_deref(), Some("Il ciclo della cultura"));
+}
+
+#[test]
+fn sbn_is_the_national_library_for_italian_prefixes() {
+    let p = Sbn::new(reqwest::Client::new());
+    assert_eq!(p.regions(), &["97888", "97912"]);
+}
