@@ -144,14 +144,18 @@
         "sbn": "SBN (Italian national catalogue)",
         "google-books": "Google Books",
         "open-library": "Open Library",
-        "loc": "Library of Congress"
+        "loc": "Library of Congress",
+        "dnb": "Deutsche Nationalbibliothek",
+        "bnf": "Bibliothèque nationale de France",
+        "bne": "Biblioteca Nacional de España"
       },
       "status": {
         "found": "Found",
         "empty": "No record",
         "down": "Not responding",
         "limit": "Limit reached",
-        "notSet": "Key not set"
+        "notSet": "Key not set",
+        "waiting": "Waiting"
       }
     }
   },

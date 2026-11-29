@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installIntersectionObserver } from './testkit';
 import { ok } from '../../session/fixtures';
-import { ISBN, METADATA, lookUp, openNewBook, renderWithWrites, sent } from './writeKit';
+import { ISBN, METADATA, lookUp, openGroup, openNewBook, renderWithWrites, sent } from './writeKit';
 
 beforeEach(() => {
   localStorage.clear();
@@ -139,5 +139,80 @@ describe('the sources box in the ISBN step', () => {
     slow.release();
     await waitFor(() => expect(screen.getByLabelText('Google Books: trovato')).toBeInTheDocument());
     expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('Dune');
+  });
+});
+
+describe('sources arriving while the search goes on', () => {
+  const answers = (...list: unknown[]) => {
+    let n = 0;
+    return () => ok(list[Math.min(n++, list.length - 1)]);
+  };
+  const first = { metadata: { ...METADATA, publisher: null, page_count: null }, complete: false, providers: [
+    { id: 'sbn', status: 'found' }, { id: 'dnb', status: 'pending' },
+  ] };
+  const later = { metadata: METADATA, complete: true, providers: [
+    { id: 'sbn', status: 'found' }, { id: 'dnb', status: 'found' },
+  ] };
+
+  it('pending_sources_show_waiting_then_their_outcome', async () => {
+    renderWithWrites({ books: [] }, { [REPORT]: answers(first, later) });
+    await openNewBook();
+    await lookUp();
+    expect(await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Deutsche Nationalbibliothek: trovato', {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it('the_form_fills_on_the_first_metadata', async () => {
+    renderWithWrites({ books: [] }, { [REPORT]: answers(first, later) });
+    await openNewBook();
+    await lookUp();
+    expect(await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Titolo' })).toHaveValue('Il nome della rosa');
+  });
+
+  it('later_arrivals_fill_only_untouched_empty_fields', async () => {
+    renderWithWrites({ books: [] }, { [REPORT]: answers(first, later) });
+    await openNewBook();
+    await lookUp();
+    expect(await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa')).toBeInTheDocument();
+    const title = screen.getByRole('textbox', { name: 'Titolo' });
+    await userEvent.clear(title);
+    await userEvent.type(title, 'Dune');
+    await screen.findByLabelText('Deutsche Nationalbibliothek: trovato', {}, { timeout: 3000 });
+    expect(title).toHaveValue('Dune');
+    await openGroup('Edizione');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Editore' })).toHaveValue('Bompiani'));
+  });
+
+  it('an_old_server_without_complete_stops_after_one_call', async () => {
+    const { platform } = renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata: METADATA, providers: providers('found') }) });
+    await openNewBook();
+    await lookUp();
+    await screen.findByRole('heading', { name: 'Fonti' });
+    await new Promise((r) => setTimeout(r, 900));
+    expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)).toHaveLength(1);
+    expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)[0]!.path).toContain('partial=true');
+  });
+
+  it('closing_the_dialog_stops_the_polling', async () => {
+    const { platform } = renderWithWrites({ books: [] }, { [REPORT]: answers(first) });
+    await openNewBook();
+    await lookUp();
+    await screen.findByLabelText('Deutsche Nationalbibliothek: in attesa');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const count = sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`).length;
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(sent(platform, 'GET', `/api/v1/lookup/isbn/${ISBN}/report`)).toHaveLength(count);
+  });
+
+  it('new_sources_have_their_names', async () => {
+    const metadata = { ...METADATA, sources: ['dnb', 'bnf', 'bne'] };
+    renderWithWrites({ books: [] }, { [REPORT]: () => ok({ metadata, providers: providers('empty') }) });
+    await openNewBook();
+    await lookUp();
+    expect(await screen.findByText(/Dati trovati da/)).toHaveTextContent(
+      'Deutsche Nationalbibliothek, Bibliothèque nationale de France, Biblioteca Nacional de España',
+    );
   });
 });
