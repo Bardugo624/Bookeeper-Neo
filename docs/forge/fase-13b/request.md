@@ -8,3 +8,8 @@ I P3 rimasti dopo la release 2.5.0, per la build hotfix successiva.
 
 ## Dalla fase 12B
 - `apps/desktop/src/modules/labels/LabelsPage.tsx:83` — se si cambia il filtro «Mobile» mentre c'è la domanda «Le hai stampate?», le righe nascoste dal filtro sfumano come se fossero state stampate.
+
+## Dal documentarista (riquadro «Fonti»)
+- «Riprova» sul telefono è un `Button` `sm` alto 30 px: il minimo approvato sul telefono è 44 × 44.
+- «Riprova» è un bottone `ghost` con il fondo `--bk-inset` al passaggio, dentro un riquadro `--bk-inset`: al passaggio cambia solo il colore del testo.
+- Il menu «Altre versioni», aperto in fondo al dialogo, copre i bottoni «Salva».
