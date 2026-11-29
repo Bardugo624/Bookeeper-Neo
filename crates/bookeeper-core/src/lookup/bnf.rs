@@ -1,7 +1,7 @@
 //! Bibliothèque nationale de France (SRU, Dublin Core).
 
 use super::marc::{fetch, find, sru_document, year_in, Node};
-use super::text::{lang_639_1, natural_name, pages_from};
+use super::text::{lang_639_1, natural_name, pages_from, role_after_stop};
 use super::{Metadata, Provider, ProviderError};
 
 const DEFAULT_BASE: &str = "https://catalogue.bnf.fr";
@@ -56,9 +56,12 @@ fn values(dc: &Node, name: &str) -> Vec<String> {
     dc.kids(name).filter_map(Node::text_of).collect()
 }
 
-/// «Saint-Exupéry, Antoine de (1900-1944). Auteur du texte» → the role after the dates.
+/// «Saint-Exupéry, Antoine de (1900-1944). Auteur du texte» → the role after the dates (or after the full stop when there are none).
 fn role_of(creator: &str) -> Option<&str> {
-    let after = creator.rsplit_once(')')?.1;
+    let Some((_, after)) = creator.rsplit_once(')') else {
+        // No dates: the role follows the name after a full stop.
+        return role_after_stop(creator);
+    };
     let role = after.trim_matches(|c: char| c == '.' || c.is_whitespace());
     (!role.is_empty()).then_some(role)
 }

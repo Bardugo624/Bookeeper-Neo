@@ -189,18 +189,27 @@ impl Inner {
             });
             (report, all_settled, unsettled)
         };
-        if report.metadata.is_some() {
-            self.store(
-                &isbn_13,
-                report.metadata.clone(),
-                &report.providers,
-                now,
-                POSITIVE_TTL,
-            );
-        } else if all_settled {
-            self.store(&isbn_13, None, &report.providers, now, NEGATIVE_TTL);
+        // A search that a fresh one has replaced leaves the cache and the memory alone: the
+        // flights table is held while writing, so the replacement cannot slip in between.
+        let flights = self.flights.lock();
+        let current = flights.as_ref().map_or(true, |f| {
+            f.get(&isbn_13).is_some_and(|f| Arc::ptr_eq(&f.tx, &tx))
+        });
+        if current {
+            if report.metadata.is_some() {
+                self.store(
+                    &isbn_13,
+                    report.metadata.clone(),
+                    &report.providers,
+                    now,
+                    POSITIVE_TTL,
+                );
+            } else if all_settled {
+                self.store(&isbn_13, None, &report.providers, now, NEGATIVE_TTL);
+            }
+            self.remember(&isbn_13, now, unsettled);
         }
-        self.remember(&isbn_13, now, unsettled);
+        drop(flights);
         tx.send_modify(|p| p.done = Some(report));
         drop(guard);
     }
