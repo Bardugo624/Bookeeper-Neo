@@ -60,11 +60,18 @@ pub fn due(conn: &Connection, now: i64, limit: usize) -> rusqlite::Result<Vec<Du
 
 /// A search failed again: `attempts` goes up and `next_at` moves on (30 min, 2 h, 6 h, 24 h).
 /// At the seventh attempt the row is removed. Returns true when the row is still queued.
-pub fn back_off(conn: &Connection, book_id: &str, now: i64) -> rusqlite::Result<bool> {
+/// The row counts only while it still carries `isbn_13`; a row re-queued for another ISBN
+/// meanwhile is left alone.
+pub fn back_off(
+    conn: &Connection,
+    book_id: &str,
+    isbn_13: &str,
+    now: i64,
+) -> rusqlite::Result<bool> {
     let attempts: Option<i64> = conn
         .query_row(
-            "SELECT attempts FROM lookup_retries WHERE book_id = ?1",
-            [book_id],
+            "SELECT attempts FROM lookup_retries WHERE book_id = ?1 AND isbn_13 = ?2",
+            params![book_id, isbn_13],
             |r| r.get(0),
         )
         .optional()?;
@@ -90,13 +97,39 @@ fn blank(s: &Option<String>) -> bool {
 
 /// Fills only the empty fields of the book (subtitle, authors, publisher, year, pages,
 /// language, description), takes the row out of the queue and records `book.completed`.
-/// The title and anything already written stay as they are. Returns false when the book is gone.
+/// The title and anything already written stay as they are. Returns false when the book is
+/// gone or its queued ISBN is no longer `isbn_13`. All writes share one transaction.
 pub fn complete(
     conn: &Connection,
     book_id: &str,
+    isbn_13: &str,
     meta: &Metadata,
     now: i64,
 ) -> rusqlite::Result<bool> {
+    let tx = conn.unchecked_transaction()?;
+    let done = complete_in(&tx, book_id, isbn_13, meta, now)?;
+    tx.commit()?;
+    Ok(done)
+}
+
+fn complete_in(
+    conn: &Connection,
+    book_id: &str,
+    isbn_13: &str,
+    meta: &Metadata,
+    now: i64,
+) -> rusqlite::Result<bool> {
+    // The ISBN may have changed (or the row been dropped) while the search was running.
+    let queued: Option<String> = conn
+        .query_row(
+            "SELECT isbn_13 FROM lookup_retries WHERE book_id = ?1",
+            [book_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if queued.as_deref() != Some(isbn_13) {
+        return Ok(false);
+    }
     type Row = (
         String,
         String,
@@ -270,36 +303,44 @@ async fn fill_cover(state: &AppState, book_id: &str, candidates: &[String], now:
             continue;
         };
         let dir = state.files.covers_dir.clone();
-        let (id, color) = (book_id.to_string(), p.color);
-        let jpeg = p.jpeg;
-        let wrote = tokio::task::spawn_blocking({
-            let (dir, id) = (dir.clone(), id.clone());
-            move || {
-                std::fs::create_dir_all(&dir)
-                    .and_then(|_| crate::covers::write_atomic(&dir, &id, &jpeg))
-            }
+        let Some(target) = crate::covers::cover_path(&dir, book_id) else {
+            return;
+        };
+        let tmp = dir.join(format!(".tmp-{}", uuid::Uuid::now_v7()));
+        let (wtmp, wdir, jpeg) = (tmp.clone(), dir.clone(), p.jpeg);
+        let wrote = tokio::task::spawn_blocking(move || {
+            std::fs::create_dir_all(&wdir)?;
+            std::fs::write(&wtmp, jpeg)
         })
         .await;
         if !matches!(wrote, Ok(Ok(()))) {
+            let _ = std::fs::remove_file(&tmp);
             return;
         }
-        let file = format!("{id}.jpg");
-        let (id2, dir2) = (id.clone(), dir);
-        let updated = state
+        let (id, color, file) = (book_id.to_string(), p.color, format!("{book_id}.jpg"));
+        let (rtmp, rtarget) = (tmp.clone(), target);
+        // Row update and file move share one closure (single connection), so a cover
+        // uploaded meanwhile is never overwritten: then the update matches nothing.
+        let moved = state
             .db
             .run(move |c| {
-                c.execute(
-                    "UPDATE books SET cover_file = ?1, cover_color = ?2, updated_at = MAX(updated_at, ?3) \
-                     WHERE id = ?4 AND cover_file IS NULL",
-                    params![file, color, now, id2],
-                )
+                let tx = c.transaction()?;
+                let n = tx.execute(
+                    "UPDATE books SET cover_file = ?1, cover_color = ?2, \
+                     updated_at = MAX(updated_at, ?3) WHERE id = ?4 AND cover_file IS NULL",
+                    params![file, color, now, id],
+                )?;
+                if n == 0 {
+                    return Ok(false);
+                }
+                std::fs::rename(&rtmp, &rtarget)
+                    .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+                tx.commit()?;
+                Ok(true)
             })
             .await;
-        if !matches!(updated, Ok(1)) {
-            // The book is gone, or got a cover meanwhile: do not leave a stray file.
-            if matches!(updated, Ok(0)) {
-                crate::covers::remove_files(&dir2, &[id]);
-            }
+        if !matches!(moved, Ok(true)) {
+            let _ = std::fs::remove_file(&tmp);
         }
         return;
     }
@@ -325,15 +366,19 @@ pub async fn tick(state: &AppState, now: i64) -> usize {
             )
         });
         if failing {
-            let id = row.book_id.clone();
-            if let Err(e) = state.db.run(move |c| back_off(c, &id, now)).await {
+            let (id, isbn) = (row.book_id.clone(), row.isbn_13.clone());
+            if let Err(e) = state.db.run(move |c| back_off(c, &id, &isbn, now)).await {
                 tracing::warn!(error = %e, "lookup queue: cannot move the row");
             }
             continue;
         }
         let meta = report.metadata.unwrap_or_default();
-        let (id, m) = (row.book_id.clone(), meta.clone());
-        match state.db.run(move |c| complete(c, &id, &m, now)).await {
+        let (id, m, isbn) = (row.book_id.clone(), meta.clone(), row.isbn_13.clone());
+        match state
+            .db
+            .run(move |c| complete(c, &id, &isbn, &m, now))
+            .await
+        {
             Ok(true) => {
                 completed += 1;
                 fill_cover(state, &row.book_id, &meta.cover_candidates, now).await;
