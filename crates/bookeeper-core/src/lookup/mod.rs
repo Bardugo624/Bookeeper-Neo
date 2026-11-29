@@ -10,8 +10,10 @@ use utoipa::ToSchema;
 pub mod annas;
 pub mod bne;
 pub mod bnf;
+mod breaker;
 pub mod dnb;
 pub mod google;
+mod live;
 pub mod loc;
 mod marc;
 pub mod merge;
@@ -23,8 +25,10 @@ mod text;
 pub use annas::AnnasArchive;
 pub use bne::Bne;
 pub use bnf::Bnf;
+pub use breaker::ProviderStats;
 pub use dnb::Dnb;
 pub use google::GoogleBooks;
+pub use live::PartialReport;
 pub use loc::LibraryOfCongress;
 pub use openlibrary::OpenLibrary;
 pub use sbn::Sbn;
@@ -166,9 +170,19 @@ struct Cache {
 }
 
 pub struct LookupService {
+    inner: Arc<Inner>,
+}
+
+/// Shared with the running searches, which outlive the callers that started them.
+struct Inner {
     providers: Vec<Arc<dyn Provider>>,
+    sources: Vec<routing::Source>,
     cache: Mutex<Cache>,
     timeout: Duration,
+    breaker: breaker::Breaker,
+    flights: Mutex<HashMap<String, live::Flight>>,
+    unsettled: Mutex<HashMap<String, (i64, bool)>>,
+    since: i64,
 }
 
 impl LookupService {
@@ -193,26 +207,50 @@ impl LookupService {
     }
 
     pub fn with_providers(providers: Vec<Arc<dyn Provider>>) -> Self {
+        let sources = providers
+            .iter()
+            .map(|p| routing::Source {
+                name: p.name(),
+                regions: routing::effective_regions(p.name(), p.regions()),
+            })
+            .collect();
+        let since = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
         Self {
-            providers,
-            cache: Mutex::new(Cache::default()),
-            timeout: PROVIDER_TIMEOUT,
+            inner: Arc::new(Inner {
+                providers,
+                sources,
+                cache: Mutex::new(Cache::default()),
+                timeout: PROVIDER_TIMEOUT,
+                breaker: breaker::Breaker::default(),
+                flights: Mutex::new(HashMap::new()),
+                unsettled: Mutex::new(HashMap::new()),
+                since,
+            }),
         }
     }
 
     /// Overrides the per-provider time limit (8 s by default).
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.timeout = timeout;
+        }
         self
     }
 
     pub fn provider_names(&self) -> Vec<&'static str> {
-        self.providers.iter().map(|p| p.name()).collect()
+        self.inner.providers.iter().map(|p| p.name()).collect()
     }
 
     /// Number of cached ISBNs (positive and negative).
     pub fn cache_len(&self) -> usize {
-        self.cache.lock().map(|c| c.map.len()).unwrap_or(0)
+        self.inner.cache.lock().map(|c| c.map.len()).unwrap_or(0)
+    }
+
+    /// Unix seconds at which the counters of [`stats`](Self::stats) started.
+    pub fn since(&self) -> i64 {
+        self.inner.since
     }
 
     /// Merged metadata for the ISBN.
@@ -220,113 +258,57 @@ impl LookupService {
         self.lookup_report(isbn_13, fresh, now).await.metadata
     }
 
-    /// Merged metadata and the status of each visible source.
+    /// Merged metadata and the status of each visible source; waits for the end of the search.
     pub async fn lookup_report(&self, isbn_13: &str, fresh: bool, now: i64) -> LookupReport {
-        if !fresh {
-            if let Ok(cache) = self.cache.lock() {
-                if let Some(e) = cache.map.get(isbn_13) {
-                    if e.expires_at > now {
-                        return LookupReport {
-                            metadata: e.value.clone(),
-                            providers: e.providers.clone(),
-                        };
-                    }
-                }
-            }
-        }
+        self.lookup_partial(isbn_13, fresh, now, Duration::MAX)
+            .await
+            .report
+    }
+}
 
-        let sources: Vec<routing::Source> = self
-            .providers
-            .iter()
-            .map(|p| routing::Source {
-                name: p.name(),
-                regions: routing::effective_regions(p.name(), p.regions()),
-            })
-            .collect();
+impl Inner {
+    fn cached(&self, isbn_13: &str, now: i64) -> Option<LookupReport> {
+        let cache = self.cache.lock().ok()?;
+        let e = cache.map.get(isbn_13).filter(|e| e.expires_at > now)?;
+        Some(LookupReport {
+            metadata: e.value.clone(),
+            providers: e.providers.clone(),
+        })
+    }
 
-        // First round: general sources and the library of the prefix. The others only when
-        // that gave no title.
-        let mut asked = routing::first_round(isbn_13, &sources);
-        let mut answers: Vec<(usize, SourceStatus, Option<Metadata>)> =
-            self.ask(isbn_13, &asked).await;
-        let has_title = |answers: &[(usize, SourceStatus, Option<Metadata>)]| {
-            merge_answers(isbn_13, &sources, answers).is_some()
-        };
-        if !has_title(&answers) {
-            let second = routing::second_round(isbn_13, &sources);
-            answers.extend(self.ask(isbn_13, &second).await);
-            asked.extend(second);
-        }
-
-        let merged = merge_answers(isbn_13, &sources, &answers);
+    /// The report for the answers so far; sources asked but not yet answered are `Pending`.
+    /// The second value is true when every listed source is settled.
+    fn build_report(
+        &self,
+        isbn_13: &str,
+        asked: &[usize],
+        answers: &[(usize, SourceStatus, Option<Metadata>)],
+    ) -> (LookupReport, bool) {
+        let merged = merge_answers(isbn_13, &self.sources, answers);
         // Anna's Archive is never listed and never decides a "not found".
         let mut providers = Vec::new();
         let mut all_settled = true;
-        for i in routing::report_order(isbn_13, &sources, &asked) {
-            if sources[i].name == HIDDEN_PROVIDER {
+        for i in routing::report_order(isbn_13, &self.sources, asked) {
+            if self.sources[i].name == HIDDEN_PROVIDER {
                 continue;
             }
             let status = answers
                 .iter()
                 .find(|(j, _, _)| *j == i)
-                .map_or(SourceStatus::Error, |(_, s, _)| *s);
+                .map_or(SourceStatus::Pending, |(_, s, _)| *s);
             all_settled &= status.settled();
             providers.push(ProviderStatus {
-                id: sources[i].name.to_string(),
+                id: self.sources[i].name.to_string(),
                 status,
             });
         }
-        if merged.is_some() {
-            self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
-        } else if all_settled {
-            self.store(isbn_13, None, &providers, now, NEGATIVE_TTL);
-        }
-        LookupReport {
-            metadata: merged,
-            providers,
-        }
-    }
-
-    /// Asks the given providers (indices) in parallel; answers come back in the same order.
-    async fn ask(
-        &self,
-        isbn_13: &str,
-        which: &[usize],
-    ) -> Vec<(usize, SourceStatus, Option<Metadata>)> {
-        let mut tasks = Vec::with_capacity(which.len());
-        for &i in which {
-            let p = Arc::clone(&self.providers[i]);
-            let isbn = isbn_13.to_string();
-            let limit = self.timeout;
-            tasks.push(tokio::spawn(async move {
-                if !p.configured() {
-                    return (SourceStatus::NotConfigured, None);
-                }
-                match tokio::time::timeout(limit, p.lookup(&isbn)).await {
-                    Ok(Ok(Some(m))) => (SourceStatus::Found, Some(m)),
-                    Ok(Ok(None)) => (SourceStatus::Empty, None),
-                    Ok(Err(e)) => {
-                        tracing::debug!(provider = p.name(), "lookup failed");
-                        let st = if e.is_rate_limited() {
-                            SourceStatus::RateLimited
-                        } else {
-                            SourceStatus::Error
-                        };
-                        (st, None)
-                    }
-                    Err(_) => {
-                        tracing::debug!(provider = p.name(), "lookup timed out");
-                        (SourceStatus::Timeout, None)
-                    }
-                }
-            }));
-        }
-        let mut out = Vec::with_capacity(which.len());
-        for (&i, t) in which.iter().zip(tasks) {
-            let (status, m) = t.await.unwrap_or((SourceStatus::Error, None));
-            out.push((i, status, m));
-        }
-        out
+        (
+            LookupReport {
+                metadata: merged,
+                providers,
+            },
+            all_settled,
+        )
     }
 
     fn store(
