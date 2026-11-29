@@ -51,11 +51,21 @@ it('pending_row_has_the_hollow_dot_and_its_label', () => {
   expect(dot.className).toMatch(/pending/);
 });
 
-it('pending_pulse_lives_inside_the_motion_query', () => {
+it('pending_ring_uses_text_faint', () => {
   const css = readFileSync('src/book/SourceList.module.css', 'utf8');
-  const outside = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  expect(/\.pending\s*\{[^}]*border-color:\s*var\(--bk-text-faint\)/.exec(css)).not.toBeNull();
+});
+
+it('pending_pulse_matches_the_kit', () => {
+  const css = readFileSync('src/book/SourceList.module.css', 'utf8');
+  const media = /@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*)\}\s*$/.exec(css);
+  expect(media).not.toBeNull();
+  const inside = media![1]!;
+  const outside = css.replace(inside, '');
   expect(outside).not.toMatch(/animation\s*:/);
-  const block = /@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?animation:[^;]*1\.2s/.exec(css);
-  expect(block).not.toBeNull();
-  expect(css).toMatch(/opacity:\s*0\.45/);
+  expect(outside).not.toMatch(/@keyframes/);
+  expect(inside).toMatch(/animation:\s*source-pending-pulse 1400ms var\(--bk-ease\) infinite alternate;/);
+  expect(inside).toMatch(/@keyframes source-pending-pulse/);
+  expect(inside).toMatch(/opacity:\s*0\.45/);
+  expect(inside).toMatch(/animation:\s*source-dot-in var\(--bk-dur\)/);
 });
