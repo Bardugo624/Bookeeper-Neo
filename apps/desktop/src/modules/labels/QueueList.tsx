@@ -62,7 +62,7 @@ function Place({ e }: { e: Entry }) {
   );
 }
 
-function Row({ e, on, onToggle }: { e: Entry; on: boolean; onToggle(): void }) {
+function Row({ e, on, leaving, onToggle }: { e: Entry; on: boolean; leaving: boolean; onToggle(): void }) {
   const t = useT();
   const title = entryTitle(e, t);
   const sub = e.kind === 'book' ? e.book.authors.join(', ') : (e.row.room_name ?? t('labels.row.sub'));
@@ -73,7 +73,7 @@ function Row({ e, on, onToggle }: { e: Entry; on: boolean; onToggle(): void }) {
         ? t('labels.row.number', { n: e.book.progressive_number })
         : t('labels.row.newNumber');
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-leaving={leaving ? 'true' : undefined}>
       <Box label={t('labels.row.select', { title })} state={on} onToggle={onToggle} />
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>
@@ -91,13 +91,15 @@ export interface QueueListProps {
   unitName?: string | null;
   /** Keys of the entries that are not ticked. */
   off: ReadonlySet<string>;
+  /** Keys of the printed entries that fade out before the list drops them. */
+  leaving?: ReadonlySet<string>;
   open: ReadonlySet<GroupId>;
   onToggleEntry(key: string): void;
   onToggleGroup(group: Group): void;
   onToggleOpen(id: GroupId): void;
 }
 
-function GroupSection({ group, unitName, off, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
+function GroupSection({ group, unitName, off, leaving, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
   const t = useT();
   const headId = useId();
   const total = group.entries.length;
@@ -119,7 +121,7 @@ function GroupSection({ group, unitName, off, open, onToggleEntry, onToggleGroup
       </div>
       <ul className={styles.list} aria-labelledby={headId}>
         {shown.map((e) => (
-          <Row key={e.key} e={e} on={!off.has(e.key)} onToggle={() => onToggleEntry(e.key)} />
+          <Row key={e.key} e={e} on={!off.has(e.key)} leaving={leaving?.has(e.key) ?? false} onToggle={() => onToggleEntry(e.key)} />
         ))}
         {hidden > 0 || (expanded && total > COLLAPSED_ROWS) ? (
           <li className={styles.moreRow}>

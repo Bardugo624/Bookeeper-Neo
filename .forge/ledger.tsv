@@ -1126,3 +1126,11 @@
 2026-11-28T23:21:48Z	bookeeper-fase-12a	review-phone-retry	qa	opus	PASS	-	-	-	45
 2026-11-28T23:35:15Z	bookeeper-fase-12a	review-verify	dwarf	sonnet	-	-	-	-	62
 2026-11-28T23:35:50Z	bookeeper-fase-12a	review-verify	qa	opus	PASS	-	-	-	23
+2026-11-29T01:42:13Z	bookeeper-fase-12b	hotfix-phone-p3	dwarf	sonnet	-	-	-	-	50
+2026-11-29T01:43:11Z	bookeeper-fase-12b	hotfix-phone-p3	qa	opus	PASS	-	-	-	48
+2026-11-29T01:43:52Z	bookeeper-fase-12b	hotfix-labels-style	dwarf	sonnet	-	trap	a fresh worktree has no node modules so vitest fails to load vite config ts until npm ci offline runs at the root	a fresh worktree has no node_modules, so vitest fails to load `vite.config.ts` until `npm ci --offline` runs at the root [apps/desktop/vite.config.ts]	150	1
+2026-11-29T01:45:55Z	bookeeper-fase-12b	hotfix-labels-style	qa	opus	PASS	-	-	-	113
+2026-11-29T01:47:10Z	bookeeper-fase-12b	hotfix-dialog-size	dwarf	sonnet	-	-	-	-	66
+2026-11-29T01:48:02Z	bookeeper-fase-12b	hotfix-dialog-size	qa	opus	PASS	-	-	-	41
+2026-11-29T01:54:21Z	bookeeper-fase-12b	hotfix-search-turns	dwarf	sonnet	-	trap	e2e longtask observers must be installed in the reader frame via page frames the host page sees none because the search runs in	e2e longtask observers must be installed in the reader frame via `page.frames()`; the host page sees none, because the search runs in… [packages/reader/e2e/run.mjs]	779	1
+2026-11-29T01:57:06Z	bookeeper-fase-12b	hotfix-search-turns	qa	opus	PASS	-	-	-	154

@@ -95,6 +95,10 @@ approvati qui sotto). Regole:
   pannello anima (Web Animations, `--bk-dur-slow` `--bk-ease`, centrato)
   quando il contenuto cambia, e la larghezza passa tra `default` e `wide`
   (unica deroga per altezza e larghezza). Le barre (`FillBar`) animano con `scaleX`, origin left.
+  Il misuratore delle etichette (`SheetBar`, `.used`/`.mine`/`.free`) anima
+  la `width` dei tre tratti (`--bk-dur` `--bk-ease`): è l'unica eccezione
+  di larghezza fuori dal `Dialog`, perché è la firma della pagina Etichette.
+  Le schede del primo uso (`.unit`) invece cambiano sfondo e bordo di colpo.
 - Entrance condivisa `bk-rise` (fade + alza 6px); lo stagger si fa con `--i`.
   Il default è visibile: l'animazione parte da `from{}`.
 - Uscite più brevi delle entrate.
