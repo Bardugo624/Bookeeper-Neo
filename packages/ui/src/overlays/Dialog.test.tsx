@@ -158,6 +158,11 @@ describe('motion', () => {
     expect(screen.getByRole('dialog').className).not.toMatch(/wide/);
   });
 
+  it('xl_size_sets_the_wide_class', () => {
+    render(<Dialog {...base} open size="xl" />);
+    expect(screen.getByRole('dialog').className).toMatch(/xl/);
+  });
+
   it('animates the height from the old to the new value', () => {
     setup();
     render(<Dialog {...base} open />);
