@@ -5,6 +5,7 @@
     "appearance": "Appearance",
     "account": "Account",
     "library": "Library",
+    "lookup": "ISBN sources",
     "about": "About"
   },
   "danger": {
@@ -75,6 +76,15 @@
       "description": "Sign out of this library to open another one or create a new one.",
       "action": "Use another library"
     }
+  },
+  "lookup": {
+    "title": "ISBN sources",
+    "description": "How the sources used to look up a book are doing.",
+    "table": "ISBN source performance",
+    "columns": { "source": "Source", "state": "Status", "found": "Found", "avg": "Average time" },
+    "state": { "active": "Active", "paused": "Paused until {time}", "notSet": "Key to configure" },
+    "foundOf": "{found} of {calls}",
+    "since": "Since the server started."
   },
   "about": {
     "title": "Versions",

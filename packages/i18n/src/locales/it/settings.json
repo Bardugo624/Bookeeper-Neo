@@ -5,6 +5,7 @@
     "appearance": "Aspetto",
     "account": "Account",
     "library": "Libreria",
+    "lookup": "Fonti ISBN",
     "about": "Informazioni"
   },
   "danger": {
@@ -75,6 +76,15 @@
       "description": "Esci da questa libreria per aprirne un'altra o crearne una nuova.",
       "action": "Usa un'altra libreria"
     }
+  },
+  "lookup": {
+    "title": "Fonti ISBN",
+    "description": "Come rispondono le fonti da cui il computer cerca i dati di un libro.",
+    "table": "Rendimento delle fonti ISBN",
+    "columns": { "source": "Fonte", "state": "Stato", "found": "Trovati", "avg": "Tempo medio" },
+    "state": { "active": "Attiva", "paused": "In pausa fino alle {time}", "notSet": "Chiave da configurare" },
+    "foundOf": "{found} su {calls}",
+    "since": "Dall'avvio del server."
   },
   "about": {
     "title": "Versioni",
