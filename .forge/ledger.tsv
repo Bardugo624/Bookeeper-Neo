@@ -1144,3 +1144,27 @@
 2026-11-29T19:16:19Z	bookeeper-fase-13	lookup-national	qa	opus	PASS	-	-	-	133
 2026-11-29T19:21:43Z	bookeeper-fase-13	lookup-routing	dwarf	sonnet	-	trap	cargo test con pi test si ferma al primo binario che fallisce usa no fail fast per vedere tutti i fallimenti	`cargo test` con più `--test` si ferma al primo binario che fallisce: usa `--no-fail-fast` per vedere tutti i fallimenti [crates/bookeeper-core/tests/lookup_merge.rs]	316	1
 2026-11-29T19:23:49Z	bookeeper-fase-13	lookup-routing	qa	opus	FAIL	-	-	-	119
+2026-11-29T19:29:24Z	bookeeper-fase-13	lookup-routing	dwarf	sonnet	-	-	-	-	74
+2026-11-29T19:30:48Z	bookeeper-fase-13	lookup-routing	qa	opus	PASS	-	-	-	74
+2026-11-29T19:33:52Z	bookeeper-fase-13	lookup-live	dwarf	sonnet	-	-	-	-	177
+2026-11-29T19:36:24Z	bookeeper-fase-13	lookup-live	qa	opus	FAIL	-	-	-	142
+2026-11-29T19:37:54Z	bookeeper-fase-13	lookup-live	dwarf	sonnet	-	-	-	-	83
+2026-11-29T19:39:35Z	bookeeper-fase-13	lookup-live	qa	opus	PASS	-	-	-	92
+2026-11-29T19:42:15Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	verify	cargo test offline p bookeeper core test lookup queue test db test backup test books api	cargo test --offline -p bookeeper-core --test lookup_queue --test db --test backup --test books_api [crates/bookeeper-core/tests/lookup_queue.rs]	152	1
+2026-11-29T19:42:29Z	bookeeper-fase-13	lookup-api	dwarf	sonnet	-	-	-	-	167
+2026-11-29T19:43:49Z	bookeeper-fase-13	lookup-api	qa	opus	PASS	-	-	-	72
+2026-11-29T19:45:14Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	trap	cargo target dir is shared across forge worktrees home user cache bk cargo target so a stale lib build can give bogus unresolved import	CARGO_TARGET_DIR is shared across forge worktrees (/home/user/.cache/bk-cargo-target), so a stale lib build can give bogus "unresolved import"… [crates/bookeeper-core/src/lib.rs]	170	1
+2026-11-29T19:45:14Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	finding	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	170	1
+2026-11-29T19:46:21Z	bookeeper-fase-13	sources-live-desktop	dwarf	sonnet	-	-	-	-	144
+2026-11-29T19:46:31Z	bookeeper-fase-13	sources-live-mobile	dwarf	sonnet	-	-	-	-	155
+2026-11-29T19:46:40Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	trap	cargo target dir is shared across forge worktrees so a stale lib build can give bogus unresolved import errors in integration tests touch	CARGO_TARGET_DIR is shared across forge worktrees, so a stale lib build can give bogus "unresolved import" errors in integration tests; `touch… [crates/bookeeper-core/src/lib.rs]	72	1
+2026-11-29T19:48:47Z	bookeeper-fase-13	sources-live-mobile	qa	opus	FAIL	finding	polling driven by useeffect on react query data identity stalls when setquerydata gets a deep equal answer because structural	polling driven by `useEffect` on react-query data identity stalls when `setQueryData` gets a deep-equal answer, because structural… [apps/mobile/src/modules/scan/useIsbnLookup.ts]	126	1
+2026-11-29T19:49:32Z	bookeeper-fase-13	sources-live-mobile	dwarf	sonnet	-	-	-	-	38
+2026-11-29T19:49:45Z	bookeeper-fase-13	sources-live-desktop	qa	opus	FAIL	-	-	-	192
+2026-11-29T19:50:09Z	bookeeper-fase-13	lookup-queue	qa	opus	FAIL	finding	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	199	1
+2026-11-29T19:50:17Z	bookeeper-fase-13	sources-live-mobile	qa	opus	PASS	-	-	-	37
+2026-11-29T19:51:52Z	bookeeper-fase-13	sources-stats-settings	dwarf	sonnet	-	trap	npm run typecheck w bookeeper desktop pu fallire per file di altri compiti non ancora uniti l errore in lookupnotice tsx	`npm run typecheck -w @bookeeper/desktop` può fallire per file di altri compiti non ancora uniti; l'errore in `LookupNotice.tsx`… [apps/desktop/src/modules/books/LookupNotice.tsx]	94	1
+2026-11-29T19:51:59Z	bookeeper-fase-13	sources-live-desktop	dwarf	sonnet	-	-	-	-	126
+2026-11-29T19:53:27Z	bookeeper-fase-13	sources-stats-settings	qa	opus	PASS	-	-	-	86
+2026-11-29T19:53:38Z	bookeeper-fase-13	sources-live-desktop	qa	opus	PASS	-	-	-	90
+2026-11-29T19:57:53Z	bookeeper-fase-13	sources-choices-desktop	dwarf	sonnet	-	-	-	-	247

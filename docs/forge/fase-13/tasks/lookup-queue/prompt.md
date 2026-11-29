@@ -7,6 +7,7 @@ La sezione «Completare più tardi» del contratto.
 - La migrazione, con la versione dello schema che passa da 7 a 8 nei test.
 - `lookup_queue.rs`: mettere in coda, prendere le righe scadute, completare un libro, spostare `next_at`. Sono funzioni che i test chiamano direttamente, con `now` passato da fuori.
 - Il lavoro di fondo parte dove parte quello dei backup programmati: `crates/bookeeper-server/src/main.rs`, accanto a `backup::schedule::spawn`.
+- Parte anche nell'app per computer, che ha il nucleo dentro: in `apps/desktop/src-tauri/src/lib.rs`, dove si apre lo stato del nucleo (`AppState::open_with_data`). Senza, i libri creati dal computer entrano in coda e nessuno li completa. Il lavoro si avvia una volta sola per stato.
 - In `api/books.rs`, creare un libro o cambiargli l'ISBN lo mette in coda quando `was_unsettled` vale.
 - La copertina mancante si prende con il codice che c'è già per i candidati.
 - `lookup_retries` non entra nel backup. Se un test del backup controlla che ogni tabella sia elencata, questa è un'eccezione dichiarata.

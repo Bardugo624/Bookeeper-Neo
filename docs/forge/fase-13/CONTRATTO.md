@@ -129,7 +129,7 @@ Si sceglie il primo valore non vuoto secondo l'ordine del campo:
 - **Quando entra in coda:**
   - `LookupService` ricorda per un'ora, per ogni ISBN, se l'ultimo resoconto aveva una fonte in `error`, `timeout` o `rate_limited` (`was_unsettled(isbn_13, now)`);
   - quando un libro si crea o riceve un ISBN e per quell'ISBN vale, il libro entra in coda con `next_at` = adesso + 30 minuti.
-- **Il lavoro di fondo** (`lookup_queue.rs`, avviato dove si avvia `backup_schedule`):
+- **Il lavoro di fondo** (`lookup_queue.rs`), avviato nel server accanto a `backup_schedule` e nell'app per computer dove si apre il nucleo:
   - parte 2 minuti dopo l'avvio, poi ogni 10 minuti;
   - prende al massimo 5 righe scadute;
   - per ognuna rifà la ricerca con `fresh`.
