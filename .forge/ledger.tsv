@@ -1171,3 +1171,17 @@
 2026-11-29T20:00:14Z	bookeeper-fase-13	sources-choices-desktop	qa	opus	PASS	-	-	-	133
 2026-11-29T20:10:28Z	bookeeper-fase-13	lookup-queue	dwarf	sonnet	-	trap	the desktop app embeds bookeeper core and starts its own background jobs so any job started in bookeeper server src main rs also needs a spawn	the desktop app embeds bookeeper-core and starts its own background jobs, so any job started in bookeeper-server/src/main.rs also needs a spawn… [apps/desktop/src-tauri/src/lib.rs]	49	1
 2026-11-29T20:11:36Z	bookeeper-fase-13	lookup-queue	qa	opus	PASS	-	-	-	60
+2026-11-29T20:37:14Z	bookeeper-fase-13a	fix-pending-dot	dwarf	sonnet	-	-	-	-	31
+2026-11-29T20:37:49Z	bookeeper-fase-13a	fix-form-choices	dwarf	sonnet	-	-	-	-	67
+2026-11-29T20:37:55Z	bookeeper-fase-13a	fix-pending-dot	qa	opus	PASS	-	-	-	32
+2026-11-29T20:38:42Z	bookeeper-fase-13a	fix-lookup-flow	dwarf	sonnet	-	-	-	-	121
+2026-11-29T20:39:11Z	bookeeper-fase-13a	fix-form-choices	qa	opus	FAIL	-	-	-	72
+2026-11-29T20:39:12Z	bookeeper-fase-13a	fix-settings-lookup	dwarf	sonnet	-	-	-	-	68
+2026-11-29T20:40:17Z	bookeeper-fase-13a	fix-form-choices	dwarf	sonnet	-	-	-	-	60
+2026-11-29T20:40:30Z	bookeeper-fase-13a	fix-settings-lookup	qa	opus	FAIL	trap	settingsblock s body is a column flex with align items flex start so children needing full width datatable	SettingsBlock's body is a column flex with align-items:flex-start, so children needing full width (DataTable,… [apps/desktop/src/modules/settings/SettingsBlock.module.css]	70	1
+2026-11-29T20:41:00Z	bookeeper-fase-13a	fix-settings-lookup	dwarf	sonnet	-	trap	settingsblock s body is a column flex with align items flex start so children needing full width datatable	SettingsBlock's body is a column flex with align-items:flex-start, so children needing full width (DataTable,… [apps/desktop/src/modules/settings/SettingsBlock.module.css]	22	1
+2026-11-29T20:41:06Z	bookeeper-fase-13a	fix-form-choices	qa	opus	FAIL	-	-	-	40
+2026-11-29T20:41:09Z	bookeeper-fase-13a	fix-lookup-flow	qa	opus	FAIL	-	-	-	136
+2026-11-29T20:41:51Z	bookeeper-fase-13a	fix-settings-lookup	qa	opus	PASS	-	-	-	42
+2026-11-29T20:44:19Z	bookeeper-fase-13a	fix-core-p3	dwarf	sonnet	-	trap	lookup marc rs and lookup loc rs each carry their own copy of parse xml a fix to one must be mirrored in the other	`lookup/marc.rs` and `lookup/loc.rs` each carry their own copy of `parse_xml`; a fix to one must be mirrored in the other [crates/bookeeper-core/src/lookup/loc.rs]	187	1
+2026-11-29T20:46:40Z	bookeeper-fase-13a	fix-core-p3	qa	opus	PASS	-	-	-	132
