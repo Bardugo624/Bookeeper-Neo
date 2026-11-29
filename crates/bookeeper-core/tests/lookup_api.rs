@@ -135,7 +135,14 @@ async fn cover_candidates_are_merged_deduplicated_and_https_only() {
         }),
     );
     let m = svc(vec![a, b]).lookup(ISBN, false, 0).await.unwrap();
-    assert_eq!(m.cover_candidates, vec!["https://x/1", "https://x/3"]);
+    assert_eq!(
+        m.cover_candidates,
+        vec![
+            "https://x/1".to_string(),
+            "https://x/3".to_string(),
+            format!("https://covers.openlibrary.org/b/isbn/{ISBN}-L.jpg?default=false")
+        ]
+    );
 }
 
 #[tokio::test]
@@ -371,7 +378,7 @@ async fn guest_can_look_up() {
 }
 
 #[tokio::test]
-async fn report_lists_the_four_visible_sources_in_order() {
+async fn report_lists_the_asked_sources_in_contract_order() {
     let (loc, _) = fake("loc", Behavior::Nothing);
     let (ol, _) = fake("open-library", Behavior::Fail);
     let (g, _) = fake("google-books", Behavior::Found(meta("Dune")));
@@ -403,11 +410,12 @@ async fn report_lists_the_four_visible_sources_in_order() {
             )
         })
         .collect();
+    // 9780…: the prefix library (loc) first; Google Books gave a title, so SBN (a library of
+    // another prefix, second round) is not asked and not listed.
     let expect = [
-        ("sbn", "timeout"),
+        ("loc", "empty"),
         ("google-books", "found"),
         ("open-library", "error"),
-        ("loc", "empty"),
     ];
     assert_eq!(
         ps,
@@ -433,9 +441,9 @@ async fn report_of_an_unknown_isbn_has_no_metadata_and_the_statuses() {
     .await;
     assert_eq!(st, 200);
     assert!(body["metadata"].is_null());
-    assert_eq!(body["providers"][0]["id"], "sbn");
+    assert_eq!(body["providers"][0]["id"], "loc");
     assert_eq!(body["providers"][0]["status"], "empty");
-    assert_eq!(body["providers"][1]["id"], "loc");
+    assert_eq!(body["providers"][1]["id"], "sbn");
     let (st, _, _) = call(
         &s.state,
         "GET",

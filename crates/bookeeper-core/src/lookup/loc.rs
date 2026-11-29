@@ -64,6 +64,10 @@ impl Provider for LibraryOfCongress {
         "loc"
     }
 
+    fn regions(&self) -> &'static [&'static str] {
+        &["9780", "9781", "9798"]
+    }
+
     async fn lookup(&self, isbn_13: &str) -> Result<Option<Metadata>, ProviderError> {
         let mut candidates = vec![isbn_13.to_string()];
         candidates.extend(isbn10_from_13(isbn_13));

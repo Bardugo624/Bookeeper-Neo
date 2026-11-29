@@ -14,7 +14,9 @@ pub mod dnb;
 pub mod google;
 pub mod loc;
 mod marc;
+pub mod merge;
 pub mod openlibrary;
+pub mod routing;
 pub mod sbn;
 mod text;
 
@@ -26,6 +28,9 @@ pub use google::GoogleBooks;
 pub use loc::LibraryOfCongress;
 pub use openlibrary::OpenLibrary;
 pub use sbn::Sbn;
+
+// Children (loc, sbn) reach it as `super::isbn10_from_13`.
+use merge::isbn10_from_13;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, ToSchema)]
 pub struct Metadata {
@@ -167,7 +172,8 @@ pub struct LookupService {
 }
 
 impl LookupService {
-    /// Google Books, SBN, Open Library, Library of Congress, Anna's Archive, in this order.
+    /// Every source: Google Books, SBN, Open Library, Library of Congress, DNB, BnF, BNE and
+    /// Anna's Archive. Which are asked, and in which order they are listed, depends on the ISBN.
     pub fn new(http: reqwest::Client) -> Self {
         Self::with_google_key(http, None)
     }
@@ -179,6 +185,9 @@ impl LookupService {
             Arc::new(Sbn::new(http.clone())),
             Arc::new(OpenLibrary::new(http.clone())),
             Arc::new(LibraryOfCongress::new(http.clone())),
+            Arc::new(Dnb::new(http.clone())),
+            Arc::new(Bnf::new(http.clone())),
+            Arc::new(Bne::new(http.clone())),
             Arc::new(AnnasArchive::new(http)),
         ])
     }
@@ -226,9 +235,67 @@ impl LookupService {
             }
         }
 
-        let mut tasks = Vec::with_capacity(self.providers.len());
-        for p in &self.providers {
-            let p = Arc::clone(p);
+        let sources: Vec<routing::Source> = self
+            .providers
+            .iter()
+            .map(|p| routing::Source {
+                name: p.name(),
+                regions: routing::effective_regions(p.name(), p.regions()),
+            })
+            .collect();
+
+        // First round: general sources and the library of the prefix. The others only when
+        // that gave no title.
+        let mut asked = routing::first_round(isbn_13, &sources);
+        let mut answers: Vec<(usize, SourceStatus, Option<Metadata>)> =
+            self.ask(isbn_13, &asked).await;
+        let has_title = |answers: &[(usize, SourceStatus, Option<Metadata>)]| {
+            merge_answers(isbn_13, &sources, answers).is_some()
+        };
+        if !has_title(&answers) {
+            let second = routing::second_round(isbn_13, &sources);
+            answers.extend(self.ask(isbn_13, &second).await);
+            asked.extend(second);
+        }
+
+        let merged = merge_answers(isbn_13, &sources, &answers);
+        // Anna's Archive is never listed and never decides a "not found".
+        let mut providers = Vec::new();
+        let mut all_settled = true;
+        for i in routing::report_order(isbn_13, &sources, &asked) {
+            if sources[i].name == HIDDEN_PROVIDER {
+                continue;
+            }
+            let status = answers
+                .iter()
+                .find(|(j, _, _)| *j == i)
+                .map_or(SourceStatus::Error, |(_, s, _)| *s);
+            all_settled &= status.settled();
+            providers.push(ProviderStatus {
+                id: sources[i].name.to_string(),
+                status,
+            });
+        }
+        if merged.is_some() {
+            self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
+        } else if all_settled {
+            self.store(isbn_13, None, &providers, now, NEGATIVE_TTL);
+        }
+        LookupReport {
+            metadata: merged,
+            providers,
+        }
+    }
+
+    /// Asks the given providers (indices) in parallel; answers come back in the same order.
+    async fn ask(
+        &self,
+        isbn_13: &str,
+        which: &[usize],
+    ) -> Vec<(usize, SourceStatus, Option<Metadata>)> {
+        let mut tasks = Vec::with_capacity(which.len());
+        for &i in which {
+            let p = Arc::clone(&self.providers[i]);
             let isbn = isbn_13.to_string();
             let limit = self.timeout;
             tasks.push(tokio::spawn(async move {
@@ -254,37 +321,12 @@ impl LookupService {
                 }
             }));
         }
-        let mut results: Vec<(&'static str, Metadata)> = Vec::new();
-        let mut providers = Vec::new();
-        let mut all_settled = true;
-        for (p, t) in self.providers.iter().zip(tasks) {
+        let mut out = Vec::with_capacity(which.len());
+        for (&i, t) in which.iter().zip(tasks) {
             let (status, m) = t.await.unwrap_or((SourceStatus::Error, None));
-            if let Some(m) = m {
-                results.push((p.name(), m));
-            }
-            // The hidden source counts too: a failure there is not a "not found".
-            all_settled &= status.settled();
-            if p.name() != HIDDEN_PROVIDER {
-                providers.push(ProviderStatus {
-                    id: p.name().to_string(),
-                    status,
-                });
-            }
+            out.push((i, status, m));
         }
-
-        // Contract order, whatever the merge order is.
-        const ORDER: [&str; 4] = ["sbn", "google-books", "open-library", "loc"];
-        providers.sort_by_key(|s| ORDER.iter().position(|n| *n == s.id).unwrap_or(ORDER.len()));
-        let merged = merge(isbn_13, results);
-        if merged.is_some() {
-            self.store(isbn_13, merged.clone(), &providers, now, POSITIVE_TTL);
-        } else if all_settled {
-            self.store(isbn_13, None, &providers, now, NEGATIVE_TTL);
-        }
-        LookupReport {
-            metadata: merged,
-            providers,
-        }
+        out
     }
 
     fn store(
@@ -325,80 +367,27 @@ impl LookupService {
     }
 }
 
-fn nonempty(s: &Option<String>) -> bool {
-    s.as_deref().is_some_and(|v| !v.trim().is_empty())
-}
-
-fn isbn10_from_13(isbn13: &str) -> Option<String> {
-    if isbn13.len() != 13
-        || !isbn13.starts_with("978")
-        || !isbn13.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    let body = &isbn13[3..12];
-    let sum: u32 = body
-        .bytes()
-        .enumerate()
-        .map(|(i, b)| u32::from(b - b'0') * (10 - i as u32))
-        .sum();
-    let check = (11 - sum % 11) % 11;
-    let c = if check == 10 {
-        'X'
-    } else {
-        char::from_digit(check, 10)?
-    };
-    Some(format!("{body}{c}"))
-}
-
-/// `results` are in provider order.
-fn merge(isbn_13: &str, results: Vec<(&'static str, Metadata)>) -> Option<Metadata> {
-    let mut out = Metadata::default();
-    let mut sources = Vec::new();
-    for (name, m) in results {
-        let mut contributed = false;
-        macro_rules! scalar {
-            ($f:ident) => {
-                if out.$f.is_none() && nonempty(&m.$f) {
-                    out.$f = m.$f.clone();
-                    contributed = true;
-                }
-            };
-        }
-        scalar!(title);
-        scalar!(subtitle);
-        scalar!(publisher);
-        scalar!(language);
-        scalar!(description);
-        scalar!(genre);
-        scalar!(isbn_10);
-        if out.published_year.is_none() && m.published_year.is_some_and(|v| v != 0) {
-            out.published_year = m.published_year;
-            contributed = true;
-        }
-        if out.page_count.is_none() && m.page_count.is_some_and(|v| v != 0) {
-            out.page_count = m.page_count;
-            contributed = true;
-        }
-        if out.authors.is_empty() && m.authors.iter().any(|a| !a.trim().is_empty()) {
-            out.authors = m.authors.clone();
-            contributed = true;
-        }
-        for url in &m.cover_candidates {
-            if url.starts_with("https://") && !out.cover_candidates.contains(url) {
-                out.cover_candidates.push(url.clone());
-                contributed = true;
-            }
-        }
-        if contributed {
-            sources.push(name.to_string());
-        }
-    }
-    out.title.as_ref()?;
-    out.isbn_13 = Some(isbn_13.to_string());
-    if out.isbn_10.is_none() {
-        out.isbn_10 = isbn10_from_13(isbn_13);
-    }
-    out.sources = sources;
-    Some(out)
+/// Merges the answers in service order (`answers` may be in two rounds).
+fn merge_answers(
+    isbn_13: &str,
+    sources: &[routing::Source],
+    answers: &[(usize, SourceStatus, Option<Metadata>)],
+) -> Option<Metadata> {
+    let mut inputs: Vec<(usize, merge::Input)> = answers
+        .iter()
+        .filter_map(|(i, _, m)| {
+            m.as_ref().map(|m| {
+                (
+                    *i,
+                    merge::Input {
+                        name: sources[*i].name,
+                        rank: routing::rank(isbn_13, &sources[*i]),
+                        meta: m.clone(),
+                    },
+                )
+            })
+        })
+        .collect();
+    inputs.sort_by_key(|(i, _)| *i);
+    merge::merge(isbn_13, inputs.into_iter().map(|(_, m)| m).collect())
 }
