@@ -321,7 +321,7 @@
   border-radius: var(--bk-radius-sm);
   background: var(--bk-inset);
   color: var(--bk-text-strong);
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-family: var(--bk-font-mono);
   font-size: 13px;
   overflow-wrap: anywhere;
   user-select: text;
@@ -455,11 +455,10 @@
 
 .qr {
   flex: none;
-  padding: 8px;
+  /* The white ground and its quiet zone belong to the QR itself (QrCode.module.css); the frame only holds the border. */
+  overflow: hidden;
   border: 1px solid var(--bk-border);
   border-radius: var(--bk-radius);
-  /* A QR needs a light ground in both themes; --bk-on-primary is white in both. */
-  background: var(--bk-on-primary);
 }
 
 .qr svg {

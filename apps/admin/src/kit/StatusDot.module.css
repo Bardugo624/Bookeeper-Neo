@@ -29,7 +29,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .dot[data-tone='work'] {
-    animation: breathe 2.4s var(--bk-ease) infinite;
+    animation: breathe var(--bk-dur-breath) var(--bk-ease) infinite;
   }
 
   @keyframes breathe {

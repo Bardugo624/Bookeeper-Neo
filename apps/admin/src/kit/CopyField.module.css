@@ -23,7 +23,7 @@
   flex: 1;
   min-width: 0;
   color: var(--bk-text-strong);
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-family: var(--bk-font-mono);
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;

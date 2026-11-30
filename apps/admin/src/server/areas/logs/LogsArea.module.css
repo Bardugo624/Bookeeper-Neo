@@ -23,7 +23,7 @@
   border-radius: var(--bk-radius);
   background: var(--bk-surface);
   box-shadow: var(--bk-shadow-1);
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-family: var(--bk-font-mono);
   font-size: 12px;
   line-height: 1.7;
   color: var(--bk-text-muted);
@@ -74,13 +74,13 @@
 
 .note {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--bk-text-faint);
 }
 
 .alert {
   margin: 16px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-warn-strong);
 }
 
