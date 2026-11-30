@@ -170,7 +170,9 @@ export function useLiveOp(id: ServerId): LiveOp {
         setState((s) => {
           // A late line of the operation this run replaced goes nowhere; a line of any other
           // operation starts a new run.
-          if (l.op !== s.op && l.op === s.prev) return s;
+          // Once the current run has finished, that operation starting again is a new run.
+          const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
+          if (l.op !== s.op && l.op === s.prev && !finished) return s;
           const base = s.op !== null && s.op !== l.op ? EMPTY_OP : s;
           return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark, prev: s.op !== null && s.op !== l.op ? s.op : base.prev };
         });
