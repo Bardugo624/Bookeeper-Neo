@@ -223,18 +223,13 @@ fn one_operation_per_server() {
 }
 
 #[tokio::test]
-async fn a_stub_answers_not_ready() {
+async fn an_unknown_server_is_not_found() {
     let dir = tempfile::tempdir().unwrap();
     let (s, _) = state(&dir);
     let e = ops::server_restart_impl(&s, "a".to_string())
         .await
         .unwrap_err();
-    assert_eq!(e.code(), ErrorCode::NotReady);
-    let id = servers::install_start_impl(&s, Place::Vps, "Uno", Some(vps())).unwrap();
-    assert_eq!(
-        s.hosts.get(&s, &id).await.err().unwrap().code(),
-        ErrorCode::NotReady
-    );
+    assert_eq!(e.code(), ErrorCode::NotFound);
 }
 
 #[test]
