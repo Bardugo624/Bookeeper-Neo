@@ -43,5 +43,7 @@ export function headlineText(t: Translate, locale: Locale, headline: StatusSnaps
 /** The title and the text of a problem. */
 export function problemText(t: Translate, locale: Locale, problem: Problem, now = Date.now()): { title: string; text: string } {
   const params = sentenceParams(locale, problem.params, now);
-  return { title: t(`admin.problems.${problem.id}.title`, params), text: t(`admin.problems.${problem.id}.text`, params) };
+  // The certificate's text follows why it is not renewed (`text` is the one for a status without a reason).
+  const text = problem.id === 'certExpiring' && typeof params.reason === 'string' ? `reason.${params.reason}` : 'text';
+  return { title: t(`admin.problems.${problem.id}.title`, params), text: t(`admin.problems.${problem.id}.${text}`, params) };
 }

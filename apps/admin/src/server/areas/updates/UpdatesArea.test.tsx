@@ -131,7 +131,7 @@ describe('UpdatesArea', () => {
     });
     const { bridge } = renderRoutes(routes, at, { data: { servers: [rossiServer({ status })], release: rossiRelease() } });
     expect(await screen.findByRole('heading', { name: 'Non sono riuscito a tornare alla 2.5.0' })).toBeInTheDocument();
-    expect(screen.getByText('Il server è spento. La copia del database è in snapshots/pre-2.5.1.sqlite.')).toBeInTheDocument();
+    expect(screen.getByText('Il server è spento. La copia del database è al sicuro sul server, nella cartella snapshots.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dettagli tecnici' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Riprova il ritorno' }));
     await waitFor(() => expect(bridge.calls.some((c) => c.method === 'rollbackRetry')).toBe(true));

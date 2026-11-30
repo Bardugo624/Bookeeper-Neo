@@ -14,10 +14,18 @@ describe('TitleBar', () => {
     expect(screen.getByText('Bookeeper Admin')).toBeInTheDocument();
   });
 
-  it('drops them inside a server', () => {
+  it('shows the whole bar outside the servers: the mark, «Impostazioni» and the window controls', () => {
+    renderRoutes(routes(), '/');
+    expect(screen.getByRole('button', { name: 'Impostazioni' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chiudi' })).toBeInTheDocument();
+    expect(document.querySelector('img')).toBeInTheDocument();
+  });
+
+  it('draws nothing inside a server, where the sidebar has its own bar', () => {
     renderRoutes(routes(), '/server/x/overview');
     expect(screen.queryByText('Bookeeper Admin')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Impostazioni' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Impostazioni' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chiudi' })).not.toBeInTheDocument();
   });
 
   it('opens the Settings from the button, with the button as origin', async () => {

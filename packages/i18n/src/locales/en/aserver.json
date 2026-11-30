@@ -115,8 +115,7 @@
       "reasonTimeout": "The new server did not answer within 90 seconds."
     },
     "rollbackFailed": {
-      "text": "The server is off. The database copy is in snapshots/pre-{to}.sqlite.",
-      "textNoCopy": "The server is off. The database copy is safe."
+      "text": "The server is off. The database copy is safe on the server, in the snapshots folder."
     },
     "failed": {
       "title": "The update did not start"

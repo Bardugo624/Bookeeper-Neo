@@ -183,7 +183,7 @@ function Settings({ server }: { server: ServerSummary }) {
         closeLabel={t('admin.common.close')}
         footer={
           <>
-            <Button variant="ghost" disabled={busy} onClick={close}>
+            <Button variant="ghost" autoFocus disabled={busy} onClick={close}>
               {t('admin.common.cancel')}
             </Button>
             <Button variant="danger" loading={busy} loadingLabel={t('aserver.settings.uninstall.busy')} onClick={() => void uninstall()}>

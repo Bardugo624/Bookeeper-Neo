@@ -22,7 +22,7 @@ const twoProblems = () =>
       tone: 'warn',
       headline: { key: 'certExpiring', params: { days: 6 } },
       problems: [
-        { id: 'certExpiring', params: { days: 6 }, action: 'retryRenewal' },
+        { id: 'certExpiring', params: { days: 6, reason: 'port80' }, action: 'retryRenewal' },
         { id: 'googleQuota', params: {}, action: 'changeGoogleKey' },
       ],
       facts: rossiFacts({ httpsUntil: inDays(6), google: 'quota' }),
@@ -37,7 +37,7 @@ describe('OverviewArea', () => {
     expect(await screen.findByText('Due cose da sistemare · il resto va bene')).toBeInTheDocument();
     const rows = screen.getAllByRole('article');
     expect(rows.map((r) => within(r).getByRole('heading').textContent)).toEqual([
-      'Il certificato sta per scadere',
+      'Il certificato HTTPS scade fra 6 giorni',
       'Google Books ha finito la quota',
     ]);
     const first = within(rows[0]!).getByRole('button', { name: 'Riprova il rinnovo' });
@@ -45,6 +45,47 @@ describe('OverviewArea', () => {
     expect(within(rows[0]!).getByRole('button', { name: 'Cosa controllare' })).toBeInTheDocument();
     const second = within(rows[1]!).getByRole('button', { name: 'Cambia la chiave' });
     expect(second.className).not.toMatch(/primary/);
+  });
+
+  it('cert_problem_text_follows_the_reason', async () => {
+    const texts: Record<string, string> = {
+      port80: 'Caddy prova a rinnovarlo, ma Let’s Encrypt non raggiunge la VPS sulla porta 80.',
+      dns: 'Caddy prova a rinnovarlo, ma il dominio non porta più a questa VPS.',
+      other: 'Caddy prova a rinnovarlo e non ci riesce. Il motivo è in Dominio e HTTPS.',
+      renewing: 'Caddy lo rinnova da solo nei prossimi giorni. Se non succede, te lo dico qui.',
+      external: 'Lo rinnova il server web che gestisce il dominio, non Bookeeper Admin.',
+    };
+    for (const [reason, text] of Object.entries(texts)) {
+      const server = rossiServer({
+        status: rossiStatus({
+          tone: 'warn',
+          problems: [{ id: 'certExpiring', params: { days: 1, reason }, action: 'retryRenewal' }],
+          facts: rossiFacts({ httpsUntil: inDays(1) }),
+        }),
+      });
+      const { unmount } = renderRoutes(wrapped, at, { data: { servers: [server], release: rossiRelease() } });
+      expect(await screen.findByText('Il certificato HTTPS scade fra 1 giorno')).toBeInTheDocument();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('rest_is_fine_leaves_out_the_problem_rows', async () => {
+    const server = rossiServer({
+      status: rossiStatus({
+        tone: 'warn',
+        problems: [
+          { id: 'certExpiring', params: { days: 6, reason: 'port80' }, action: 'retryRenewal' },
+          { id: 'googleQuota', params: {}, action: 'changeGoogleKey' },
+          { id: 'diskLow', params: { free: 2e9 }, action: null },
+        ],
+        facts: rossiFacts({ httpsUntil: inDays(6), google: 'quota' }),
+      }),
+    });
+    renderRoutes(wrapped, at, { data: { servers: [server], release: rossiRelease() } });
+    await screen.findByText('Il certificato HTTPS scade fra 6 giorni');
+    for (const label of ['HTTPS', 'Google Books', 'Disco']) expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(screen.getByText('Persone')).toBeInTheDocument();
   });
 
   it('leads each action to its page', async () => {
