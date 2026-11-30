@@ -53,5 +53,5 @@ Un modulo nuovo, raccolto da solo (`routes.tsx` con `public: [{ path: '/setup', 
 ## Acceptance criteria
 
 - `npm test -w @bookeeper/mobile` e `npm test -w @bookeeper/desktop` passano.
-- `npm run typecheck` passa.
+- `npm run typecheck -w @bookeeper/mobile -w @bookeeper/desktop` passa.
 - `npm test -w @bookeeper/i18n` passa.
