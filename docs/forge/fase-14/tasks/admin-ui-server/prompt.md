@@ -63,6 +63,8 @@ Riempi lo stub: barra laterale e contenuto con `<Outlet />`.
   - Ogni comando apre la conferma rossa (`Dialog tone="danger"`), con la conseguenza. Quella della disinstallazione ha la scelta «Cancella anche la libreria», non spuntata.
 - **Dopo:** `serverForget` o `serverUninstall`, poi `/`.
 
+**Il test delle rotte** (`apps/admin/src/app/App.test.tsx`, dell'impalcatura) aspettava i titoli degli stub. Con la barra laterale e le aree vere, aggiornalo: registra un server nel mock, controlla che `/server/<id>` vada a `overview`, che un'area sconosciuta vada a `overview`, e che un server che non c'è riporti a `/`.
+
 **Copia** in `aserver.json`. **Scenari:** `overview` (08), `rolled-back` (09), `logs` (15), `uninstall` (16, col dialogo aperto: `?confirm=uninstall` nell'area), `dark` (14: la Panoramica con tutto a posto, `theme: 'dark'`), `updating` (`live` al passo `switch`).
 
 ## Test

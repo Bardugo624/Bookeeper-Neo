@@ -25,6 +25,7 @@ Un modulo nuovo, raccolto da solo (`routes.tsx` con `public: [{ path: '/setup', 
   3. la sessione come in `usePairing` (`signIn`), poi `AFTER_PAIR`.
   - Gli errori: `setup_code_invalid`, 429 e la rete, con le frasi del §14 e di `apiErrorMessage`.
 - **Copia** in `msetup.json` (it, en), con gli apostrofi tipografici.
+- **`apps/mobile/src/app/SessionGate.tsx`:** oggi una sessione aperta salta ogni rotta pubblica tranne `/pair?code=…`. Anche `/setup` resta raggiungibile con una sessione, perché la pagina possa dire che il telefono è già collegato. Il test va in `apps/mobile/src/app/app.test.tsx`.
 
 ### Computer
 
