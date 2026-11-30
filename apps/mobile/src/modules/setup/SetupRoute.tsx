@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button, EmptyState } from '@bookeeper/ui/base';
 import { useT } from '../../app/i18n';
@@ -14,7 +15,7 @@ export function SetupRoute() {
   const [params] = useSearchParams();
   const code = (params.get('code') ?? '').trim();
   // Decided once on arrival: the session turning `ready` after setup must not swap the page.
-  const opened = useSession.getState().status === 'ready';
+  const [opened] = useState(() => useSession.getState().status === 'ready');
   const library = useSession((s) => s.me?.library.name);
   if (!code) {
     return (

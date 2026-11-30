@@ -28,4 +28,9 @@ describe('parseSetupLink', () => {
     ])
       expect(parseSetupLink(text), text).toBeNull();
   });
+
+  it('ignores_a_link_still_being_typed', () => {
+    expect(parseSetupLink('https://libri.example/#/setup?code=K')).toBeNull();
+    expect(parseSetupLink('https://libri.example/#/setup?code=K7Q2-AB12')).toBeNull();
+  });
 });
