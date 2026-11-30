@@ -41,6 +41,13 @@ describe('problemText', () => {
     expect(text).toContain('2.5.1');
     expect(text).toContain('2.5.0');
   });
+
+  it('an_unknown_cert_reason_uses_the_generic_text', () => {
+    const generic = t('it', 'admin.problems.certExpiring.text');
+    const of = (reason: string) => problemText(tr('it'), 'it', { id: 'certExpiring', params: { days: 5, reason }, action: 'seeWhy' } as Problem, now).text;
+    expect(of('ratelimit')).toBe(generic);
+    expect(of('dns')).toBe(t('it', 'admin.problems.certExpiring.reason.dns'));
+  });
 });
 
 describe('formatters', () => {

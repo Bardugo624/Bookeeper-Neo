@@ -55,7 +55,7 @@ describe('LogsArea', () => {
     expect(rows()).toHaveLength(8);
   });
 
-  it('filters by Server or Caddy, and lets go when the same one is pressed again', async () => {
+  it('pressing_a_pressed_filter_turns_it_off', async () => {
     open();
     await screen.findByText(/GET \/api\/v1\/health 200/);
     const server = () => screen.getByRole('button', { name: 'Server' });
@@ -63,16 +63,28 @@ describe('LogsArea', () => {
     expect(server()).toHaveAttribute('aria-pressed', 'true');
     expect(caddy()).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(caddy());
-    expect(rows()).toHaveLength(2);
-    expect(caddy()).toHaveAttribute('aria-pressed', 'true');
-    expect(server()).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(server());
     expect(rows()).toHaveLength(6);
     expect(caddy()).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(server());
-    expect(rows()).toHaveLength(8);
     expect(server()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(caddy());
+    expect(rows()).toHaveLength(8);
     expect(caddy()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(server());
+    expect(rows()).toHaveLength(2);
+    expect(server()).toHaveAttribute('aria-pressed', 'false');
+    expect(caddy()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('the_last_filter_stays_on', async () => {
+    open();
+    await screen.findByText(/GET \/api\/v1\/health 200/);
+    const server = () => screen.getByRole('button', { name: 'Server' });
+    const caddy = () => screen.getByRole('button', { name: 'Caddy' });
+    await userEvent.click(caddy());
+    await userEvent.click(server());
+    expect(server()).toHaveAttribute('aria-pressed', 'true');
+    expect(caddy()).toHaveAttribute('aria-pressed', 'false');
+    expect(rows()).toHaveLength(6);
   });
 
   it('has no Caddy filter when Caddy is not Admin’s', async () => {

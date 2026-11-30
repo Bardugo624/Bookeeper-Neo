@@ -124,13 +124,19 @@ function Logs({ server }: { server: ServerSummary }) {
         {hasCaddy ? (
           <div role="group" aria-label={t('aserver.logs.sourceFilter')} className={styles.sources}>
             {(['server', 'caddy'] as const).map((id) => (
-              // Both read as pressed while both are shown; a pressed source is pressed again to let go.
+              // Both read as pressed while both are shown; pressing a pressed one turns it off, but never the last.
               <button
                 key={id}
                 type="button"
                 className={styles.source}
                 aria-pressed={source === '' || source === id}
-                onClick={() => setSource((prev) => (prev === id ? '' : id))}
+                onClick={() =>
+                  setSource((prev) => {
+                    // Both are on when `source` is empty; the last one on cannot be turned off.
+                    if (prev === '') return id === 'server' ? 'caddy' : 'server';
+                    return prev === id ? prev : '';
+                  })
+                }
               >
                 {t(`aserver.logs.${id}`)}
               </button>
