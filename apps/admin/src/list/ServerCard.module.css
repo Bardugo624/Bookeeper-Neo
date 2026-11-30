@@ -1,0 +1,133 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 196px;
+  padding: 16px 18px;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-lg);
+  background: var(--bk-surface);
+  box-shadow: var(--bk-shadow-1);
+}
+
+.card[data-warn] {
+  border-color: color-mix(in srgb, var(--bk-warn) 55%, var(--bk-border));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.name {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--bk-text-strong);
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--bk-border-strong);
+  text-underline-offset: 3px;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0 19px;
+  font-size: 12.5px;
+  color: var(--bk-text-faint);
+  overflow-wrap: anywhere;
+}
+
+.where svg {
+  flex: none;
+}
+
+.phrase {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--bk-text-strong);
+}
+
+.phrase[data-warn] {
+  color: var(--bk-warn-strong);
+}
+
+.progress {
+  margin-top: 8px;
+}
+
+.step {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--bk-text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact {
+  display: contents;
+}
+
+.facts dt {
+  color: var(--bk-text-faint);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--bk-text);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.checked {
+  font-size: 12.5px;
+  color: var(--bk-text-faint);
+}
+
+/* A sentence or the facts that change dissolve in: opacity and a small lift, nothing else. */
+@media (prefers-reduced-motion: no-preference) {
+  .phrase[data-swap],
+  .facts[data-swap] {
+    animation: swap var(--bk-dur) var(--bk-ease);
+  }
+
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
