@@ -67,6 +67,7 @@ async fn download_reports_fraction_from_curl() {
     let m = manifest(data);
     let file = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
     let host = FakeHost::new(HostKind::Ssh);
+    host.ok("sudo -n install -d ", "");
     host.on(
         "sudo -n curl -fL --retry 3",
         bookeeper_admin_core::host::Output {
@@ -105,6 +106,7 @@ async fn download_reports_fraction_from_curl() {
     assert_eq!(
         host.commands(),
         vec![
+            "sudo -n install -d -m 0750 /opt/bookeeper/images".to_string(),
             format!("sudo -n curl -fL --retry 3 '-#' -o {file}.part {url}"),
             format!("sudo -n mv {file}.part {file}"),
             format!("sudo -n sha256sum {file}"),
@@ -126,6 +128,67 @@ async fn download_reports_fraction_from_curl() {
         .any(|l| l.kind == TechKind::Cmd && l.text.starts_with("sudo -n curl -fL")));
 }
 
+/// A server Admin connected but did not install has no `images/`: curl cannot make it.
+#[tokio::test]
+async fn a_vps_download_makes_the_images_folder_first() {
+    let data = b"image bytes";
+    let m = manifest(data);
+    let file = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
+    let host = FakeHost::new(HostKind::Ssh);
+    host.ok("sudo -n install -d -m 0750 /opt/bookeeper/images", "");
+    host.ok("sudo -n curl -fL --retry 3", "");
+    host.ok("sudo -n mv ", "");
+    host.ok(
+        "sudo -n sha256sum ",
+        &format!("{}  {file}\n", hex::encode(Sha256::digest(data))),
+    );
+    download_image(
+        &host,
+        &FakeNet::new(),
+        &NullSink,
+        &"srv".to_string(),
+        OpKind::Update,
+        "https://u.test/v2",
+        &m,
+        "linux-amd64",
+        "/opt/bookeeper/images/",
+    )
+    .await
+    .unwrap();
+    let commands = host.commands();
+    assert_eq!(
+        commands.first().map(String::as_str),
+        Some("sudo -n install -d -m 0750 /opt/bookeeper/images")
+    );
+    assert!(commands[1].starts_with("sudo -n curl -fL"));
+}
+
+#[tokio::test]
+async fn a_folder_that_cannot_be_made_stops_the_download() {
+    let m = manifest(b"image bytes");
+    let host = FakeHost::new(HostKind::Ssh);
+    host.fail(
+        "sudo -n install -d",
+        1,
+        "install: cannot create directory: Read-only file system",
+    );
+    let err = download_image(
+        &host,
+        &FakeNet::new(),
+        &NullSink,
+        &"srv".to_string(),
+        OpKind::Update,
+        "https://u.test/v2",
+        &m,
+        "linux-amd64",
+        "/opt/bookeeper/images",
+    )
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("Read-only file system"), "{err}");
+    assert!(!host.commands().iter().any(|c| c.contains("curl")));
+}
+
 #[test]
 fn the_percentage_is_read_from_curl_text() {
     assert_eq!(parse_percent("###   12.5%"), Some(12.5));
@@ -140,6 +203,7 @@ async fn checksum_mismatch_removes_the_file() {
     let m = manifest(b"the right bytes");
     let file = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
     let host = FakeHost::new(HostKind::Ssh);
+    host.ok("sudo -n install -d ", "");
     host.ok("sudo -n curl ", "");
     host.ok("sudo -n mv ", "");
     host.ok(

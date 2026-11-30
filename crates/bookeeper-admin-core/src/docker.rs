@@ -184,6 +184,20 @@ pub async fn download_image(
 
     step(StepId::Download, StepState::Running, None, None);
     let fetched: Result<(), AdminError> = if host.kind() == HostKind::Ssh {
+        // A server Admin connected but did not install has no `images/`, and curl does not make it.
+        let mkdir = Cmd::new("install")
+            .args(&["-d", "-m", "0750", dir])
+            .sudo(true);
+        match run_logged(host, sink, id, op, &mkdir).await {
+            Ok(out) if out.success() => {}
+            other => {
+                step(StepId::Download, StepState::Failed, None, None);
+                return Err(match other {
+                    Ok(out) => command_failed(&out),
+                    Err(e) => e,
+                });
+            }
+        }
         let cmd = Cmd::new("curl")
             .args(&["-fL", "--retry", "3", "-#", "-o", &part, &url])
             .sudo(true)
