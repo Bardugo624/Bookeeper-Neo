@@ -33,7 +33,7 @@ const PAGES: [string, string][] = [
 const AREAS: [string, string][] = [
   ['/server/x/overview', 'Panoramica'],
   ['/server/x/updates', 'Aggiornamenti'],
-  ['/server/x/people', 'Persone'],
+  ['/server/x/people', 'Persone e inviti'],
   ['/server/x/keys', 'Chiavi delle fonti'],
   ['/server/x/domain', 'Dominio e HTTPS'],
   ['/server/x/access', 'Accesso'],
