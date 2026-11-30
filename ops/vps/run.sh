@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
-# Executed on the VPS by .github/workflows/vps-ops.yml. Read-only: writes nothing.
-set -u
+# Executed on the VPS by .github/workflows/vps-ops.yml. Swaps the owner's Bookeeper Admin key for root.
+set -eu
 
-docker ps -a
-free -m
-df -h /
-curl -sS -o /dev/null -w 'updates redirect: %{http_code} -> %{redirect_url}\n' https://app.neokeeper.dev/updates/stable/latest.json
+old='AAAAC3NzaC1lZDI1NTE5AAAAINAw1/gHZ1L86W76qtF7a3I6TOvbxV6jgMTPVx65VACI'
+new='AAAAC3NzaC1lZDI1NTE5AAAAIMsBW3pHipS5+LinI6Y31JBjv8OwJq8YHLKuj02f6ddF'
+line="ssh-ed25519 $new bookeeper-admin"
+f=/root/.ssh/authorized_keys
 
-# The ISBN sources as the server reaches them (its user agent), for a Mondadori ISBN: status, final address, first bytes.
-isbn=9788804739494
-for url in \
-  "https://www.googleapis.com/books/v1/volumes?q=isbn:$isbn" \
-  "https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&jscmd=data&format=json" \
-  "https://opac.sbn.it/opacmobilegw/search.json?isbn=$isbn" \
-  "https://annas-archive.gl/isbn/$isbn" \
-  "https://annas-archive.li/isbn/$isbn"; do
-  out=$(curl -sS -L --max-redirs 3 --max-time 15 -A 'Bookeeper/2.2.0' -w '\n__%{http_code} %{url_effective}' "$url" 2>&1)
-  echo "isbn source: ${out##*__}"
-  printf '%s' "${out%__*}" | tr -s '\n\t ' ' ' | head -c 300
-  echo
-done
+install -d -m 700 /root/.ssh
+touch "$f"
+before=$(grep -c . "$f" || true)
+cp -p "$f" "$f.bak-$(date -u +%Y%m%dT%H%M%SZ)"
+
+if grep -qF "$old" "$f"; then
+  tmp=$(mktemp "$f.XXXXXX")
+  grep -vF "$old" "$f" > "$tmp" || true
+  chmod 600 "$tmp"
+  mv "$tmp" "$f"
+  echo "old admin key: removed"
+else
+  echo "old admin key: not there"
+fi
+
+if grep -qF "$new" "$f"; then
+  echo "new admin key: already there"
+else
+  # A last line without its newline would be joined to the new one.
+  if [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ]; then echo >> "$f"; fi
+  printf '%s\n' "$line" >> "$f"
+  echo "new admin key: added"
+fi
+chmod 600 "$f"
+echo "keys before: $before, after: $(grep -c . "$f"), old key lines: $(grep -cF "$old" "$f"), new key lines: $(grep -cF "$new" "$f")"
+ssh-keygen -lf <(printf '%s\n' "$line")
