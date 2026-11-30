@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { buildManifest } from "../update-manifest.mjs";
 import {
   buildIndex, channelOf, keyPrefix, keysToDelete, manifestChannels, relativeKey,
-  rewriteManifest, shouldReplace, versionsToKeep,
+  rewriteManifest, shouldReplace, trimBase, versionOfKey, versionsToKeep,
 } from "./plan.mjs";
 
 const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
@@ -121,4 +121,33 @@ export async function withdraw({ bucket, base, channel, version, log = console.l
   const before = (await readJsonKey(bucket, key))?.version ?? "none";
   await bucket.putText(text, key);
   log(`withdraw ${channel}: ${before} -> ${version}`);
+}
+
+/** Uploads the server images of `version` and moves `server/<channel>.json`; keeps the newest few folders. */
+export async function publishServer({ bucket, base, version, dir, log = console.log }) {
+  const prefix = keyPrefix(base);
+  const names = filesIn(dir);
+  if (!names.includes("server-manifest.json")) throw new Error(`server-manifest.json is not in ${dir}`);
+  const manifest = JSON.parse(readFileSync(join(dir, "server-manifest.json"), "utf8"));
+  if (manifest.version !== version) throw new Error(`server-manifest.json is for ${manifest.version}, not ${version}`);
+
+  // The manifest (and its signature) go last: the pointer only ever leads to complete files.
+  const last = new Set(["server-manifest.json", "server-manifest.json.sig"]);
+  const ordered = [...names.filter((n) => !last.has(n)), ...names.filter((n) => last.has(n))];
+  for (const name of ordered) await bucket.put(join(dir, name), `${prefix}server/${version}/${name}`);
+
+  const pointer = { version, manifest: `${trimBase(base)}/server/${encodeURIComponent(version)}/server-manifest.json` };
+  for (const c of manifestChannels(version)) await movePointer(bucket, `${prefix}server/${c}.json`, pointer, log);
+
+  const keys = await bucket.list(`${prefix}server/`);
+  const present = new Set(keys.map((k) => versionOfKey(k, prefix, "server")).filter(Boolean));
+  const pointed = [];
+  for (const c of ["stable", "beta"]) pointed.push((await readJsonKey(bucket, `${prefix}server/${c}.json`))?.version);
+  const keep = versionsToKeep({ present: [...present], pointed, published: version });
+  const doomed = keys.filter((k) => {
+    const v = versionOfKey(k, prefix, "server");
+    return v && !keep.has(v);
+  });
+  for (const key of doomed) await bucket.remove(key);
+  log(`cleanup: keeping ${[...keep].join(", ")}; ${doomed.length} object(s) removed`);
 }

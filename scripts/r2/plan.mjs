@@ -35,6 +35,7 @@ export function contentType(name) {
 export function cacheControl(key) {
   if (/(^|\/)(latest|manifest)\.json$/.test(key)) return NO_CACHE;
   if (/(^|\/)downloads\/[^/]+\.json$/.test(key)) return NO_CACHE;
+  if (/(^|\/)server\/(stable|beta)\.json$/.test(key)) return NO_CACHE;
   return IMMUTABLE;
 }
 
