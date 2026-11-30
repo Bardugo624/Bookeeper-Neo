@@ -53,6 +53,11 @@ jobs:
             echo "::error::apps/setup/package.json has version ${setup_version}, Cargo.toml has ${version}"
             exit 1
           fi
+          admin_version=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' apps/admin/package.json | head -1)
+          if [ "$admin_version" != "$version" ]; then
+            echo "::error::apps/admin/package.json has version ${admin_version}, Cargo.toml has ${version}"
+            exit 1
+          fi
           if [ "$PUBLISH" = "true" ]; then
             if ! node scripts/release-notes.mjs --version "$version" --out /dev/null; then
               echo "::error::CHANGELOG.md has no section for ${version}"
@@ -236,6 +241,54 @@ jobs:
           out=$(docker run --rm bookeeper-server:verify --version)
           echo "$out"
           case "$out" in *"$VERSION"*) ;; *) echo "::error::--version does not print ${VERSION}"; exit 1;; esac
+      - name: Export the server images
+        run: |
+          mkdir server-images
+          for arch in amd64 arm64; do
+            tar="server-images/bookeeper-server-${VERSION}-linux-${arch}.tar"
+            docker buildx build --platform "linux/${arch}" --file Dockerfile.release \
+              --output "type=docker,dest=${tar}" -t "bookeeper-server:${VERSION}" docker-context
+            gzip -9 "$tar"
+          done
+          ls -l server-images
+      - name: The exported image loads under the right name
+        run: |
+          out=$(gunzip -c "server-images/bookeeper-server-${VERSION}-linux-amd64.tar.gz" | docker load)
+          echo "$out"
+          case "$out" in *"Loaded image: bookeeper-server:${VERSION}"*) ;; *) echo "::error::the image does not load as bookeeper-server:${VERSION}"; exit 1;; esac
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Server manifest
+        run: |
+          node scripts/release-notes.mjs --version "$VERSION" --out release-notes.md || {
+            echo "::warning::no CHANGELOG section for ${VERSION}: the server manifest has no notes"
+            : > release-notes.md
+          }
+          node scripts/server-manifest.mjs --dir server-images --version "$VERSION" \
+            --notes-file release-notes.md --out server-images/server-manifest.json
+          cat server-images/server-manifest.json
+      - name: Sign the server manifest
+        id: sign
+        working-directory: server-images
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: the server images are not signed and not published"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npx --yes @tauri-apps/cli@2.12.6 signer sign server-manifest.json
+          test -s server-manifest.json.sig
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.signed == 'true'
+        with:
+          name: server-images
+          path: server-images/*
+          if-no-files-found: error
       - uses: docker/login-action@v3
         if: env.PUBLISH == 'true'
         with:
@@ -401,13 +454,60 @@ jobs:
           fi
           if [ -z "$(ls out/installers)" ]; then echo "::error::no installer built"; exit 1; fi
           ls -l out/installers out/updates
+      - name: Build Bookeeper Admin
+        shell: bash
+        run: |
+          build() {
+            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$BOOKEEPER_UPDATER_PUBKEY" ]; then
+              cfg=$(node -e 'console.log(JSON.stringify({plugins:{updater:{pubkey:process.env.BOOKEEPER_UPDATER_PUBKEY}}}))')
+              npm run tauri build -w @bookeeper/admin -- --target "$TARGET" --config "$cfg"
+            else
+              echo "::warning::TAURI_SIGNING_PRIVATE_KEY or BOOKEEPER_UPDATER_PUBKEY is not set: building Bookeeper Admin without update artifacts"
+              npm run tauri build -w @bookeeper/admin -- --target "$TARGET" \
+                --config '{"bundle":{"createUpdaterArtifacts":false}}'
+            fi
+          }
+          if [ "$RUNNER_OS" = macOS ]; then
+            build || { echo "::warning::build failed, retrying once"; build; }
+          else
+            build
+          fi
+      - name: Collect Bookeeper Admin
+        shell: bash
+        run: |
+          bundle="apps/admin/src-tauri/target/${TARGET}/release/bundle"
+          [ -d "$bundle" ] || bundle="target/${TARGET}/release/bundle"
+          [ -d "$bundle" ] || { echo "::error::Bookeeper Admin bundle folder not found"; exit 1; }
+          mkdir -p out/admin-installers out/admin-updates
+          # Tauri names files after the product, with a space: the site and the release want none.
+          plain() { printf '%s' "$1" | sed 's/^Bookeeper Admin_/Bookeeper-Admin_/'; }
+          find "$bundle" -type f \( -name 'Bookeeper Admin_*-setup.exe' -o -name 'Bookeeper Admin_*.dmg' \
+            -o -name 'Bookeeper Admin_*.AppImage' -o -name 'Bookeeper Admin_*.deb' \) | while IFS= read -r f; do
+            name=$(plain "$(basename "$f")")
+            cp "$f" "out/admin-installers/${name}"
+            case "$name" in
+              *-setup.exe|*.AppImage)
+                if [ -f "${f}.sig" ]; then
+                  cp "$f" "out/admin-updates/${name}"
+                  cp "${f}.sig" "out/admin-updates/${name}.sig"
+                fi;;
+            esac
+          done
+          # The macOS archive has the same name on both architectures: add the architecture.
+          tgz=$(find "$bundle" -name 'Bookeeper Admin*.app.tar.gz' | head -1)
+          if [ -n "$tgz" ] && [ -f "${tgz}.sig" ]; then
+            cp "$tgz" "out/admin-updates/Bookeeper-Admin_${VERSION}_${ARCH}.app.tar.gz"
+            cp "${tgz}.sig" "out/admin-updates/Bookeeper-Admin_${VERSION}_${ARCH}.app.tar.gz.sig"
+          fi
+          if [ -z "$(ls out/admin-installers)" ]; then echo "::error::no Bookeeper Admin installer built"; exit 1; fi
+          ls -l out/admin-installers out/admin-updates
       - name: Assemble the Setup (windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
           bundle="target/${TARGET}/release/bundle"
           [ -d "$bundle" ] || bundle="apps/desktop/src-tauri/target/${TARGET}/release/bundle"
-          nsis=$(find "$bundle/nsis" -maxdepth 1 -name '*-setup.exe' 2>/dev/null | head -1 || true)
+          nsis=$(find "$bundle/nsis" -maxdepth 1 -name 'Bookeeper_*-setup.exe' 2>/dev/null | head -1 || true)
           [ -f "$nsis" ] || { echo "::error::NSIS installer not found"; exit 1; }
           # After packaging, the bundler puts back the binary without the bundle type it wrote into the
           # installed one: the Setup checks the installed file, so it must come from the installer.
@@ -439,6 +539,16 @@ jobs:
           name: updates-${{ matrix.name }}
           path: out/updates/*
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-installers-${{ matrix.name }}
+          path: out/admin-installers/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-updates-${{ matrix.name }}
+          path: out/admin-updates/*
+          if-no-files-found: ignore
 
   release:
     needs: [check, server, docker, desktop]
@@ -463,9 +573,14 @@ jobs:
           pattern: installers-*
           path: dist
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: admin-installers-*
+          path: dist
+          merge-multiple: true
       - name: Checksums
         working-directory: dist
-        run: sha256sum bookeeper-server-* Bookeeper_* Bookeeper-Setup-* > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum bookeeper-server-* Bookeeper_* Bookeeper-Setup-* Bookeeper-Admin_* > SHA256SUMS && cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.check.outputs.version }}
@@ -478,10 +593,11 @@ jobs:
             dist/bookeeper-server-*
             dist/Bookeeper_*
             dist/Bookeeper-Setup-*
+            dist/Bookeeper-Admin_*
             dist/SHA256SUMS
 
   publish-updates:
-    needs: [check, desktop, release]
+    needs: [check, docker, desktop, release]
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
     # One publisher at a time across all runs, so manifests are never written concurrently.
     concurrency:
@@ -517,6 +633,22 @@ jobs:
           pattern: installers-*
           path: installers
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: admin-updates-*
+          path: admin-updates
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: admin-installers-*
+          path: admin-installers
+          merge-multiple: true
+      # Only there when the manifest was signed.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: server-images
+          path: server-images
       - name: Is there anything to publish
         id: gate
         run: |
@@ -537,6 +669,20 @@ jobs:
           else
             echo "r2=false" >> "$GITHUB_OUTPUT"
           fi
+          admin=false
+          if [ -z "$missing" ] && ls admin-updates/*.sig >/dev/null 2>&1; then
+            admin=true
+          else
+            echo "::warning::No signed Bookeeper Admin update artifacts or R2 not ready: Bookeeper Admin is not published"
+          fi
+          echo "admin=${admin}" >> "$GITHUB_OUTPUT"
+          server=false
+          if [ -z "$missing" ] && [ -f server-images/server-manifest.json.sig ]; then
+            server=true
+          else
+            echo "::warning::No signed server images or R2 not ready: the server images are not published"
+          fi
+          echo "server=${server}" >> "$GITHUB_OUTPUT"
           if [ -z "$VPS_SSH_KEY" ]; then
             echo "::warning::VPS_SSH_KEY is not set: the VPS is not updated"
           fi
@@ -549,12 +695,20 @@ jobs:
             echo "vps=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Release notes
-        if: steps.gate.outputs.r2 == 'true' || steps.gate.outputs.vps == 'true'
+        if: steps.gate.outputs.r2 == 'true' || steps.gate.outputs.vps == 'true' || steps.gate.outputs.admin == 'true'
         run: node scripts/release-notes.mjs --version "$VERSION" --out release-notes.md
       - name: Publish to R2
         if: steps.gate.outputs.r2 == 'true'
         run: |
           node scripts/updates-r2.mjs publish --version "$VERSION" --updates updates --installers installers --notes-file release-notes.md --base "$UPDATES_BASE"
+      - name: Publish Bookeeper Admin to R2
+        if: steps.gate.outputs.admin == 'true'
+        run: |
+          node scripts/updates-r2.mjs publish --version "$VERSION" --updates admin-updates --installers admin-installers --notes-file release-notes.md --base "$UPDATES_BASE/admin"
+      - name: Publish the server images to R2
+        if: steps.gate.outputs.server == 'true'
+        run: |
+          node scripts/updates-r2.mjs publish-server --version "$VERSION" --dir server-images --base "$UPDATES_BASE"
       - name: Manifest
         id: manifest
         if: steps.gate.outputs.vps == 'true'
