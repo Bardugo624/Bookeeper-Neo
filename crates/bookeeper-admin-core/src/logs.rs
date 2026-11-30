@@ -55,6 +55,10 @@ pub async fn fetch(host: &dyn Host, layout: &Layout) -> Result<Vec<LogLine>, Adm
 /// Turns the output of `docker compose logs` into lines.
 pub fn parse(raw: &str, layout: &Layout) -> Vec<LogLine> {
     let mut lines: Vec<LogLine> = raw.lines().filter_map(|l| parse_line(l, layout)).collect();
+    // Compose prints each container's stream as it comes; Docker's times have a fixed width.
+    if lines.iter().all(|l| l.at.is_some()) {
+        lines.sort_by(|a, b| a.at.cmp(&b.at));
+    }
     let skip = lines.len().saturating_sub(MAX_LINES);
     lines.drain(..skip);
     lines

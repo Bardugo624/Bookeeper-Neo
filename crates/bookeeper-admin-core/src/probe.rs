@@ -89,6 +89,8 @@ enum Container {
     Running(Option<String>),
     Stopped,
     DockerOff,
+    /// The connection itself failed (a cached SSH session to a machine that went away).
+    Down(ErrorCode),
     Unknown,
 }
 
@@ -99,7 +101,7 @@ async fn container(host: &dyn Host, layout: &Layout) -> Container {
         .await
     {
         Ok(o) => o,
-        Err(_) => return Container::Unknown,
+        Err(e) => return Container::Down(e.code()),
     };
     if !ps.success() {
         return if command_failed(&ps).code() == ErrorCode::DockerOff {
@@ -236,9 +238,10 @@ fn is_outside_update(rec: &ServerRecord, prev: Option<&str>, version: &str, runn
     if running || prev == version || rec.operation.is_some() {
         return false;
     }
-    !rec.history
-        .first()
-        .is_some_and(|h| h.to == version || h.from.as_deref() == Some(version))
+    !rec.history.first().is_some_and(|h| {
+        h.to == version
+            || (h.result == HistoryResult::RolledBack && h.from.as_deref() == Some(version))
+    })
 }
 
 /// Gathers the facts of a server, computes its state, saves it in the record and emits it.
@@ -290,6 +293,16 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
                         .unwrap_or(Container::Unknown);
                     match &container_state {
                         Container::DockerOff => p.reach = Reach::DockerOff,
+                        Container::Down(code) if is_vps => {
+                            p.reach = match code {
+                                ErrorCode::SshAuthRefused => Reach::KeyRefused,
+                                ErrorCode::SshHostKeyChanged => Reach::HostKeyChanged,
+                                _ => Reach::VpsDown,
+                            };
+                            if p.reach == Reach::KeyRefused {
+                                p.ssh = Some(SshFact::Refused);
+                            }
+                        }
                         Container::Running(since) => p.running_since = since.clone(),
                         _ => {}
                     }
@@ -363,16 +376,12 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
                 Ok(Ok(out)) if out.success() => google_from_line(&out.stdout),
                 _ => None,
             };
-            match state {
-                Some(state) => {
-                    p.google = state;
-                    google_update = Some(GoogleCache {
-                        state,
-                        checked_at: now.clone(),
-                    });
-                }
-                None => p.google = GoogleState::Unknown,
-            }
+            // A check that gave no answer is remembered too: it is not asked again for 30 minutes.
+            p.google = state.unwrap_or(GoogleState::Unknown);
+            google_update = Some(GoogleCache {
+                state: p.google,
+                checked_at: now.clone(),
+            });
         }
     }
 
@@ -400,11 +409,14 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
         }
     }
     let day_ago = |at: &str| age_secs(at, &now).is_some_and(|a| a < DAY);
+    // The newest first: a later update that worked (or was seen) puts the notice away.
     p.rolled_back = rec
         .history
         .iter()
+        .take_while(|h| h.result == HistoryResult::RolledBack || !is_success(h.result))
         .find(|h| h.result == HistoryResult::RolledBack)
         .filter(|h| day_ago(&h.at))
+        .filter(|h| version.as_deref() != Some(h.to.as_str()))
         .map(|h| {
             (
                 h.from
@@ -449,14 +461,19 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
         .filter(|v| {
             is_outside_update(
                 &rec,
-                prev.as_ref().and_then(|f| f.version.as_deref()),
+                prev.as_ref()
+                    .and_then(|f| f.version.as_deref())
+                    .or_else(|| rec.history.first().map(|h| h.to.as_str())),
                 v,
                 ctx.running_op.is_some(),
             )
         })
         .map(|v| HistoryEntry {
             at: now.clone(),
-            from: prev.as_ref().and_then(|f| f.version.clone()),
+            from: prev
+                .as_ref()
+                .and_then(|f| f.version.clone())
+                .or_else(|| rec.history.first().map(|h| h.to.clone())),
             to: v.to_string(),
             result: HistoryResult::External,
             seconds: None,
@@ -482,6 +499,10 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
         });
     }
     snapshot
+}
+
+fn is_success(r: HistoryResult) -> bool {
+    matches!(r, HistoryResult::Ok | HistoryResult::External)
 }
 
 fn blank(now: &str, running_op: Option<OpKind>) -> Probe {
