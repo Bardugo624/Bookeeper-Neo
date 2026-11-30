@@ -186,6 +186,7 @@ pub async fn download_image(
     let fetched: Result<(), AdminError> = if host.kind() == HostKind::Ssh {
         let cmd = Cmd::new("curl")
             .args(&["-fL", "--retry", "3", "-#", "-o", &part, &url])
+            .sudo(true)
             .timeout(DOWNLOAD_TIMEOUT);
         tech(sink, id, op, TechKind::Cmd, redact(&cmd.display(), &[]));
         let on_err = |chunk: &str| {
@@ -244,7 +245,7 @@ pub async fn download_image(
         return Err(e);
     }
     if host.kind() == HostKind::Ssh {
-        let mv = Cmd::new("mv").args(&[&part, &dest]);
+        let mv = Cmd::new("mv").args(&[&part, &dest]).sudo(true);
         match run_logged(host, sink, id, op, &mv).await {
             Ok(out) if out.success() => {}
             other => {
@@ -268,7 +269,7 @@ pub async fn download_image(
 
     step(StepId::Verify, StepState::Running, None, None);
     let actual = if host.kind() == HostKind::Ssh {
-        let sum = Cmd::new("sha256sum").arg(&dest);
+        let sum = Cmd::new("sha256sum").arg(&dest).sudo(true);
         match run_logged(host, sink, id, op, &sum).await {
             Ok(out) if out.success() => out
                 .stdout
@@ -295,7 +296,14 @@ pub async fn download_image(
     };
     if actual != image.sha256.trim().to_ascii_lowercase() {
         if host.kind() == HostKind::Ssh {
-            let _ = run_logged(host, sink, id, op, &Cmd::new("rm").args(&["-f", &dest])).await;
+            let _ = run_logged(
+                host,
+                sink,
+                id,
+                op,
+                &Cmd::new("rm").args(&["-f", &dest]).sudo(true),
+            )
+            .await;
         } else {
             let _ = tokio::fs::remove_file(&dest).await;
         }

@@ -162,9 +162,9 @@ impl Rig {
         h.ok("uname -m", "x86_64\n");
         h.fail("ls -A", 2, "ls: cannot access: No such file or directory");
         h.ok("install -d", "");
-        h.ok("curl -fL", "");
-        h.ok("mv ", "");
-        h.ok("sha256sum ", &format!("{}  file\n", sha()));
+        h.ok("sudo -n curl -fL", "");
+        h.ok("sudo -n mv ", "");
+        h.ok("sudo -n sha256sum ", &format!("{}  file\n", sha()));
         h.ok("docker load", "Loaded image: bookeeper-server:2.6.0\n");
         h.ok("docker tag", "");
         h.ok(&format!("{COMPOSE} pull"), "");
@@ -556,9 +556,9 @@ async fn caddy_install_runs_every_step_in_order() {
             "ls -A /opt/bookeeper".to_string(),
             "install -d -m 0750 /opt/bookeeper /opt/bookeeper/data /opt/bookeeper/images"
                 .to_string(),
-            format!("curl -fL --retry 3 '-#' -o {images}/{file}.part {url}"),
-            format!("mv {images}/{file}.part {images}/{file}"),
-            format!("sha256sum {images}/{file}"),
+            format!("sudo -n curl -fL --retry 3 '-#' -o {images}/{file}.part {url}"),
+            format!("sudo -n mv {images}/{file}.part {images}/{file}"),
+            format!("sudo -n sha256sum {images}/{file}"),
             format!("docker load -i {images}/{file}"),
             "docker tag bookeeper-server:2.6.0 bookeeper-server:current".to_string(),
             format!("{COMPOSE} pull caddy"),
@@ -700,7 +700,7 @@ async fn a_failed_download_keeps_the_done_steps() {
     r.script_domain();
     // The answers of a prefix come in order: the failure first, then the rest.
     r.host.fail(
-        "curl -fL",
+        "sudo -n curl -fL",
         22,
         "curl: (22) The requested URL returned error: 404\n",
     );
@@ -723,7 +723,7 @@ async fn a_failed_download_keeps_the_done_steps() {
         again.iter().all(|c| !c.starts_with("install -d")),
         "{again:?}"
     );
-    assert!(again.iter().any(|c| c.starts_with("curl -fL")));
+    assert!(again.iter().any(|c| c.starts_with("sudo -n curl -fL")));
 }
 
 #[tokio::test]

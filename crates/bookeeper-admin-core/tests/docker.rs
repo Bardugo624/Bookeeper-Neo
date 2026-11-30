@@ -68,16 +68,16 @@ async fn download_reports_fraction_from_curl() {
     let file = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
     let host = FakeHost::new(HostKind::Ssh);
     host.on(
-        "curl -fL --retry 3",
+        "sudo -n curl -fL --retry 3",
         bookeeper_admin_core::host::Output {
             status: 0,
             stdout: String::new(),
             stderr: "\r#####   50,5%\r################ 100.0%".into(),
         },
     );
-    host.ok("mv ", "");
+    host.ok("sudo -n mv ", "");
     host.ok(
-        "sha256sum ",
+        "sudo -n sha256sum ",
         &format!("{}  {file}\n", hex::encode(Sha256::digest(data))),
     );
     let sink = VecSink::new();
@@ -105,9 +105,9 @@ async fn download_reports_fraction_from_curl() {
     assert_eq!(
         host.commands(),
         vec![
-            format!("curl -fL --retry 3 '-#' -o {file}.part {url}"),
-            format!("mv {file}.part {file}"),
-            format!("sha256sum {file}"),
+            format!("sudo -n curl -fL --retry 3 '-#' -o {file}.part {url}"),
+            format!("sudo -n mv {file}.part {file}"),
+            format!("sudo -n sha256sum {file}"),
         ]
     );
     // The two percentages came in one piece: the last one is what the page sees.
@@ -123,7 +123,7 @@ async fn download_reports_fraction_from_curl() {
     assert!(sink
         .tech_lines()
         .iter()
-        .any(|l| l.kind == TechKind::Cmd && l.text.starts_with("curl -fL")));
+        .any(|l| l.kind == TechKind::Cmd && l.text.starts_with("sudo -n curl -fL")));
 }
 
 #[test]
@@ -140,10 +140,13 @@ async fn checksum_mismatch_removes_the_file() {
     let m = manifest(b"the right bytes");
     let file = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
     let host = FakeHost::new(HostKind::Ssh);
-    host.ok("curl ", "");
-    host.ok("mv ", "");
-    host.ok("sha256sum ", &format!("{}  {file}\n", "0".repeat(64)));
-    host.ok("rm ", "");
+    host.ok("sudo -n curl ", "");
+    host.ok("sudo -n mv ", "");
+    host.ok(
+        "sudo -n sha256sum ",
+        &format!("{}  {file}\n", "0".repeat(64)),
+    );
+    host.ok("sudo -n rm ", "");
     let sink = VecSink::new();
     let err = download_image(
         &host,
@@ -159,7 +162,10 @@ async fn checksum_mismatch_removes_the_file() {
     .await
     .unwrap_err();
     assert_eq!(err.code(), ErrorCode::ChecksumMismatch);
-    assert_eq!(host.commands().last().unwrap(), &format!("rm -f {file}"));
+    assert_eq!(
+        host.commands().last().unwrap(),
+        &format!("sudo -n rm -f {file}")
+    );
     assert!(sink
         .progress_events()
         .iter()
