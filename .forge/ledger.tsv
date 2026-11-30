@@ -1289,3 +1289,5 @@
 2026-11-30T05:32:58Z	bookeeper-fase-14b	p3-ssh	dwarf	sonnet	-	trap	cargo test p bookeeper admin test ssh commands can fail with a bogus e0599 on testserver methods from a stale build touching	`cargo test -p bookeeper-admin --test ssh_commands` can fail with a bogus E0599 on `TestServer` methods from a stale build; touching… [crates/bookeeper-admin-core/src/ssh.rs]	86	1
 2026-11-30T05:33:38Z	bookeeper-fase-14b	fix-list-install	qa	opus	FAIL	-	-	-	77
 2026-11-30T05:34:29Z	bookeeper-fase-14b	p3-ssh	qa	opus	PASS	-	-	-	80
+2026-11-30T05:43:11Z	bookeeper-fase-14b	fix-list-install	dwarf	sonnet	-	-	-	-	59
+2026-11-30T05:44:32Z	bookeeper-fase-14b	fix-list-install	qa	opus	PASS	-	-	-	71
