@@ -1,4 +1,4 @@
-import { loadRelease, detectSystem, formatSize, notesToHtml, RELEASES_URL } from './downloads.mjs';
+import { loadRelease, loadAdmin, detectSystem, formatSize, notesToHtml, RELEASES_URL } from './downloads.mjs';
 import { renderPlan, renderDetail, answer, findBook } from './plan.mjs';
 
 const T = JSON.parse(document.getElementById('bk-strings').textContent);
@@ -101,16 +101,16 @@ function link(file, text, cls = '') {
   return a;
 }
 
-function fillTable(table, files) {
+function fillTable(table, files, prefix = '') {
   const body = table.tBodies[0];
   body.innerHTML = '';
   for (const f of files) {
     const tr = document.createElement('tr');
-    if (f.id === system.primary) tr.className = 'is-yours';
+    if (f.id === prefix + system.primary) tr.className = 'is-yours';
     const th = document.createElement('th');
     th.scope = 'row';
     th.textContent = T.labels[f.id];
-    if (f.id === system.primary) {
+    if (f.id === prefix + system.primary) {
       const mark = document.createElement('span');
       mark.className = 'yours';
       mark.textContent = T.dlYours;
@@ -127,6 +127,25 @@ function fillTable(table, files) {
 }
 
 let system = sys;
+
+// Bookeeper Admin: its own table and button, filled whether or not the app release loaded.
+async function showAdmin(releaseFiles) {
+  const table = $('#files-admin');
+  try {
+    const admin = await loadAdmin(releaseFiles);
+    fillTable(table, admin.files, 'admin-');
+    const mine = admin.files.find((f) => f.id === `admin-${system.primary}`);
+    const btn = $('#admin-primary');
+    if (mine) {
+      btn.href = mine.url;
+      $('.btn-label', btn).textContent = `${T.adminFor} ${T.short[mine.id]}`;
+    } else {
+      btn.href = '#files-admin';
+    }
+  } catch {
+    table.hidden = true;
+  }
+}
 (async () => {
   const h = await hints();
   system = detectSystem(navigator.userAgent, h);
@@ -170,14 +189,16 @@ let system = sys;
     }
     get.dataset.state = 'ready';
     $('.dl-body').dataset.state = 'ready';
+    showAdmin(rel.files);
   } catch {
+    showAdmin([]);
     get.dataset.state = 'error';
     $('#dl-meta .ver').textContent = '';
     $('#dl-meta .sep').hidden = true;
     $('#dl-primary').href = RELEASES_URL;
     $('.dl-body').dataset.state = 'error';
     $('.dl-error').hidden = false;
-    for (const t of document.querySelectorAll('.files')) t.hidden = true;
+    for (const t of document.querySelectorAll('#files-app, #files-server')) t.hidden = true;
   }
 })();
 

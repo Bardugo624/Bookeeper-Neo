@@ -12,6 +12,8 @@ export const R2_MANIFEST = 'https://updates.neokeeper.dev/v2/stable/latest.json'
 // The VPS manifest, served on the site's own origin by its Caddy block (no CORS needed).
 export const VPS_MANIFEST = '/updates/stable/latest.json';
 export const MANIFESTS = [R2_MANIFEST, VPS_MANIFEST];
+// Bookeeper Admin has its own index on R2; the GitHub release carries its installers too.
+export const ADMIN_INDEX = 'https://updates.neokeeper.dev/v2/admin/downloads/stable.json';
 
 // File ids the page knows. Order is the order of the full list. For an id named twice the first
 // match wins: the Setup is the Windows download; the NSIS installer, the apps' update package,
@@ -221,6 +223,31 @@ export function notesToHtml(md, lang = 'it') {
   }
   close();
   return out.join('');
+}
+
+// The Admin index: { version, pub_date, files: { <platform>: url } }. Ids come from file names.
+export function fromAdminIndex(index) {
+  if (!index || !index.version || !index.files) throw new Error('admin index without files');
+  const urls = Array.isArray(index.files) ? index.files.map((f) => f.url) : Object.values(index.files);
+  const files = urls
+    .map((url) => {
+      const name = decodeURIComponent(String(url).split('/').pop() || '');
+      return { id: classify(name), name, url, size: null };
+    })
+    .filter((f) => f.id && f.id.startsWith('admin-'));
+  if (!files.length) throw new Error('admin index without known files');
+  return { version: String(index.version).replace(/^v/, ''), files: sortFiles(files) };
+}
+
+// Admin installers: the R2 index first, else the ones the release already listed.
+export async function loadAdmin(releaseFiles = [], fetchImpl = globalThis.fetch) {
+  try {
+    return { source: 'index', ...fromAdminIndex(await getJson(ADMIN_INDEX, fetchImpl)) };
+  } catch {
+    const files = releaseFiles.filter((f) => f.id && f.id.startsWith('admin-'));
+    if (!files.length) throw new Error('no Admin installers');
+    return { source: 'release', files };
+  }
 }
 
 // Which installer to bill first. `ua` is navigator.userAgent, `hints` the

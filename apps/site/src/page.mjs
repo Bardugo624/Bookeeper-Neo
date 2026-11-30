@@ -52,7 +52,7 @@ export function renderPage(t, { downloadsOrder = 'index,github,manifest' } = {})
 
   const facts = t.readerFacts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   const strings = {
-    lang: t.lang, locale: t.locale, labels: t.labels, short: t.short, planShelf: t.planShelf, planDoor: t.planDoor, planExample: t.planExample, dlYours: t.dlYours, dlNotesH: t.dlNotesH,
+    lang: t.lang, locale: t.locale, labels: t.labels, short: t.short, planShelf: t.planShelf, planDoor: t.planDoor, planExample: t.planExample, dlYours: t.dlYours, dlNotesH: t.dlNotesH, adminFor: t.adminFor, adminGeneric: t.adminGeneric,
     dlFor: t.dlFor, dlGeneric: t.dlGeneric, dlVersion: t.dlVersion, dlPublished: t.dlPublished,
     dlError: t.dlError, dlErrorCta: t.dlErrorCta, dlIntelHint: t.dlIntelHint, dlDebHint: t.dlDebHint,
     themeToLight: t.themeToLight, themeToDark: t.themeToDark, footRev: t.footRev,
@@ -200,6 +200,21 @@ export function renderPage(t, { downloadsOrder = 'index,github,manifest' } = {})
       ${schema(t)}
     </div>
   </div>
+  <div class="admin" id="admin">
+    <div class="admin-text">
+      <h3>${esc(t.adminH3)}</h3>
+      <p>${esc(t.adminText)}</p>
+      <ul class="admin-points">${t.adminPoints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="admin-get">
+        <a class="btn primary" id="admin-primary" href="${RELEASES_URL}">${icon.download}<span class="btn-label">${esc(t.adminGeneric)}</span></a>
+        <a class="btn quiet" href="#files-admin">${esc(t.adminOther)}${icon.down}</a>
+      </p>
+    </div>
+    <figure class="admin-shot">
+      ${shot('admin-install', t.adminShotAlt, '', '(min-width: 1100px) 640px, 100vw')}
+      <figcaption>${esc(t.adminFig)} <span>${esc(t.adminNote)}</span></figcaption>
+    </figure>
+  </div>
   <h3 class="steps-h">${esc(t.stepsH3)}</h3>
   <ol class="steps">
     <li><h4>${esc(t.step1Title)}</h4><p>${esc(t.step1Text)}</p><pre><code>./bookeeper-server</code></pre><p class="or">${esc(t.stepCode)}</p><pre><code>docker compose up -d</code></pre></li>
@@ -224,6 +239,11 @@ export function renderPage(t, { downloadsOrder = 'index,github,manifest' } = {})
       </table>
       <table class="files" id="files-server">
         <caption>${esc(t.dlServerGroup)}</caption>
+        <thead><tr><th scope="col">${esc(t.colSystem)}</th><th scope="col">${esc(t.colFile)}</th><th scope="col" class="num">${esc(t.colSize)}</th></tr></thead>
+        <tbody><tr class="skeleton"><td colspan="3">${esc(t.dlLoading)}</td></tr></tbody>
+      </table>
+      <table class="files" id="files-admin">
+        <caption>${esc(t.dlAdminGroup)}</caption>
         <thead><tr><th scope="col">${esc(t.colSystem)}</th><th scope="col">${esc(t.colFile)}</th><th scope="col" class="num">${esc(t.colSize)}</th></tr></thead>
         <tbody><tr class="skeleton"><td colspan="3">${esc(t.dlLoading)}</td></tr></tbody>
       </table>

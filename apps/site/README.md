@@ -73,6 +73,8 @@ Due condizioni per R2:
 
 Se nessuna fonte risponde, il pulsante porta alla pagina delle release.
 
+**Bookeeper Admin.** La pagina ha un suo pulsante e una sua tabella. Li legge dall'indice `https://updates.neokeeper.dev/v2/admin/downloads/stable.json`, nella forma `{ version, pub_date, files: { <piattaforma>: url } }`. Se R2 non risponde, usa gli installer di Admin presenti nella release su GitHub. I nomi dei file dell'app DEVONO cominciare con `Bookeeper_` o `Bookeeper-Setup-`, quelli di Admin con `Bookeeper-Admin_`: così le due app non si scambiano mai.
+
 ## Pubblicazione
 
 Il sito sta sulla VPS, servito da Caddy come `www.neokeeper.dev`. Il dominio senza `www` rimanda lì.

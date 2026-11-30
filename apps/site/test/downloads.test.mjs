@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, fromGithub, fromIndex, fromManifest, loadRelease, detectSystem, formatSize, notesToHtml } from '../src/downloads.mjs';
+import { classify, fromGithub, fromIndex, fromManifest, loadRelease, loadAdmin, detectSystem, formatSize, notesToHtml } from '../src/downloads.mjs';
 
 const names = [
   'bookeeper-server-2.1.0-linux-amd64.tar.gz',
@@ -166,4 +166,22 @@ test('in a release that also carries Bookeeper Admin, the app files stay the app
   assert.equal(byId.appimage, 'Bookeeper_2.6.0_amd64.AppImage');
   assert.equal(byId.deb, 'Bookeeper_2.6.0_amd64.deb');
   assert.equal(byId['admin-appimage'], 'Bookeeper-Admin_2.6.0_amd64.AppImage');
+});
+
+test('Bookeeper Admin comes from its R2 index, or from the release when R2 is silent', async () => {
+  const index = {
+    version: '2.6.0',
+    files: {
+      'darwin-aarch64': 'https://updates.neokeeper.dev/v2/admin/downloads/2.6.0/Bookeeper-Admin_2.6.0_aarch64.dmg',
+      'linux-x86_64-appimage': 'https://updates.neokeeper.dev/v2/admin/downloads/2.6.0/Bookeeper-Admin_2.6.0_amd64.AppImage',
+      'windows-x86_64': 'https://updates.neokeeper.dev/v2/admin/downloads/2.6.0/Bookeeper-Admin_2.6.0_x64-setup.exe',
+    },
+  };
+  const fromR2 = await loadAdmin([], async () => ({ ok: true, json: async () => index }));
+  assert.equal(fromR2.source, 'index');
+  assert.deepEqual(fromR2.files.map((f) => f.id), ['admin-windows', 'admin-mac-arm', 'admin-appimage']);
+  const releaseFiles = [{ id: 'appimage', name: 'Bookeeper_2.6.0_amd64.AppImage' }, { id: 'admin-deb', name: 'Bookeeper-Admin_2.6.0_amd64.deb' }];
+  const fromRelease = await loadAdmin(releaseFiles, async () => ({ ok: false, status: 502 }));
+  assert.deepEqual(fromRelease.files.map((f) => f.id), ['admin-deb']);
+  await assert.rejects(loadAdmin([], async () => ({ ok: false, status: 502 })));
 });
