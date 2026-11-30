@@ -141,7 +141,7 @@ pub enum Command {
         #[arg(long)]
         to: PathBuf,
         /// Keep only the N most recent `pre-*.sqlite` files in that folder.
-        #[arg(long)]
+        #[arg(long, value_parser = parse_keep)]
         keep: Option<usize>,
         /// Directory holding the database (defaults to the top-level `--data-dir`).
         #[arg(long)]
@@ -330,4 +330,13 @@ fn is_public_url(url: &str) -> bool {
 
 fn valid_port(p: &str) -> bool {
     !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n >= 1)
+}
+
+/// `--keep` is at least 1: 0 would delete the copy just made.
+fn parse_keep(s: &str) -> Result<usize, String> {
+    match s.parse::<usize>() {
+        Ok(0) => Err("deve essere almeno 1".to_string()),
+        Ok(n) => Ok(n),
+        Err(e) => Err(e.to_string()),
+    }
 }

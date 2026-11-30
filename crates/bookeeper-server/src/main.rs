@@ -11,6 +11,7 @@ async fn run(cfg: Config) -> Result<(), StartError> {
     cfg.validate()?;
     // Bind first: a busy port must not leave a freshly created data directory behind.
     let listener = bind(&cfg).await?;
+    // The lock comes after bind() on purpose: a busy port must not leave folders behind.
     // Held for the whole life of the process; a second server on this folder stops here.
     let _lock = bookeeper_server::snapshot::server_lock(&cfg.data_dir)?;
     let db = open_db(&cfg.data_dir)?;

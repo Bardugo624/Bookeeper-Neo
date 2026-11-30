@@ -106,6 +106,7 @@ fn prune(dir: &Path, keep: usize) {
 /// Puts the copy `from` in place of the database. The copy is checked first, then the
 /// server lock is tried (held: the server is on), then the old database files are
 /// renamed with `.replaced-<AAAAMMGGThhmmssZ>` and the copy is written.
+/// The copy goes to `bookeeper.sqlite.restoring` first, so a failed copy touches nothing.
 pub fn restore(data_dir: &Path, from: &Path, now: SystemTime) -> Result<(), StartError> {
     if !from.is_file() {
         return Err(snap_err(format!("{} non esiste", from.display())));
@@ -123,15 +124,25 @@ pub fn restore(data_dir: &Path, from: &Path, now: SystemTime) -> Result<(), Star
         data_dir,
         "il server è acceso: fermalo prima di ripristinare",
     )?;
+    // Copy first, next to the live files: a copy that stops halfway (full disk) leaves
+    // only the temporary file, which is removed, and the originals stay where they are.
+    let tmp = data_dir.join(format!("{DB_FILE}.restoring"));
+    if let Err(e) = std::fs::copy(from, &tmp) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(snap_err(e));
+    }
     let suffix = format!(".replaced-{}", stamp(now));
     for ext in ["", "-wal", "-shm"] {
         let old = data_dir.join(format!("{DB_FILE}{ext}"));
         if old.exists() {
             let renamed = data_dir.join(format!("{DB_FILE}{ext}{suffix}"));
-            std::fs::rename(&old, renamed).map_err(snap_err)?;
+            if let Err(e) = std::fs::rename(&old, renamed) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(snap_err(e));
+            }
         }
     }
-    std::fs::copy(from, data_dir.join(DB_FILE)).map_err(snap_err)?;
+    std::fs::rename(&tmp, data_dir.join(DB_FILE)).map_err(snap_err)?;
     Ok(())
 }
 
