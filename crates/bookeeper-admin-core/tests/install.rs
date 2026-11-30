@@ -768,9 +768,10 @@ async fn home_install_reads_the_fingerprint() {
     };
     let project = format!("bookeeper-{}", short_id(&r.id));
     let dir = r.ctx().local_dir.unwrap();
+    // Quoted as `Cmd::display()` quotes it: a Windows temp path has backslashes.
     let compose = format!(
-        "docker compose -f {}/compose.yaml -p {project}",
-        dir.display()
+        "docker compose -f {} -p {project}",
+        bookeeper_admin_core::quote::sh(&format!("{}/compose.yaml", dir.display()))
     );
     r.host
         .ok("docker load", "Loaded image: bookeeper-server:2.6.0\n");

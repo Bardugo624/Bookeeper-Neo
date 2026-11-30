@@ -1,4 +1,6 @@
-use bookeeper_admin_core::host::{Cmd, FakeHost, Host, HostKind, LocalHost, Output};
+#[cfg(unix)]
+use bookeeper_admin_core::host::LocalHost;
+use bookeeper_admin_core::host::{Cmd, FakeHost, Host, HostKind, Output};
 
 #[tokio::test]
 async fn fake_host_answers_by_prefix_in_order() {
