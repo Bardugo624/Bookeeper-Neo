@@ -1,0 +1,12 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.done,
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bk-text-strong);
+}

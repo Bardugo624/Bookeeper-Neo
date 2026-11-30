@@ -1,0 +1,54 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.roles legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bk-text-strong);
+}
+
+.body {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.qr {
+  flex: none;
+  width: 140px;
+}
+
+.fields {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.once {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+}

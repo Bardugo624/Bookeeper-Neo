@@ -1,0 +1,35 @@
+.card {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+
+.qr {
+  flex: none;
+  width: 132px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.body > h2 {
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bk-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
