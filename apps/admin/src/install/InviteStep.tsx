@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Field, Icon, Input } from '@bookeeper/ui/base';
 import { Dialog } from '@bookeeper/ui/overlays';
 import { useBridge } from '../bridge';
+import { asAdminError } from '../bridge/errors';
 import type { ApiAccount, OwnerForm, OwnerInvite, ServerId } from '../bridge/types';
 import { CopyField, Panel, QrCode } from '../kit';
 import { useT } from '../shell/i18n';
@@ -11,7 +12,7 @@ import { OWNER_FIELDS, ownerErrors, type OwnerErrors } from './validate';
 import styles from './install.module.css';
 
 /** The invitation of the owner: the QR, the link with «Copia», the note, and «Invia per email». */
-export function InviteCard({ id }: { id: ServerId }) {
+export function InviteCard({ id, onClosed }: { id: ServerId; /** The server says `setup_closed`: the library exists. */ onClosed?: () => void }) {
   const t = useT();
   const bridge = useBridge();
   const [invite, setInvite] = useState<OwnerInvite | null>(null);
@@ -21,11 +22,16 @@ export function InviteCard({ id }: { id: ServerId }) {
     let alive = true;
     bridge.ownerInvite(id, false).then(
       (v) => alive && setInvite(v),
-      (e: unknown) => alive && setError(errorText(t, e)),
+      (e: unknown) => {
+        if (!alive) return;
+        if (asAdminError(e).code === 'setup_closed' && onClosed) onClosed();
+        else setError(errorText(t, e));
+      },
     );
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bridge, id, t]);
 
   if (error) return <Verdict tone="warn">{error}</Verdict>;
@@ -48,7 +54,7 @@ export function InviteCard({ id }: { id: ServerId }) {
           <CopyField value={invite.url} />
         </div>
         <p className={styles.hint}>{t('ainstall.invite.note')}</p>
-        <Button icon="share" onClick={mail}>
+        <Button icon="mail" onClick={mail}>
           {t('ainstall.invite.email')}
         </Button>
       </div>
@@ -196,7 +202,7 @@ export function InviteStep({ id, account, onCreated, onDone }: InviteStepProps) 
       ) : (
         <div className={styles.note}>
           <span className={styles.noteIcon}>
-            <Icon name="user" size={16} />
+            <Icon name="userPlus" size={16} />
           </span>
           <span className={styles.noteText}>{t('ainstall.invite.owner')}</span>
           <button type="button" className={styles.linkButton} onClick={(e) => setDialog({ origin: e.currentTarget })}>

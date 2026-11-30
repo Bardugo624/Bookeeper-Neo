@@ -495,4 +495,14 @@ describe('InstallWizard', () => {
     await waitFor(() => expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument());
     expect(calls(h, 'ownerInvite')).toHaveLength(0);
   });
+
+  it('the_reminder_hides_when_the_invite_says_setup_closed', async () => {
+    const user = userEvent.setup();
+    const data = vpsData('done');
+    data.errors = { ownerInvite: 'setup_closed' };
+    renderWizard('/add/vps-1', data);
+    await screen.findByText(/Il primo invito non è ancora stato usato/);
+    await user.click(screen.getByRole('button', { name: /Mostra/ }));
+    await waitFor(() => expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument());
+  });
 });

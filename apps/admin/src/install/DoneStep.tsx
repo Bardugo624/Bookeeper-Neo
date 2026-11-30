@@ -29,7 +29,7 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
   const [dialog, setDialog] = useState<{ origin: HTMLElement | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Whether the library exists: the server knows people. (No `ownerInvite` probe here: it takes the server's operation lock.)
+  // Whether the library exists: the server knows people, or the invite dialog was told `setup_closed`. (No `ownerInvite` probe on mount: it takes the server's operation lock.)
   const [libraryExists, setLibraryExists] = useState(false);
 
   useEffect(() => {
@@ -121,7 +121,13 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
         closeLabel={t('admin.common.close')}
         size="wide"
       >
-        <InviteCard id={id} />
+        <InviteCard
+          id={id}
+          onClosed={() => {
+            setLibraryExists(true);
+            setDialog(null);
+          }}
+        />
       </Dialog>
     </section>
   );
