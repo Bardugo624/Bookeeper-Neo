@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-admin"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "bookeeper-admin-core",
  "gethostname",
@@ -753,7 +753,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-admin-core"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-core"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "argon2 0.5.3",
  "async-trait",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-desktop"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "axum",
  "axum-server",
@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-net"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "mdns-sd",
  "rcgen",
@@ -882,7 +882,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-server"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "axum",
  "axum-server",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-setup"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "bookeeper-setup-core",
  "serde",
@@ -925,7 +925,7 @@ dependencies = [
 
 [[package]]
 name = "bookeeper-setup-core"
-version = "2.6.1"
+version = "2.6.2"
 dependencies = [
  "self-replace",
  "semver",

@@ -14,6 +14,15 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.6.2] - 2026-11-30
+
+### Fixed
+
+- **Admin**: l'aggiornamento di un server collegato su una VPS non si ferma
+  più al download. Se manca la cartella `images/`, Admin la crea prima di
+  scaricare l'immagine.
+
+
 ## [2.6.1] - 2026-11-30
 
 ### Fixed
