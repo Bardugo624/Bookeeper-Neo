@@ -5,6 +5,7 @@ import { useT } from './i18n';
 import styles from './SessionGate.module.css';
 
 export const PAIR_PATH = '/pair';
+export const SETUP_PATH = '/setup';
 
 export interface SessionGateProps {
   publicPaths: string[];
@@ -27,8 +28,11 @@ export function SessionGate({ publicPaths, home }: SessionGateProps) {
     );
   }
   if (status === 'unpaired' && !isPublic) return <Navigate to={PAIR_PATH} replace />;
-  // A pairing link opened on a phone that is already paired keeps its code for the page.
-  const pairingLink = matchPath({ path: PAIR_PATH, end: false }, pathname) && new URLSearchParams(search).has('code');
-  if (status === 'ready' && isPublic && !pairingLink) return <Navigate to={home ?? '/'} replace />;
+  // A pairing or first-invite link opened on a phone that is already paired keeps its code for the page.
+  const hasCode = new URLSearchParams(search).has('code');
+  const codeLink =
+    hasCode &&
+    [PAIR_PATH, SETUP_PATH].some((p) => matchPath({ path: p, end: false }, pathname));
+  if (status === 'ready' && isPublic && !codeLink) return <Navigate to={home ?? '/'} replace />;
   return <Outlet />;
 }
