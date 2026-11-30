@@ -11,6 +11,9 @@ Leggi prima `docs/forge/fase-14b/CONTRATTO.md` e `docs/forge/fase-14/CONTRATTO.m
    - un rifiuto `setup_closed` vuol dire che la libreria esiste: il promemoria non compare;
    - una risposta vuol dire che l'invito aspetta ancora.
    - Non usare `facts.people`: il nucleo lo riempie solo quando Admin ha un account. Non serve toccare il nucleo.
+   - **Quando:** appena «Fatto» si apre, se Admin non ha un account per il server, `DoneStep` chiama `ownerInvite(id, false)` una volta, senza aspettare un clic. Il promemoria compare solo se la chiamata risponde con l'invito. Mentre la risposta arriva, il promemoria non c'è. Con `setup_closed` non compare mai.
+   - Chiedere l'invito qui va bene: se il container è ripartito, il nucleo ne prepara uno nuovo, ed è quello che il promemoria mostrerà.
+   - Con `setup_closed` dentro il dialogo di «Mostra l'invito», il dialogo dice che la libreria è già stata creata, invece di chiudersi da solo.
 5. **L'installazione** passa a `StepList` il fatto di ogni passo, come `05`: «/opt/bookeeper» (o la cartella in casa) per `prepare`, «31 di 41 MB» per `download`. Lo stesso vale nella scheda del server che lavora, dove serve.
 6. **Le icone del primo invito** (`06`): «Invia per email» ha l'icona `mail`, e la nota «Il proprietario sei tu?» ha `user-plus`. Oggi c'è l'icona di condivisione e quella dell'utente. Il kit non le ha: aggiungi `mail` (`Mail` di Lucide) e `userPlus` (`UserPlus`) alla mappa di `packages/ui/src/base/Icon.tsx`, con il tratto delle altre, e al suo test se elenca i nomi.
 
