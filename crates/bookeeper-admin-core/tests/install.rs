@@ -768,10 +768,11 @@ async fn home_install_reads_the_fingerprint() {
     };
     let project = format!("bookeeper-{}", short_id(&r.id));
     let dir = r.ctx().local_dir.unwrap();
-    // Quoted as `Cmd::display()` quotes it: a Windows temp path has backslashes.
+    // The path as the code builds it (backslashes on Windows), quoted as `Cmd::display()` quotes it.
+    let compose_file = dir.join("compose.yaml").display().to_string();
     let compose = format!(
         "docker compose -f {} -p {project}",
-        bookeeper_admin_core::quote::sh(&format!("{}/compose.yaml", dir.display()))
+        bookeeper_admin_core::quote::sh(&compose_file)
     );
     r.host
         .ok("docker load", "Loaded image: bookeeper-server:2.6.0\n");
@@ -808,13 +809,7 @@ async fn home_install_reads_the_fingerprint() {
         .calls()
         .contains(&"health https://192.168.1.20:7843".to_string()));
     assert!(r.steps().iter().all(|(s, _)| *s != StepId::Certificate));
-    let written = String::from_utf8(
-        r.host
-            .file(&format!("{}/compose.yaml", dir.display()))
-            .unwrap()
-            .0,
-    )
-    .unwrap();
+    let written = String::from_utf8(r.host.file(&compose_file).unwrap().0).unwrap();
     assert!(written.contains("BOOKEEPER_TLS: self"));
     assert!(written.contains("\"7843:7842\""));
 }
