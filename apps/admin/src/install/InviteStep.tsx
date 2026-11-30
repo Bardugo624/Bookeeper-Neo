@@ -24,8 +24,10 @@ export function InviteCard({ id, onClosed }: { id: ServerId; /** The server says
       (v) => alive && setInvite(v),
       (e: unknown) => {
         if (!alive) return;
-        if (asAdminError(e).code === 'setup_closed' && onClosed) onClosed();
-        else setError(errorText(t, e));
+        if (asAdminError(e).code === 'setup_closed' && onClosed) {
+          onClosed();
+          setError(t('ainstall.invite.libraryExists'));
+        } else setError(errorText(t, e));
       },
     );
     return () => {

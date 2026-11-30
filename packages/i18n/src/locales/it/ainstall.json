@@ -219,6 +219,7 @@
   "invite": {
     "title": "Il primo invito",
     "sentence": "Chi lo apre crea la libreria e ne diventa il proprietario: potrà invitare gli altri e decidere chi fa cosa.",
+    "libraryExists": "La libreria è già stata creata: l’invito è stato usato.",
     "loading": "Preparo l’invito…",
     "qr": "Codice QR dell’invito del proprietario",
     "heading": "Invito del proprietario",
