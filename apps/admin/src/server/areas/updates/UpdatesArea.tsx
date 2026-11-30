@@ -209,8 +209,11 @@ function Updates({ server }: { server: ServerSummary }) {
   const rollbackFailedProblem = problems.find((p) => p.id === 'rollbackFailed');
   const latest = release?.latest && release.latest.version !== current ? release.latest : null;
 
-  const running = pending !== null || (result === null && live.op !== null && livePhase(live) === 'running');
-  const runningKind = pending?.kind ?? (live.op === 'rollback' ? 'rollback' : 'update');
+  const statusWorking = status?.headline.key === 'working';
+  const running =
+    pending !== null || (result === null && ((live.op !== null && livePhase(live) === 'running') || (live.op === null && statusWorking)));
+  const statusOp = status?.headline.key === 'working' ? status.headline.params.op : undefined;
+  const runningKind = pending?.kind ?? ((live.op ?? statusOp) === 'rollback' ? 'rollback' : 'update');
   const runningVersion =
     pending?.version ?? String((status?.headline.key === 'working' ? status.headline.params.version : undefined) ?? latest?.version ?? status?.update?.version ?? '');
 
@@ -221,7 +224,7 @@ function Updates({ server }: { server: ServerSummary }) {
   // What the page says about the last try, from this page's own run or else from the status.
   const failure = result && !result.outcome.ok ? result.outcome : null;
   const rollbackFailed =
-    (failure && !failure.rolledBack && failure.step !== null && ROLLBACK_STEP_SET.has(failure.step)) ||
+    (failure && !failure.rolledBack && (result?.kind === 'rollback' || (failure.step !== null && ROLLBACK_STEP_SET.has(failure.step)))) ||
     (result === null && rollbackFailedProblem !== undefined);
   const rolledBack = (failure?.rolledBack ?? false) || (result === null && !rollbackFailedProblem && rolledBackProblem !== undefined);
   const failedOther = failure !== null && !rollbackFailed && !rolledBack;

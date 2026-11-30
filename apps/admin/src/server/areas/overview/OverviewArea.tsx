@@ -203,15 +203,17 @@ function Overview({ server }: { server: ServerSummary }) {
     }
   }
 
-  const running = live.op !== null && phase === 'running';
+  // A run begun before this page was opened has no events yet: the status already says it is working.
+  const statusWorking = status?.headline.key === 'working';
+  const running = (live.op !== null && phase === 'running') || (live.op === null && statusWorking);
   const rows = restRows(server, t, locale, now);
   const address = server.publicUrl ?? (status?.facts.address ? `http://${status.facts.address}` : null);
   const allGood = status !== null && problems.length === 0;
 
   const opTitle = (() => {
-    if (!live.op) return '';
+    if (!running) return '';
     const headline = status?.headline.key === 'working' ? status.headline.params : {};
-    return headlineText(t, locale, { key: 'working', params: { ...headline, op: live.op, version: String(headline.version ?? update?.version ?? '') } }, now);
+    return headlineText(t, locale, { key: 'working', params: { ...headline, op: live.op ?? String(headline.op ?? 'update'), version: String(headline.version ?? update?.version ?? '') } }, now);
   })();
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button, DangerAction, DangerZone, Field, Input } from '@bookeeper/ui/base';
 import { Dialog } from '@bookeeper/ui/overlays';
@@ -24,29 +24,31 @@ function Settings({ server }: { server: ServerSummary }) {
   const [params, setParams] = useSearchParams();
   const [name, setName] = useState(server.name);
   const [nameError, setNameError] = useState<string | null>(null);
+  const canUninstall = server.origin === 'installed';
   const [confirm, setConfirm] = useState<Confirm>(() => {
     const c = params.get('confirm');
-    return c === 'forget' || c === 'uninstall' ? c : null;
+    return c === 'forget' || (c === 'uninstall' && canUninstall) ? c : null;
   });
   const [deleteData, setDeleteData] = useState(false);
+  const renaming = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // `?confirm=uninstall` (or `forget`) opens that confirmation by itself.
   const asked = params.get('confirm');
   useEffect(() => {
-    if (asked === 'forget' || asked === 'uninstall') setConfirm(asked);
+    if (asked === 'forget' || (asked === 'uninstall' && canUninstall)) setConfirm(asked);
   }, [asked]);
 
-  const canUninstall = server.origin === 'installed';
-
   async function rename() {
+    if (renaming.current) return;
     const next = name.trim();
     if (!next) {
       setName(server.name);
       return;
     }
     if (next === server.name) return;
+    renaming.current = true;
     try {
       await bridge.serverRename(server.id, next);
       setNameError(null);
@@ -54,6 +56,8 @@ function Settings({ server }: { server: ServerSummary }) {
     } catch (e) {
       setName(server.name);
       setNameError(t(`admin.errors.${asAdminError(e).code}`));
+    } finally {
+      renaming.current = false;
     }
   }
 

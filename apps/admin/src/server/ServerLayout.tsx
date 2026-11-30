@@ -45,7 +45,7 @@ export function ServerLayout() {
 
   if (!server) {
     // The list is loading: keep the frame. A server that is not there (forgotten, uninstalled) leads back to the list.
-    return status === 'ready' ? <Navigate to="/" replace /> : <div className={styles.layout} aria-busy="true" />;
+    return status === 'ready' || status === 'error' ? <Navigate to="/" replace /> : <div className={styles.layout} aria-busy="true" />;
   }
 
   const base = `/server/${encodeURIComponent(server.id)}`;
