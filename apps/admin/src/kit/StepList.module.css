@@ -1,7 +1,6 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -9,11 +8,17 @@
 
 .step {
   display: grid;
-  grid-template-columns: 20px 1fr;
+  grid-template-columns: 20px 1fr auto;
   column-gap: 12px;
-  align-items: start;
+  row-gap: 8px;
+  align-items: center;
+  padding: 10px 0;
   color: var(--bk-text-muted);
   font-size: 14px;
+}
+
+.step + .step {
+  border-top: 1px solid var(--bk-border);
 }
 
 .step[data-state='running'] {
@@ -52,15 +57,18 @@
 }
 
 .text {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   min-width: 0;
 }
 
 .detail {
   font-size: 13px;
-  color: var(--bk-text-faint);
+  color: var(--bk-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bar {
+  grid-column: 2 / -1;
 }
 
 .announce {

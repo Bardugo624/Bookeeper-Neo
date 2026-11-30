@@ -603,6 +603,265 @@
         "lastAnswer": "2026-11-30T21:12:00Z"
       },
       "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "unknown",
+      "headline": {
+        "key": "checking",
+        "params": {}
+      },
+      "problems": [],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "rollbackFailed",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "rollbackFailed",
+          "params": {},
+          "action": "retryRollback"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "vpsDown",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "vpsDown",
+          "params": {
+            "host": "203.0.113.24"
+          },
+          "action": "recheck"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "dockerOff",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "dockerOff",
+          "params": {},
+          "action": "startDocker"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "keyRefused",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "keyRefused",
+          "params": {},
+          "action": "reenterPassword"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "hostKeyChanged",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "hostKeyChanged",
+          "params": {},
+          "action": "openAccess"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "googleInvalid",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "googleInvalid",
+          "params": {},
+          "action": "changeGoogleKey"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "googleQuota",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "googleQuota",
+          "params": {},
+          "action": "seeWhy"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
+    },
+    {
+      "checkedAt": "2026-11-30T21:14:00Z",
+      "tone": "warn",
+      "headline": {
+        "key": "diskLow",
+        "params": {}
+      },
+      "problems": [
+        {
+          "id": "diskLow",
+          "params": {
+            "percent": 4
+          },
+          "action": "update"
+        }
+      ],
+      "facts": {
+        "version": "2.5.0",
+        "address": null,
+        "httpsUntil": "2026-12-24T10:00:00Z",
+        "diskFreeBytes": 38000000000,
+        "diskTotalBytes": 80000000000,
+        "google": "active",
+        "runningSince": "2026-11-27T08:00:00Z",
+        "people": 4,
+        "pendingInvites": 1,
+        "ssh": "thisKey",
+        "lastAnswer": "2026-11-30T21:12:00Z"
+      },
+      "update": null
     }
   ],
   "StatusEvent": [
@@ -1527,6 +1786,52 @@
       ],
       "os": "Ubuntu 24.04",
       "arch": "arm64",
+      "canInstallDocker": true
+    },
+    {
+      "place": "vps",
+      "items": [
+        {
+          "id": "arch",
+          "state": "problem",
+          "params": {},
+          "fix": null
+        },
+        {
+          "id": "root",
+          "state": "problem",
+          "params": {},
+          "fix": null
+        },
+        {
+          "id": "compose",
+          "state": "problem",
+          "params": {},
+          "fix": "downloadDocker"
+        },
+        {
+          "id": "ports",
+          "state": "problem",
+          "params": {
+            "port": 80
+          },
+          "fix": "useExternal"
+        },
+        {
+          "id": "sharing",
+          "state": "unknown",
+          "params": {},
+          "fix": null
+        },
+        {
+          "id": "existing",
+          "state": "problem",
+          "params": {},
+          "fix": "adopt"
+        }
+      ],
+      "os": "Ubuntu 24.04",
+      "arch": "amd64",
       "canInstallDocker": true
     }
   ],
