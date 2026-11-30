@@ -1,0 +1,29 @@
+.add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 196px;
+  padding: 16px;
+  border: 1.5px dashed var(--bk-border-strong);
+  border-radius: var(--bk-radius-lg);
+  color: var(--bk-accent-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.add:hover {
+  background: var(--bk-accent-surface);
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hint {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--bk-text-faint);
+}

@@ -2,7 +2,7 @@ use bookeeper_core::VERSION;
 use bookeeper_server::{
     announce, app_state, bind, build_with_state, identity_lines, issue_setup_code,
     load_self_identity, open_db, self_dir, serve, startup_setup_code, Cli, Command, Config,
-    StartError, TlsChoice, TlsServer,
+    SourceName, StartError, TlsChoice, TlsServer,
 };
 use clap::Parser;
 
@@ -11,6 +11,8 @@ async fn run(cfg: Config) -> Result<(), StartError> {
     cfg.validate()?;
     // Bind first: a busy port must not leave a freshly created data directory behind.
     let listener = bind(&cfg).await?;
+    // Held for the whole life of the process; a second server on this folder stops here.
+    let _lock = bookeeper_server::snapshot::server_lock(&cfg.data_dir)?;
     let db = open_db(&cfg.data_dir)?;
     // Only on stdout: the code must not reach the logs or any file.
     if let Some(code) = startup_setup_code(&db)? {
@@ -106,6 +108,30 @@ async fn main() {
                 )),
                 Err(e) => Err(StartError::Tls(format!("TLS: {e}"))),
             }
+        }
+        Some(Command::Snapshot { to, keep, data_dir }) => {
+            let dir = data_dir.unwrap_or(cli.config.data_dir);
+            bookeeper_server::snapshot::snapshot(&dir, &to, keep)
+                .map(|p| println!("{}", p.display()))
+        }
+        Some(Command::RestoreSnapshot { from, data_dir }) => {
+            let dir = data_dir.unwrap_or(cli.config.data_dir);
+            bookeeper_server::snapshot::restore(&dir, &from, std::time::SystemTime::now())
+                .map(|()| println!("Database ripristinato da {}", from.display()))
+        }
+        Some(Command::CheckSource { source }) => {
+            let SourceName::Google = source;
+            let check = match cli.config.google_books_key.as_deref().map(str::trim) {
+                Some(key) if !key.is_empty() => {
+                    Some(bookeeper_core::lookup::google::check_key_default(key).await)
+                }
+                _ => None,
+            };
+            println!(
+                "{}",
+                bookeeper_server::snapshot::check_source_line("google", check)
+            );
+            Ok(())
         }
         Some(Command::Healthcheck) => unreachable!("handled above"),
         None => run(cli.config).await,

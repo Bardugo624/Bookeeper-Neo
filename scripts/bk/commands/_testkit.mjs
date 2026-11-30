@@ -15,7 +15,7 @@ export const tmp = () => mkdtempSync(join(tmpdir(), 'bk-pub-'));
 
 const VERSION_FILES = [
   'Cargo.toml', 'Cargo.lock', 'package-lock.json', 'CHANGELOG.md', 'apps/desktop/src-tauri/tauri.conf.json', 'packages/api/openapi.json',
-  ...['packages/ui', 'packages/api', 'packages/i18n', 'packages/reader', 'apps/desktop', 'apps/mobile', 'apps/setup'].map((p) => `${p}/package.json`),
+  ...['packages/ui', 'packages/api', 'packages/i18n', 'packages/reader', 'apps/desktop', 'apps/mobile', 'apps/setup', 'apps/admin'].map((p) => `${p}/package.json`),
 ];
 
 // The tests speak of 2.1.0 and its changelog: the copy is set to them, whatever version this project is at.

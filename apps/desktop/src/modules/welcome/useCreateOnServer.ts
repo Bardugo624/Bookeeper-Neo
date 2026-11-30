@@ -7,6 +7,7 @@ import { apiErrors, hasErrors, probeErrors, type Errors } from './errors';
 import { collect, emailError, focusFirstError, nameError, passwordError, requiredError } from './validate';
 import { useBusy } from './useBusy';
 import { useRemoteProbe } from './useRemoteProbe';
+import { parseSetupLink } from './setupLink';
 import type { Redirect } from './types';
 
 const ORDER = ['address', 'setupCode', 'libraryName', 'displayName', 'email', 'password'];
@@ -76,7 +77,12 @@ export function useCreateOnServer() {
   return {
     formRef,
     values,
-    setValue: (key: keyof typeof values, v: string) => setValues((s) => ({ ...s, [key]: v })),
+    setValue: (key: keyof typeof values, v: string) =>
+      setValues((s) => {
+        // A first-invitation link (typed or pasted) in the address field fills the code as well.
+        const link = key === 'address' ? parseSetupLink(v) : null;
+        return link ? { ...s, address: link.address, setupCode: link.code } : { ...s, [key]: v };
+      }),
     errors,
     redirect,
     busy,

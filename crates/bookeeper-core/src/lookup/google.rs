@@ -97,6 +97,89 @@ impl Provider for GoogleBooks {
     }
 }
 
+/// Outcome of a test call with a Google Books key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyCheck {
+    Ok,
+    InvalidKey,
+    Quota,
+    Unreachable,
+}
+
+impl KeyCheck {
+    /// The `snake_case` word used in the `check-source` line.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            KeyCheck::Ok => "ok",
+            KeyCheck::InvalidKey => "invalid_key",
+            KeyCheck::Quota => "quota",
+            KeyCheck::Unreachable => "unreachable",
+        }
+    }
+}
+
+const CHECK_ISBN: &str = "9788807900389";
+const CHECK_BODY: usize = 64 * 1024;
+const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+const QUOTA_REASONS: [&str; 5] = [
+    "dailyLimitExceeded",
+    "rateLimitExceeded",
+    "userRateLimitExceeded",
+    "quotaExceeded",
+    "RATE_LIMIT_EXCEEDED",
+];
+
+/// Tests `key` with a search for one ISBN, within 10 seconds. The key never ends up in
+/// a message: nothing but the classification leaves this function.
+pub async fn check_key(http: &reqwest::Client, base_url: &str, key: &str) -> KeyCheck {
+    let url = format!(
+        "{}/books/v1/volumes?q=isbn:{}&key={}",
+        base_url.trim_end_matches('/'),
+        CHECK_ISBN,
+        encode_component(key.trim())
+    );
+    let call = async {
+        let mut resp = http
+            .get(&url)
+            .header("Accept", "application/json")
+            .send()
+            .await
+            .ok()?;
+        let status = resp.status().as_u16();
+        let mut body: Vec<u8> = Vec::new();
+        if status == 403 {
+            while body.len() < CHECK_BODY {
+                match resp.chunk().await {
+                    Ok(Some(chunk)) => {
+                        let room = CHECK_BODY - body.len();
+                        body.extend_from_slice(&chunk[..chunk.len().min(room)]);
+                    }
+                    _ => break,
+                }
+            }
+        }
+        Some((status, String::from_utf8_lossy(&body).into_owned()))
+    };
+    let Ok(Some((status, body))) = tokio::time::timeout(CHECK_TIMEOUT, call).await else {
+        return KeyCheck::Unreachable;
+    };
+    match status {
+        200 => KeyCheck::Ok,
+        429 => KeyCheck::Quota,
+        403 if QUOTA_REASONS.iter().any(|r| body.contains(r)) => KeyCheck::Quota,
+        400 | 403 => KeyCheck::InvalidKey,
+        _ => KeyCheck::Unreachable,
+    }
+}
+
+/// [`check_key`] against the real API, with a client of its own.
+pub async fn check_key_default(key: &str) -> KeyCheck {
+    match reqwest::Client::builder().timeout(CHECK_TIMEOUT).build() {
+        Ok(http) => check_key(&http, DEFAULT_BASE, key).await,
+        Err(_) => KeyCheck::Unreachable,
+    }
+}
+
 /// Drops any ` for url (...)` tail: the URL carries the key.
 fn strip_url(e: &str) -> &str {
     e.split(" for url (").next().unwrap_or(e)

@@ -1,0 +1,112 @@
+{
+  "keys": {
+    "title": "Chiavi delle fonti",
+    "subtitle": "Le chiavi restano sul server. Qui vedi solo le ultime quattro lettere.",
+    "loading": "Un momento…",
+    "loadError": "Non riesco a leggere le chiavi di questo server.",
+    "google": {
+      "name": "Google Books",
+      "keyEnd": "chiave …{last4}",
+      "phrase": {
+        "invalid": "Google risponde “chiave non valida”. Le ricerche usano le altre fonti, ma trovano meno copertine.",
+        "quota": "Le ricerche usano le altre fonti. La quota torna domani.",
+        "active": "Google Books risponde.",
+        "none": "Senza chiave, Bookeeper usa le altre fonti."
+      },
+      "newKey": "Nuova chiave",
+      "placeholder": "AIza…",
+      "hint": "La provo con una ricerca vera prima di salvarla.",
+      "howTo": "Come si ottiene una chiave",
+      "save": "Prova e salva",
+      "saving": "Provo la chiave…",
+      "forceSave": "Salva lo stesso",
+      "remove": "Togli la chiave",
+      "result": {
+        "ok": "Provata e salvata.",
+        "quota": "Salvata. Google ha finito la quota di oggi: la chiave è giusta.",
+        "invalid_key": "Google dice che non vale: non l’ho salvata.",
+        "unreachable": "Google non risponde. La salvo lo stesso?",
+        "failed": "Non sono riuscito a salvare la chiave."
+      },
+      "notEditable": "Questo server legge la chiave da un’altra parte: la cambi dove l’hai messa.",
+      "removeDialog": {
+        "title": "Togliere la chiave di Google Books?",
+        "text": "Le ricerche useranno le altre fonti e troveranno meno copertine. Una nuova chiave si rimette in un attimo.",
+        "confirm": "Togli la chiave"
+      }
+    },
+    "sources": {
+      "title": "Fonti senza chiave",
+      "names": {
+        "sbn": "SBN, Biblioteca nazionale",
+        "open-library": "Open Library",
+        "loc": "Library of Congress",
+        "dnb": "DNB, Biblioteca nazionale tedesca",
+        "bnf": "BnF, Biblioteca nazionale francese",
+        "bne": "BNE, Biblioteca nazionale spagnola"
+      },
+      "answers": "risponde",
+      "answersIn": "risponde · {time}",
+      "noAnswer": "non risponde",
+      "pausedUntil": "in pausa fino alle {time}",
+      "seconds": "{value} s"
+    }
+  },
+  "domain": {
+    "title": "Dominio e HTTPS",
+    "subtitle": {
+      "admin": "Il certificato lo chiede e lo rinnova Caddy, il server web di Bookeeper Admin.",
+      "external": "Il server web è quello che hai già.",
+      "server": "Il server si presenta da solo, con un certificato suo."
+    },
+    "loading": "Un momento…",
+    "loadError": "Non riesco a leggere il certificato di questo server.",
+    "domain": "Dominio",
+    "none": "nessuno",
+    "certificate": {
+      "title": "Certificato",
+      "issuer": "Dato da {issuer}",
+      "until": "valido fino al {date}",
+      "fingerprint": "Impronta",
+      "none": "Nessun certificato.",
+      "email": "Email degli avvisi",
+      "noEmail": "Nessuna email"
+    },
+    "renewal": {
+      "title": "Il rinnovo non è riuscito",
+      "retry": "Riprova il rinnovo",
+      "retrying": "Riprovo…",
+      "failed": "Il rinnovo non è ancora riuscito."
+    },
+    "change": {
+      "open": "Cambia dominio",
+      "title": "Cambia dominio",
+      "text": "Controllo che il nuovo dominio punti a questa VPS, poi riscrivo la configurazione di Caddy e l’indirizzo per le app.",
+      "domain": "Nuovo dominio",
+      "domainPlaceholder": "libri.esempio.it",
+      "check": "Controlla il dominio",
+      "checking": "Controllo…",
+      "points": "{domain} punta a questa VPS ({addresses}).",
+      "pointsElsewhere": "{domain} non punta a questa VPS: {addresses}. Cambia il record DNS e riprova fra qualche minuto.",
+      "pointsNowhere": "{domain} non ha ancora un indirizzo. Cambia il record DNS e riprova fra qualche minuto.",
+      "email": "Email per gli avvisi (facoltativa)",
+      "confirm": "Cambia dominio",
+      "working": "Cambio il dominio…"
+    },
+    "external": {
+      "banner": "Il server web non lo gestisco io",
+      "text": "Il certificato e il dominio sono affari del tuo server web. Qui vedi come ti si presenta dall’esterno.",
+      "address": "Indirizzo pubblico",
+      "seen": "Certificato visto da fuori",
+      "examples": "Righe di esempio",
+      "caddyLabel": "Caddy",
+      "nginxLabel": "nginx"
+    },
+    "home": {
+      "title": "L’impronta del server",
+      "phrase": "Frase di verifica",
+      "note": "Le app mostrano la stessa frase al primo collegamento: se è uguale, il server è il tuo.",
+      "fingerprint": "Impronta del certificato"
+    }
+  }
+}

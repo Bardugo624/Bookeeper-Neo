@@ -1,0 +1,151 @@
+{
+  "people": {
+    "title": "Persone e inviti",
+    "subtitle": {
+      "people": {
+        "one": "{count} persona",
+        "other": "{count} persone"
+      },
+      "invites": {
+        "one": "un invito in attesa",
+        "other": "{count} inviti in attesa"
+      }
+    },
+    "loading": "Leggo le persone…",
+    "invite": "Invita qualcuno",
+    "pending": "Inviti in attesa",
+    "peopleTitle": "Persone",
+    "inviteRow": "Invito come {role}",
+    "inviteMeta": {
+      "one": "creato da {name} · scade fra {count} giorno",
+      "other": "creato da {name} · scade fra {count} giorni"
+    },
+    "inviteExpiresToday": "creato da {name} · scade oggi",
+    "revoke": "Ritira",
+    "revokeTitle": "Ritirare l’invito?",
+    "revokeText": "Il link e il codice dell’invito come {role} smettono di funzionare. Chi non l’ha ancora usato non potrà entrare.",
+    "revokeConfirm": "Ritira l’invito",
+    "you": "Tu",
+    "youEmail": "Tu · {email}",
+    "devices": {
+      "one": "{count} dispositivo",
+      "other": "{count} dispositivi"
+    },
+    "never": "mai",
+    "seenToday": "oggi",
+    "seenDays": {
+      "one": "{count} giorno fa",
+      "other": "{count} giorni fa"
+    },
+    "seenWeeks": {
+      "one": "{count} settimana fa",
+      "other": "{count} settimane fa"
+    },
+    "seenMonths": {
+      "one": "{count} mese fa",
+      "other": "{count} mesi fa"
+    },
+    "menu": "Altro su {name}",
+    "changeRole": "Cambia ruolo",
+    "changeRoleTitle": "Cambia il ruolo di {name}",
+    "changeRoleSave": "Salva",
+    "makeOwner": "Rendi proprietario",
+    "makeOwnerTitle": "Rendere {name} proprietario?",
+    "makeOwnerText": "Passi la libreria a {name}. Diventi amministratore e non puoi tornare indietro da solo.",
+    "remove": "Togli dalla libreria",
+    "removeTitle": "Togliere {name} dalla libreria?",
+    "removeText": "{name} non potrà più entrare e i suoi dispositivi escono. I libri restano.",
+    "removeConfirm": "Togli dalla libreria",
+    "signedInAs": "Entri come {name}, {role}. Bookeeper Admin è uno dei suoi dispositivi.",
+    "invited": {
+      "title": "Invita qualcuno",
+      "role": "Ruolo",
+      "days": "Durata",
+      "daysHint": "Da 1 a 30 giorni.",
+      "daysUnit": "giorni",
+      "daysInvalid": "Scegli un numero di giorni da 1 a 30.",
+      "create": "Crea l’invito",
+      "creating": "Creo l’invito…",
+      "doneTitle": "Invito come {role}",
+      "qr": "Il codice QR dell’invito",
+      "link": "Link",
+      "code": "Codice",
+      "once": "Il link si vede solo adesso.",
+      "expires": "Vale fino al {date}.",
+      "done": "Fatto"
+    },
+    "cancel": "Annulla"
+  },
+  "signin": {
+    "title": "Per vedere le persone entra con il tuo account",
+    "text": "Bookeeper Admin entra come uno dei tuoi dispositivi. Serve un account proprietario o amministratore.",
+    "tabs": "Come entrare",
+    "login": "Accedi",
+    "pair": "Usa un codice di collegamento",
+    "email": "Email",
+    "password": "Password",
+    "which": "In quale libreria entri?",
+    "submit": "Accedi",
+    "next": "Continua",
+    "working": "Entro…",
+    "pairText": "Crea il codice nell’app, in Impostazioni › Dispositivi, e scrivilo qui.",
+    "code": "Codice di collegamento",
+    "pairSubmit": "Collega",
+    "expired": "L’accesso è scaduto. Entra di nuovo."
+  },
+  "owner": {
+    "title": "Il primo invito",
+    "text": "Nessuno ha ancora creato la libreria. Manda questo link a chi la creerà: sarà il proprietario.",
+    "qr": "Il codice QR del primo invito",
+    "link": "Link",
+    "email": "Invia per email",
+    "emailSubject": "Crea la libreria Bookeeper",
+    "emailBody": "Apri questo link per creare la libreria: {link}",
+    "renew": "Fanne uno nuovo"
+  },
+  "access": {
+    "title": "Accesso",
+    "subtitle": {
+      "vps": "Come Bookeeper Admin entra nella VPS",
+      "local": "Come Bookeeper Admin entra nel server"
+    },
+    "loading": "Leggo l’accesso…",
+    "refused": {
+      "title": "La VPS ha rifiutato la chiave di questo computer",
+      "text": "Forse qualcuno l’ha tolta dalla VPS, o il fornitore l’ha reinstallata. Il server Bookeeper intanto risponde: le persone e le chiavi delle fonti funzionano.",
+      "password": "Entra con la password e rimetti la chiave",
+      "otherKey": "Usa un’altra chiave"
+    },
+    "link": "Collegamento",
+    "address": "Indirizzo",
+    "addressValue": "{user}@{host} · porta {port}",
+    "thisKey": "Chiave di questo computer",
+    "thisKeyValue": "{algo} {fingerprint} · nel portachiavi",
+    "noKey": "Ancora nessuna chiave",
+    "hostKey": "Impronta della VPS",
+    "hostKeyValue": "{fingerprint} · vista il {date}",
+    "noHostKey": "Non l’ho ancora vista",
+    "rotate": "Cambia chiave",
+    "rotateTitle": "Cambiare la chiave?",
+    "rotateText": "Ne creo una nuova, la metto sulla VPS, la provo e poi tolgo la vecchia.",
+    "rotateRun": "Cambia la chiave",
+    "rotateDone": "Fatto: da ora Admin entra con la chiave nuova.",
+    "reinstallTitle": "Rimetti la chiave",
+    "reinstallText": "Scrivi la password dell’utente sulla VPS. La uso una volta sola e non la tengo.",
+    "password": "Password",
+    "reinstallRun": "Entra e rimetti la chiave",
+    "reinstallDone": "Fatto: la chiave è di nuovo sulla VPS.",
+    "passphraseTitle": "Frase della chiave",
+    "passphraseText": "Questa chiave è protetta da una frase. Scrivila per usarla.",
+    "passphrase": "Frase della chiave",
+    "passphraseRun": "Usa la chiave",
+    "failed": "Non è riuscito.",
+    "account": "Account",
+    "signedInAs": "Entri come {name} ({role})",
+    "signedOut": "Non hai ancora fatto l’accesso a questo server.",
+    "logout": "Esci",
+    "logoutTitle": "Uscire dall’account?",
+    "logoutText": "Admin non vedrà più le persone finché non entri di nuovo.",
+    "signIn": "Accedi"
+  }
+}

@@ -1,0 +1,54 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.label {
+  font-size: 14px;
+  color: var(--bk-text);
+}
+
+.select {
+  min-width: 160px;
+}
+
+.updates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bk-border);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+}
+
+.warn {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-warn-strong);
+}
+
+.version {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-text-faint);
+}

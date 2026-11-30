@@ -64,6 +64,15 @@ describe('modules', () => {
       expect(router.state.location.pathname).toBe('/pair');
     });
 
+    it('keeps /setup reachable when the address carries a code', async () => {
+      const setup: MobileModule = { id: 'setup', routes: [], public: [{ path: '/setup', element: <p>Primo invito</p> }] };
+      const platform = fakePlatform({ handler: () => ok(ME) });
+      pair(platform.storage);
+      const { router } = renderMobile({ platform, modules: [pairing, setup, search], route: '/setup?code=X' });
+      expect(await screen.findByText('Primo invito')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/setup');
+    });
+
     it('sends /pair without a code to the first tab', async () => {
       const platform = fakePlatform({ handler: () => ok(ME) });
       pair(platform.storage);

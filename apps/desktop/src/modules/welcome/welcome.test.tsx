@@ -495,6 +495,17 @@ describe('Crea su un server', () => {
     expect(isTourPending(p.state.active!)).toBe(true);
   });
 
+  it('pasting_the_owner_link_fills_address_and_code', async () => {
+    const u = user();
+    show(platformWith());
+    await openCard(u, /Crea su un server/);
+    const address = await screen.findByRole('textbox', { name: 'Indirizzo del server' });
+    await u.click(address);
+    await u.paste(' https://casa.example:8443/#/setup?code=K7Q2-AB12-CD34 ');
+    expect(address).toHaveValue('https://casa.example:8443');
+    expect(screen.getByRole('textbox', { name: 'Codice di setup' })).toHaveValue('K7Q2-AB12-CD34');
+  });
+
   it('stays on the card and points to "Unisciti" when the server already has a library', async () => {
     const p = platformWith();
     p.setProbe(probeOut());

@@ -1,0 +1,44 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.dot[data-tone='ok'] {
+  background: var(--bk-ok);
+}
+
+.dot[data-tone='warn'] {
+  background: var(--bk-warn);
+}
+
+/* Working: the accent, in a halo that breathes when motion is allowed. */
+.dot[data-tone='work'] {
+  background: var(--bk-accent-control);
+  box-shadow: 0 0 0 4px var(--bk-accent-surface-strong);
+}
+
+/* Not known yet: an empty ring. */
+.dot[data-tone='unknown'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--bk-border-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot[data-tone='work'] {
+    animation: breathe 2.4s var(--bk-ease) infinite;
+  }
+
+  @keyframes breathe {
+    0%,
+    100% {
+      box-shadow: 0 0 0 3px var(--bk-accent-surface-strong);
+    }
+    50% {
+      box-shadow: 0 0 0 6px var(--bk-accent-surface-strong);
+    }
+  }
+}
