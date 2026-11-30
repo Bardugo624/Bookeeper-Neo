@@ -35,6 +35,8 @@ pub struct Probe {
     pub rollback_failed: Option<String>,
     pub cert_not_after: Option<String>,
     pub cert_renew_error: bool,
+    /// `port80`, `dns` or `other`, from Caddy's last ACME error; `None` when there is none.
+    pub cert_reason: Option<String>,
     pub cert_managed_by_admin: bool,
     pub google: GoogleState,
     /// (free, total) bytes.
@@ -163,9 +165,14 @@ pub fn compute(p: &Probe) -> StatusSnapshot {
             } else {
                 ActionId::SeeWhy
             };
+            let reason = match p.cert_reason.as_deref() {
+                _ if !p.cert_managed_by_admin => "external",
+                Some(r) => r,
+                None => "renewing",
+            };
             problems.push(problem(
                 ProblemId::CertExpiring,
-                params(&[("days", days.into())]),
+                params(&[("days", days.into()), ("reason", reason.into())]),
                 Some(action),
             ));
         }

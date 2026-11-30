@@ -140,3 +140,39 @@ fn is_newer_respects_prerelease_on_stable() {
     assert!(is_newer("2.6.0-beta.2", "2.6.0-beta.1"));
     assert!(!is_newer("garbage", "2.6.0"));
 }
+
+#[tokio::test]
+async fn an_encoded_dot_dot_pointer_is_refused() {
+    let (pubkey, _, _) = keys();
+    for manifest in [
+        "https://u.test/v2/server/%2e%2e/%2e%2e/x/m.json",
+        "https://u.test/v2/server/%2E%2E/x/m.json",
+        "https://u.test/v2/server/../x/m.json",
+        "http://u.test/v2/server/2.6.0/m.json",
+        "https://u.test:8443/v2/server/2.6.0/m.json",
+        "https://u.test/v2/serverx/2.6.0/m.json",
+    ] {
+        let pointer = format!(r#"{{"version":"1","manifest":"{manifest}"}}"#);
+        let net = FakeNet::new().bytes(
+            &format!("{BASE_URL}/server/stable.json"),
+            pointer.as_bytes(),
+        );
+        let e = fetch_latest(&net, BASE_URL, Channel::Stable, Some(&pubkey))
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), ErrorCode::ReleaseUnavailable, "{manifest}");
+        assert_eq!(net.calls().len(), 1, "{manifest}");
+    }
+}
+
+#[tokio::test]
+async fn without_pubkey_nothing_is_downloaded() {
+    let net = net_with(POINTER, None);
+    for key in [None, Some("  ")] {
+        let e = fetch_latest(&net, BASE_URL, Channel::Stable, key)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), ErrorCode::SignatureInvalid);
+    }
+    assert!(net.calls().is_empty());
+}
