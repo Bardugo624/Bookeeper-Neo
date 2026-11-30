@@ -1,0 +1,35 @@
+{
+  "title": "Crea la tua libreria",
+  "lead": "Diventi il proprietario: potrai invitare gli altri.",
+  "code": "Codice del primo invito",
+  "fields": {
+    "libraryName": "Nome della libreria",
+    "displayName": "Il tuo nome",
+    "email": "Email",
+    "password": "Password",
+    "repeat": "Ripeti la password"
+  },
+  "action": "Crea la libreria",
+  "busy": "Creazione in corso…",
+  "errors": {
+    "required": "Compila questo campo.",
+    "tooLong": "Al massimo {max} caratteri.",
+    "email": "Scrivi un’email valida.",
+    "passwordShort": "Almeno {min} caratteri.",
+    "mismatch": "Le due password non coincidono.",
+    "exists": "Questa libreria esiste già. Chiedi un invito a chi la gestisce.",
+    "invalid": "Il codice non vale più: chiedine uno nuovo a chi ha installato il server.",
+    "rateLimited": "Troppi tentativi. Riprova fra qualche minuto.",
+    "network": "Non riesco a raggiungere il server. Controlla la connessione e riprova."
+  },
+  "none": {
+    "title": "Serve il link del primo invito",
+    "text": "Per creare la libreria apri dal telefono il link del primo invito, che trovi in Bookeeper Admin al termine dell’installazione del server."
+  },
+  "already": {
+    "title": "Telefono già collegato",
+    "text": "Questo telefono è già collegato a {library}. Per creare una nuova libreria serve prima scollegarlo.",
+    "textUnknown": "Questo telefono è già collegato a una libreria. Per crearne una nuova serve prima scollegarlo.",
+    "keep": "Vai alla libreria"
+  }
+}

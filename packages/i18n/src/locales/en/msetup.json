@@ -1,0 +1,35 @@
+{
+  "title": "Create your library",
+  "lead": "You become the owner: you will be able to invite the others.",
+  "code": "First-invitation code",
+  "fields": {
+    "libraryName": "Library name",
+    "displayName": "Your name",
+    "email": "Email",
+    "password": "Password",
+    "repeat": "Repeat the password"
+  },
+  "action": "Create the library",
+  "busy": "Creating…",
+  "errors": {
+    "required": "Fill in this field.",
+    "tooLong": "At most {max} characters.",
+    "email": "Enter a valid email.",
+    "passwordShort": "At least {min} characters.",
+    "mismatch": "The two passwords don’t match.",
+    "exists": "This library already exists. Ask whoever manages it for an invitation.",
+    "invalid": "The code is no longer valid: ask whoever installed the server for a new one.",
+    "rateLimited": "Too many attempts. Try again in a few minutes.",
+    "network": "I can’t reach the server. Check the connection and try again."
+  },
+  "none": {
+    "title": "You need the first-invitation link",
+    "text": "To create the library, open the first-invitation link on this phone. You find it in Bookeeper Admin once the server is installed."
+  },
+  "already": {
+    "title": "Phone already connected",
+    "text": "This phone is already connected to {library}. To create a new library, disconnect it first.",
+    "textUnknown": "This phone is already connected to a library. To create a new one, disconnect it first.",
+    "keep": "Go to the library"
+  }
+}
