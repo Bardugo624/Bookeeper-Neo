@@ -11,6 +11,18 @@ import { deweyGenre } from './deweyGenre';
 import { installIntersectionObserver } from './testkit';
 import { ISBN, METADATA, lookUp, openGroup, openNewBook, renderWithWrites } from './writeKit';
 
+const menuProps: Array<{ collisionBoundary?: unknown }> = [];
+vi.mock('@bookeeper/ui/overlays', async (orig) => {
+  const mod = await orig<typeof import('@bookeeper/ui/overlays')>();
+  return {
+    ...mod,
+    Menu: (props: Parameters<typeof mod.Menu>[0]) => {
+      menuProps.push(props);
+      return mod.Menu(props);
+    },
+  };
+});
+
 beforeEach(() => {
   localStorage.clear();
   installIntersectionObserver();
@@ -84,6 +96,35 @@ describe('other versions of a field', () => {
     const items = await screen.findAllByRole('menuitem');
     expect(items[0].querySelector('svg')).toBeNull();
     expect(items[2].querySelector('svg')).not.toBeNull();
+  });
+
+  it('the_used_author_keeps_its_check_after_add_author', async () => {
+    const metadata = { ...withMeta({ authors: ['Umberto Eco'], alternatives: [{ field: 'authors', value: 'U. Eco', source: 'open-library' }] }) };
+    render(
+      <LocaleProvider locale="it">
+        <FieldChoices field="authors" metadata={metadata as never} value={['Umberto Eco', '']} onPick={() => {}} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre versioni (1)' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0].querySelector('svg')).not.toBeNull();
+    expect(items[1].querySelector('svg')).toBeNull();
+  });
+
+  it('the_versions_menu_gets_the_dialog_body_as_boundary', async () => {
+    const metadata = withMeta({ alternatives: ALTERNATIVES });
+    menuProps.length = 0;
+    const { container } = render(
+      <LocaleProvider locale="it">
+        <div id="body">
+          <div data-dialog-content>
+            <FieldChoices field="publisher" metadata={metadata as never} onPick={() => {}} />
+          </div>
+        </div>
+      </LocaleProvider>,
+    );
+    await screen.findByRole('button', { name: 'Altre versioni (2)' });
+    expect(menuProps.at(-1)?.collisionBoundary).toBe(container.querySelector('#body'));
   });
 
   it('choosing_a_version_writes_the_field', async () => {
