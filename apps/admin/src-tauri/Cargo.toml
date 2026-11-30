@@ -1,0 +1,38 @@
+[package]
+name = "bookeeper-admin"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "bookeeper_admin_lib"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bookeeper-admin"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+bookeeper-admin-core = { path = "../../../crates/bookeeper-admin-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "rt", "sync", "net", "fs", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+time = { version = "0.3", features = ["formatting"] }
+if-addrs = "0.13"
+gethostname = "1"
+tracing = "0.1"
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
+tauri-plugin-process = "2"
+
+[dev-dependencies]
+bookeeper-admin-core = { path = "../../../crates/bookeeper-admin-core", features = ["testing"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
