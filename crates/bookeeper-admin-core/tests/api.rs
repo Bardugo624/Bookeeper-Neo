@@ -238,6 +238,25 @@ async fn session_refreshes_after_a_bad_access_token() {
 }
 
 #[tokio::test]
+async fn concurrent_calls_renew_the_tokens_once() {
+    let srv = start().await;
+    let secrets = MemorySecrets::new();
+    owner(&srv, &secrets).await;
+    let id = ID.to_string();
+    secrets
+        .set(&account(&id, SecretKind::Access), "not-a-token")
+        .unwrap();
+    let api = srv.api();
+    let s = Session::new(&api, &secrets, &id);
+    let (a, b, c) = tokio::join!(s.users(), s.invites(), s.me());
+    a.unwrap();
+    b.unwrap();
+    c.unwrap();
+    // the device is still good afterwards
+    Session::new(&api, &secrets, &id).me().await.unwrap();
+}
+
+#[tokio::test]
 async fn failed_refresh_is_session_expired() {
     let srv = start().await;
     let secrets = MemorySecrets::new();

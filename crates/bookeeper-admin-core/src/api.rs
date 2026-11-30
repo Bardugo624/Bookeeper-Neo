@@ -14,6 +14,8 @@ use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 use time::format_description::well_known::Rfc3339;
 
@@ -418,6 +420,18 @@ pub fn forget_tokens(s: &dyn Secrets, id: &ServerId) -> Result<(), AdminError> {
     a.and(r)
 }
 
+/// One renewal at a time per server: the refresh token rotates, and showing
+/// the old one again would get the device revoked.
+fn refresh_lock(id: &str) -> Arc<tokio::sync::Mutex<()>> {
+    static LOCKS: OnceLock<StdMutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+        OnceLock::new();
+    let mut map = LOCKS
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    map.entry(id.to_string()).or_default().clone()
+}
+
 /// The calls that need a signed-in person.
 pub struct Session<'a> {
     api: &'a Api,
@@ -442,7 +456,16 @@ impl<'a> Session<'a> {
     }
 
     /// Asks `/auth/refresh` for new tokens and saves them.
-    async fn refresh(&self) -> Result<String, AdminError> {
+    /// `stale` is the access token that was just refused: if another call has
+    /// already renewed the tokens, the new access token is used as it is.
+    async fn refresh(&self, stale: Option<&str>) -> Result<String, AdminError> {
+        let lock = refresh_lock(self.id);
+        let _guard = lock.lock().await;
+        if let (Some(stale), Some(now)) = (stale, self.token(SecretKind::Access)?) {
+            if now != stale {
+                return Ok(now);
+            }
+        }
         let Some(refresh) = self.token(SecretKind::Refresh)? else {
             return Err(expired());
         };
@@ -474,14 +497,14 @@ impl<'a> Session<'a> {
     ) -> Result<Vec<u8>, AdminError> {
         let access = match self.token(SecretKind::Access)? {
             Some(t) => t,
-            None => self.refresh().await?,
+            None => self.refresh(None).await?,
         };
         let (mut status, mut bytes) = self
             .api
             .send(method.clone(), path, Some(&access), body.as_ref())
             .await?;
         if status == StatusCode::UNAUTHORIZED {
-            let fresh = self.refresh().await?;
+            let fresh = self.refresh(Some(&access)).await?;
             (status, bytes) = self
                 .api
                 .send(method, path, Some(&fresh), body.as_ref())

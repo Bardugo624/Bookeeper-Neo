@@ -201,19 +201,20 @@ pub async fn api_pair(
 pub async fn api_logout_impl(state: &AppState, id: ServerId) -> Result<(), AdminError> {
     let rec = record(state, &id)?;
     // The server is told when it can be reached; the tokens go either way.
-    match api_of(&rec) {
+    let gone = match api_of(&rec) {
         Ok(api) => {
             Session::new(&api, state.secrets.as_ref(), &id)
                 .logout()
-                .await?
+                .await
         }
-        Err(_) => api::forget_tokens(state.secrets.as_ref(), &id)?,
-    }
+        Err(_) => api::forget_tokens(state.secrets.as_ref(), &id),
+    };
+    // The record is cleared even when the keychain failed; the error still shows.
     state.store.update(&id, |r| {
         r.account = None;
         r.account_meta = None;
     })?;
-    Ok(())
+    gone
 }
 
 #[tauri::command]
