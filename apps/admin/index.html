@@ -5,10 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bookeeper Admin</title>
     <script>
-      // Match the system theme before first paint: no flash.
+      // Saved choice (or the system theme) before first paint: no flash.
       (function () {
         try {
-          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          var saved = null;
+          try { saved = localStorage.getItem('bk-admin-theme'); } catch (e) {}
+          var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}

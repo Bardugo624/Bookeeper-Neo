@@ -130,6 +130,23 @@ describe('useLiveOp', () => {
     expect(result.current.steps).toEqual([]);
   });
 
+  it('starts afresh on a retry of the same kind, and on a line of a new operation', async () => {
+    const { bridge, wrapper } = setup();
+    const handlers = spy(bridge);
+    const { result } = renderHook(() => useLiveOp('s1'), { wrapper });
+    await waitFor(() => expect(handlers.tech).toHaveLength(1));
+    act(() => {
+      handlers.progress[0]!(progress('s1', 'download', 'failed', 'update'));
+      handlers.tech[0]!({ ...line('s1', 'vecchia'), op: 'update' });
+      handlers.progress[0]!(progress('s1', 'download', 'running', 'update'));
+    });
+    expect(result.current.steps.map((s) => `${s.step}:${s.state}`)).toEqual(['download:running']);
+    act(() => handlers.tech[0]!({ ...line('s1', 'nuova'), op: 'restart' }));
+    expect(result.current.op).toBe('restart');
+    expect(result.current.steps).toEqual([]);
+    expect(result.current.lines.map((l) => l.text)).toEqual(['nuova']);
+  });
+
   it('stops listening when it unmounts', async () => {
     const off = vi.fn();
     const { bridge, wrapper } = setup();

@@ -139,8 +139,11 @@ export function useLiveOp(id: ServerId): LiveOp {
       bridge.onProgress((e) => {
         if (e.serverId !== id) return;
         setState((s) => {
-          // A new operation starts: the old one's events go.
-          const base = s.op !== null && s.op !== e.op ? EMPTY_OP : s;
+          // A new run starts when the operation changes, or when a step already seen comes back
+          // after the previous run has finished (a retry): the old run's events go.
+          const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
+          const again = finished && s.steps.some((x) => x.step === e.step);
+          const base = (s.op !== null && s.op !== e.op) || again ? EMPTY_OP : s;
           const steps = base.steps.some((x) => x.step === e.step)
             ? base.steps.map((x) => (x.step === e.step ? e : x))
             : [...base.steps, e];
@@ -151,7 +154,11 @@ export function useLiveOp(id: ServerId): LiveOp {
     keep(
       bridge.onTech((l) => {
         if (l.serverId !== id) return;
-        setState((s) => ({ ...s, lines: [...s.lines, l] }));
+        setState((s) => {
+          // A line of another operation belongs to a new run: start afresh with it.
+          const base = s.op !== null && s.op !== l.op ? EMPTY_OP : s;
+          return { op: l.op, steps: base.steps, lines: [...base.lines, l] };
+        });
       }),
     );
     return () => {

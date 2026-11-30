@@ -186,6 +186,208 @@
           }
         }
       ]
+    },
+    {
+      "id": "s10",
+      "name": "Libreria Rossi",
+      "place": "vps",
+      "vps": {
+        "host": "203.0.113.24",
+        "port": 22,
+        "user": "root"
+      },
+      "origin": "installed",
+      "address": {
+        "kind": "caddy",
+        "domain": "libri.famigliarossi.it",
+        "email": "anna@famigliarossi.it"
+      },
+      "publicUrl": "https://libri.famigliarossi.it",
+      "channel": "stable",
+      "install": null,
+      "status": {
+        "checkedAt": "2026-11-30T21:14:00Z",
+        "tone": "ok",
+        "headline": {
+          "key": "allGood",
+          "params": {}
+        },
+        "problems": [],
+        "facts": {
+          "version": "2.5.0",
+          "address": null,
+          "httpsUntil": "2026-12-24T10:00:00Z",
+          "diskFreeBytes": 38000000000,
+          "diskTotalBytes": 80000000000,
+          "google": "active",
+          "runningSince": "2026-11-27T08:00:00Z",
+          "people": 4,
+          "pendingInvites": 1,
+          "ssh": "thisKey",
+          "lastAnswer": "2026-11-30T21:12:00Z"
+        },
+        "update": null
+      },
+      "account": {
+        "displayName": "Anna Rossi",
+        "role": "owner",
+        "libraryName": "Libreria Rossi"
+      },
+      "journal": [
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "installed",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "adopted",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "updated",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "rolledBack",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "restarted",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "s15",
+      "name": "Libreria Rossi",
+      "place": "vps",
+      "vps": {
+        "host": "203.0.113.24",
+        "port": 22,
+        "user": "root"
+      },
+      "origin": "installed",
+      "address": {
+        "kind": "caddy",
+        "domain": "libri.famigliarossi.it",
+        "email": "anna@famigliarossi.it"
+      },
+      "publicUrl": "https://libri.famigliarossi.it",
+      "channel": "stable",
+      "install": null,
+      "status": {
+        "checkedAt": "2026-11-30T21:14:00Z",
+        "tone": "ok",
+        "headline": {
+          "key": "allGood",
+          "params": {}
+        },
+        "problems": [],
+        "facts": {
+          "version": "2.5.0",
+          "address": null,
+          "httpsUntil": "2026-12-24T10:00:00Z",
+          "diskFreeBytes": 38000000000,
+          "diskTotalBytes": 80000000000,
+          "google": "active",
+          "runningSince": "2026-11-27T08:00:00Z",
+          "people": 4,
+          "pendingInvites": 1,
+          "ssh": "thisKey",
+          "lastAnswer": "2026-11-30T21:12:00Z"
+        },
+        "update": null
+      },
+      "account": {
+        "displayName": "Anna Rossi",
+        "role": "owner",
+        "libraryName": "Libreria Rossi"
+      },
+      "journal": [
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "inviteCreated",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "inviteRevoked",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "keySaved",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "keyRemoved",
+          "params": {}
+        },
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "sshKeyRotated",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "s20",
+      "name": "Libreria Rossi",
+      "place": "vps",
+      "vps": {
+        "host": "203.0.113.24",
+        "port": 22,
+        "user": "root"
+      },
+      "origin": "installed",
+      "address": {
+        "kind": "caddy",
+        "domain": "libri.famigliarossi.it",
+        "email": "anna@famigliarossi.it"
+      },
+      "publicUrl": "https://libri.famigliarossi.it",
+      "channel": "stable",
+      "install": null,
+      "status": {
+        "checkedAt": "2026-11-30T21:14:00Z",
+        "tone": "ok",
+        "headline": {
+          "key": "allGood",
+          "params": {}
+        },
+        "problems": [],
+        "facts": {
+          "version": "2.5.0",
+          "address": null,
+          "httpsUntil": "2026-12-24T10:00:00Z",
+          "diskFreeBytes": 38000000000,
+          "diskTotalBytes": 80000000000,
+          "google": "active",
+          "runningSince": "2026-11-27T08:00:00Z",
+          "people": 4,
+          "pendingInvites": 1,
+          "ssh": "thisKey",
+          "lastAnswer": "2026-11-30T21:12:00Z"
+        },
+        "update": null
+      },
+      "account": {
+        "displayName": "Anna Rossi",
+        "role": "owner",
+        "libraryName": "Libreria Rossi"
+      },
+      "journal": [
+        {
+          "at": "2026-11-29T10:00:00Z",
+          "kind": "domainChanged",
+          "params": {}
+        }
+      ]
     }
   ],
   "StatusSnapshot": [
@@ -509,6 +711,182 @@
       "state": "failed",
       "fraction": null,
       "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "install",
+      "step": "prepare",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "docker",
+      "step": "download",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "update",
+      "step": "verify",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "rollback",
+      "step": "load",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "restart",
+      "step": "start",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "rotateKey",
+      "step": "certificate",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "caddy",
+      "step": "health",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "domain",
+      "step": "dockerRepo",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "uninstall",
+      "step": "dockerPackages",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "googleKey",
+      "step": "dockerService",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "install",
+      "step": "snapshot",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "docker",
+      "step": "switch",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "update",
+      "step": "stop",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "rollback",
+      "step": "restore",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "restart",
+      "step": "restart",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "rotateKey",
+      "step": "generate",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "caddy",
+      "step": "addKey",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "domain",
+      "step": "testKey",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "uninstall",
+      "step": "removeKey",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "googleKey",
+      "step": "write",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "install",
+      "step": "remove",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
+    },
+    {
+      "serverId": "s1",
+      "op": "docker",
+      "step": "deleteData",
+      "state": "running",
+      "fraction": null,
+      "bytes": null
     }
   ],
   "TechLine": [
@@ -535,6 +913,60 @@
       "op": "install",
       "kind": "err",
       "text": "exit 1"
+    },
+    {
+      "serverId": "s1",
+      "op": "docker",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "update",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "rollback",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "restart",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "rotateKey",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "caddy",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "domain",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "uninstall",
+      "kind": "out",
+      "text": "x"
+    },
+    {
+      "serverId": "s1",
+      "op": "googleKey",
+      "kind": "out",
+      "text": "x"
     }
   ],
   "CmdError": [
@@ -549,6 +981,154 @@
     {
       "code": "ssh_host_key_unknown",
       "detail": "SHA256:abc123"
+    },
+    {
+      "code": "keychain_unavailable",
+      "detail": null
+    },
+    {
+      "code": "not_found",
+      "detail": null
+    },
+    {
+      "code": "invalid_input",
+      "detail": null
+    },
+    {
+      "code": "ssh_unreachable",
+      "detail": null
+    },
+    {
+      "code": "ssh_auth_refused",
+      "detail": null
+    },
+    {
+      "code": "ssh_host_key_changed",
+      "detail": null
+    },
+    {
+      "code": "ssh_key_file_invalid",
+      "detail": null
+    },
+    {
+      "code": "ssh_key_passphrase",
+      "detail": null
+    },
+    {
+      "code": "not_root",
+      "detail": null
+    },
+    {
+      "code": "unsupported_os",
+      "detail": null
+    },
+    {
+      "code": "unsupported_arch",
+      "detail": null
+    },
+    {
+      "code": "docker_missing",
+      "detail": null
+    },
+    {
+      "code": "docker_off",
+      "detail": null
+    },
+    {
+      "code": "compose_missing",
+      "detail": null
+    },
+    {
+      "code": "port_busy",
+      "detail": null
+    },
+    {
+      "code": "disk_low",
+      "detail": null
+    },
+    {
+      "code": "dns_mismatch",
+      "detail": null
+    },
+    {
+      "code": "release_unavailable",
+      "detail": null
+    },
+    {
+      "code": "signature_invalid",
+      "detail": null
+    },
+    {
+      "code": "update_older",
+      "detail": null
+    },
+    {
+      "code": "download_failed",
+      "detail": null
+    },
+    {
+      "code": "checksum_mismatch",
+      "detail": null
+    },
+    {
+      "code": "image_load_failed",
+      "detail": null
+    },
+    {
+      "code": "start_failed",
+      "detail": null
+    },
+    {
+      "code": "certificate_timeout",
+      "detail": null
+    },
+    {
+      "code": "health_timeout",
+      "detail": null
+    },
+    {
+      "code": "not_admin_managed",
+      "detail": null
+    },
+    {
+      "code": "api_unreachable",
+      "detail": null
+    },
+    {
+      "code": "api_auth",
+      "detail": null
+    },
+    {
+      "code": "api_forbidden",
+      "detail": null
+    },
+    {
+      "code": "api_session_expired",
+      "detail": null
+    },
+    {
+      "code": "setup_closed",
+      "detail": null
+    },
+    {
+      "code": "setup_code_invalid",
+      "detail": null
+    },
+    {
+      "code": "rate_limited",
+      "detail": null
+    },
+    {
+      "code": "google_unreachable",
+      "detail": null
+    },
+    {
+      "code": "io",
+      "detail": null
+    },
+    {
+      "code": "not_ready",
+      "detail": null
     }
   ],
   "OpOutcome": [
@@ -568,6 +1148,272 @@
       "step": null,
       "rolledBack": false,
       "detail": "exit 125"
+    },
+    {
+      "ok": false,
+      "error": "keychain_unavailable",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "not_found",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "busy",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "invalid_input",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_unreachable",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_auth_refused",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_host_key_unknown",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_host_key_changed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_key_file_invalid",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "ssh_key_passphrase",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "not_root",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "unsupported_os",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "unsupported_arch",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "docker_missing",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "docker_off",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "compose_missing",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "port_busy",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "disk_low",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "dns_mismatch",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "release_unavailable",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "signature_invalid",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "update_older",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "download_failed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "checksum_mismatch",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "image_load_failed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "start_failed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "certificate_timeout",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "not_admin_managed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "api_unreachable",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "api_auth",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "api_forbidden",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "api_session_expired",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "setup_closed",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "setup_code_invalid",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "rate_limited",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "google_unreachable",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "io",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
+    },
+    {
+      "ok": false,
+      "error": "not_ready",
+      "step": null,
+      "rolledBack": false,
+      "detail": null
     }
   ],
   "VpsAuth": [
@@ -647,6 +1493,41 @@
       "os": null,
       "arch": null,
       "canInstallDocker": false
+    },
+    {
+      "place": "vps",
+      "items": [
+        {
+          "id": "system",
+          "state": "ok",
+          "params": {},
+          "fix": null
+        },
+        {
+          "id": "docker",
+          "state": "problem",
+          "params": {},
+          "fix": "installDocker"
+        },
+        {
+          "id": "port",
+          "state": "problem",
+          "params": {
+            "port": 7842,
+            "process": "nginx"
+          },
+          "fix": "changePort"
+        },
+        {
+          "id": "disk",
+          "state": "unknown",
+          "params": {},
+          "fix": null
+        }
+      ],
+      "os": "Ubuntu 24.04",
+      "arch": "arm64",
+      "canInstallDocker": true
     }
   ],
   "DomainCheck": [
@@ -740,12 +1621,44 @@
       "email": null,
       "devices": 0,
       "lastSeen": null
+    },
+    {
+      "id": "u_admin",
+      "displayName": "Luca",
+      "role": "admin",
+      "isMe": false,
+      "email": null,
+      "devices": 0,
+      "lastSeen": null
+    },
+    {
+      "id": "u_guest",
+      "displayName": "Luca",
+      "role": "guest",
+      "isMe": false,
+      "email": null,
+      "devices": 0,
+      "lastSeen": null
     }
   ],
   "Invite": [
     {
       "id": "i1",
       "role": "member",
+      "createdBy": "Anna Rossi",
+      "createdAt": "2026-11-29T10:00:00Z",
+      "expiresAt": "2026-12-06T10:00:00Z"
+    },
+    {
+      "id": "i_admin",
+      "role": "admin",
+      "createdBy": "Anna Rossi",
+      "createdAt": "2026-11-29T10:00:00Z",
+      "expiresAt": "2026-12-06T10:00:00Z"
+    },
+    {
+      "id": "i_guest",
+      "role": "guest",
       "createdBy": "Anna Rossi",
       "createdAt": "2026-11-29T10:00:00Z",
       "expiresAt": "2026-12-06T10:00:00Z"
@@ -815,6 +1728,21 @@
       "status": "none",
       "last4": null,
       "editable": false
+    },
+    {
+      "status": "invalid",
+      "last4": null,
+      "editable": true
+    },
+    {
+      "status": "quota",
+      "last4": null,
+      "editable": true
+    },
+    {
+      "status": "unknown",
+      "last4": null,
+      "editable": true
     }
   ],
   "GoogleKeySave": [

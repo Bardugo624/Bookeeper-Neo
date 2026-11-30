@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import shapes from './shapes.fixture.json';
 
@@ -36,5 +38,30 @@ describe('shapes fixture', () => {
   it.each(variants)('has every variant of %s', (type, tag, expected) => {
     const found = new Set(fixture[type]!.map((e) => String(e[tag])));
     expect([...found].sort()).toEqual([...expected].sort());
+  });
+});
+
+describe('shapes fixture covers the string unions', () => {
+  const src = readFileSync(resolve(__dirname, 'types.ts'), 'utf8');
+  const literals = (name: string) => {
+    const m = new RegExp(`export type ${name} =\\s*((?:\\|?\\s*'[A-Za-z_0-9]+'\\s*)+);`).exec(src);
+    return [...m![1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!);
+  };
+  const values = (type: string, field: string, nested?: (e: Record<string, unknown>) => unknown[]) =>
+    new Set(fixture[type]!.flatMap((e) => (nested ? nested(e) : [e[field]])).map(String));
+  const cases: [string, Set<string>][] = [
+    ['OpKind', new Set([...values('ProgressEvent', 'op'), ...values('TechLine', 'op')])],
+    ['StepId', values('ProgressEvent', 'step')],
+    ['ErrorCode', new Set([...values('CmdError', 'code'), ...values('OpOutcome', 'error')])],
+    ['JournalKind', values('ServerSummary', '', (e) => (e.journal as { kind: string }[]).map((j) => j.kind))],
+    ['GoogleState', values('GoogleKeyInfo', 'status')],
+  ];
+  it.each(cases)('has every value of %s', (name, found) => {
+    for (const v of literals(name)) expect(found.has(v), `${name} ${v}`).toBe(true);
+  });
+  it('has every Role and the arm64 arch', () => {
+    const roles = new Set([...values('Person', 'role'), ...values('Invite', 'role')]);
+    for (const r of ['owner', 'admin', 'member', 'guest']) expect(roles.has(r)).toBe(true);
+    expect(values('Checks', 'arch').has('arm64')).toBe(true);
   });
 });
