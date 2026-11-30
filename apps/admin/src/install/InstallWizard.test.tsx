@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AdminError } from '../bridge/errors';
 import { createMockBridge, emptyMockData, SCENARIOS, type MockData } from '../bridge/mock';
 import type { Checks, MockScript } from '../bridge';
-import { LOCAL_ORDER, VPS, VPS_ORDER, allGood, halfInstalled, vpsData } from './fixtures';
+import { LOCAL_ORDER, VPS, VPS_ORDER, halfInstalled, vpsData } from './fixtures';
 import { renderWizard } from './harness';
 
 const calls = (h: { bridge: { calls: Array<{ method: string; args: unknown[] }> } }, method: string) =>
