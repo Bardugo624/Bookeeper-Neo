@@ -125,6 +125,9 @@ jobs:
       - run: cargo build -p bookeeper-desktop
       - run: cargo clippy -p bookeeper-setup-core -p bookeeper-setup --all-targets -- -D warnings
       - run: cargo test -p bookeeper-setup-core -p bookeeper-setup
+      - run: npm run build -w @bookeeper/admin
+      - run: cargo clippy -p bookeeper-admin-core -p bookeeper-admin --all-targets -- -D warnings
+      - run: cargo test -p bookeeper-admin-core
 
   docker:
     runs-on: ubuntu-latest

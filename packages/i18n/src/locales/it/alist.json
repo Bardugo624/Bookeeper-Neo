@@ -1,0 +1,109 @@
+{
+  "title": "I tuoi server",
+  "error": {
+    "text": "Non riesco a leggere l’elenco dei server.",
+    "retry": "Riprova"
+  },
+  "summary": {
+    "servers": {
+      "one": "{count} server",
+      "other": "{count} server"
+    },
+    "allGood": "va tutto bene",
+    "attention": {
+      "one": "{n} chiede attenzione",
+      "other": "{n} chiedono attenzione"
+    },
+    "working": {
+      "one": "{n} si sta aggiornando",
+      "other": "{n} si stanno aggiornando"
+    },
+    "update": {
+      "one": "{n} ha un aggiornamento",
+      "other": "{n} hanno un aggiornamento"
+    }
+  },
+  "numbers": {
+    "1": "uno",
+    "2": "due",
+    "3": "tre",
+    "4": "quattro",
+    "5": "cinque",
+    "6": "sei",
+    "7": "sette",
+    "8": "otto",
+    "9": "nove",
+    "10": "dieci"
+  },
+  "card": {
+    "thisComputer": "Questo computer",
+    "checking": "Controllo…",
+    "checked": "Controllato {when}",
+    "checkedNow": "Controllato ora",
+    "link": "{name}, {state}",
+    "updateTo": "Aggiorna alla {version}",
+    "news": "Novità",
+    "log": "Log",
+    "follow": "Segui",
+    "resume": "Riprendi",
+    "abandon": "Lascia perdere",
+    "abandonTitle": "Lasciare perdere l’installazione?",
+    "abandonText": "L’installazione di {name} si ferma qui e il server esce dall’elenco. Quello che è già sul computer resta dov’è.",
+    "stepOf": "passo {n} di {total}",
+    "stepLine": "{step} · {position}",
+    "versionChange": "{from} → {to}",
+    "labels": {
+      "version": "Versione",
+      "address": "Indirizzo",
+      "https": "HTTPS",
+      "disk": "Disco",
+      "keys": "Chiavi",
+      "lastAnswer": "Ultima risposta",
+      "ssh": "SSH",
+      "server": "Server",
+      "lastStep": "Ultimo passo",
+      "left": "Lasciata"
+    },
+    "values": {
+      "httpsUntil": "valido fino al {date}",
+      "httpsExpiring": "fino al {date}",
+      "diskFree": "{free} liberi",
+      "keysActive": "Google Books attiva",
+      "keysInvalid": "non vale più",
+      "keysQuota": "quota finita",
+      "keysNone": "nessuna",
+      "sshOk": "la VPS risponde",
+      "sshRefused": "rifiuta la chiave",
+      "sshDown": "non risponde",
+      "serverStopped": "fermo",
+      "serverUnreachable": "non raggiungibile",
+      "dayTime": "{day}, {time}"
+    },
+    "installSteps": {
+      "where": "Dove",
+      "access": "Accesso",
+      "checks": "Controlli",
+      "address": "Indirizzo",
+      "install": "Installazione",
+      "invite": "Primo invito",
+      "sources": "Chiavi delle fonti",
+      "done": "Fatto"
+    }
+  },
+  "add": {
+    "title": "Aggiungi un server",
+    "hint": "su questo computer o su una VPS"
+  },
+  "first": {
+    "title": "Il tuo primo server",
+    "intro": "Bookeeper Admin installa il server di Bookeeper e lo tiene in ordine. Scegli dove deve stare: potrai aggiungerne altri dopo.",
+    "localTitle": "Su questo computer",
+    "localText": "Per la famiglia, in casa. Le app lo trovano sulla rete di casa. Serve Docker: se manca, ti spiego come installarlo.",
+    "localAction": "Installa qui",
+    "vpsTitle": "Su una VPS",
+    "vpsText": "Si apre da ovunque, con il tuo dominio e l’HTTPS. Serve l’accesso SSH: con la password o con una chiave.",
+    "vpsAction": "Installa su una VPS",
+    "haveOne": "Hai già un server Bookeeper?",
+    "connect": "Collegalo"
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "nav": {
+    "label": "Server sections",
+    "back": "All servers",
+    "thisComputer": "This computer",
+    "overview": "Overview",
+    "updates": "Updates",
+    "people": "People and invitations",
+    "keys": "Source keys",
+    "domain": "Domain and HTTPS",
+    "access": "Access",
+    "logs": "Log",
+    "settings": "Server settings",
+    "checked": "Checked at {time}",
+    "notChecked": "Not checked yet",
+    "problems": {
+      "one": "{count} thing to fix",
+      "other": "{count} things to fix"
+    },
+    "problemDot": "Has a problem",
+    "updateDot": "There is a new version"
+  },
+  "numbers": {
+    "2": "Two",
+    "3": "Three",
+    "4": "Four",
+    "5": "Five",
+    "6": "Six",
+    "7": "Seven",
+    "8": "Eight",
+    "9": "Nine",
+    "10": "Ten"
+  },
+  "overview": {
+    "subtitle": {
+      "checking": "Checking the server…",
+      "allGood": "All good"
+    },
+    "recheck": "Check again",
+    "rechecking": "Checking…",
+    "fix": "To fix",
+    "news": "What’s new",
+    "recent": "Latest actions",
+    "rest": "The rest is fine",
+    "restAll": "Everything is fine",
+    "check": "What to check",
+    "newsTitle": "Version {version} is out",
+    "newsText": "{notes} Before updating I make a copy of the database.",
+    "newsTextPlain": "Before updating I make a copy of the database.",
+    "update": "Update",
+    "sshThisKey": "this computer’s key",
+    "invitesPending": {
+      "one": "one invitation waiting",
+      "other": "{count} invitations waiting"
+    },
+    "result": {
+      "ok": "done",
+      "rolledBack": "cancelled"
+    },
+    "journal": {
+      "installed": "Bookeeper installed",
+      "adopted": "Server connected to Admin",
+      "updated": "Updated",
+      "updatedTo": "Updated to {to}",
+      "rolledBack": "Update cancelled",
+      "rolledBackTo": "Update cancelled: back to {from}",
+      "restarted": "Server restarted",
+      "inviteCreated": "Invitation created",
+      "inviteRevoked": "Invitation withdrawn",
+      "keySaved": "Key saved",
+      "keyRemoved": "Key removed",
+      "sshKeyRotated": "Access key changed",
+      "domainChanged": "Domain changed"
+    },
+    "empty": "Nothing to show yet.",
+    "subtitleProblems": {
+      "one": "One thing to fix · the rest is fine",
+      "other": "{n} things to fix · the rest is fine"
+    },
+    "runningSince": "on for {duration} · {version}"
+  },
+  "updates": {
+    "subtitle": "Version {version} · {channel} channel",
+    "subtitleNoVersion": "{channel} channel",
+    "channelLabel": "Channel",
+    "channel": {
+      "stable": "stable",
+      "beta": "beta"
+    },
+    "channelOption": {
+      "stable": "Stable",
+      "beta": "Beta"
+    },
+    "newTitle": "Version {version}",
+    "newButton": "Update to {version}",
+    "upToDate": "The server is up to date",
+    "upToDateText": "An update only starts when you press the button: never by itself.",
+    "confirmTitle": "Update to {version}?",
+    "confirmText": "The server stays off for about a minute. First I make a copy of the database.",
+    "confirmAction": "Update",
+    "steps": {
+      "download": "Downloading",
+      "verify": "Checking",
+      "snapshot": "Making a copy of the database",
+      "switch": "Starting the new server",
+      "health": "Checking that it answers"
+    },
+    "doneTitle": "Updated to {version}",
+    "doneText": "The server is on and answering.",
+    "rollbackDoneTitle": "I went back to {version}",
+    "rollbackDoneText": "The server is on, with the database it had before.",
+    "rolledBack": {
+      "title": "The update to {to} did not work",
+      "text": "{reason} I went back to {from} with the previous database: you lost nothing.",
+      "reasonTimeout": "The new server did not answer within 90 seconds."
+    },
+    "rollbackFailed": {
+      "text": "The server is off. The database copy is safe on the server, in the snapshots folder."
+    },
+    "failed": {
+      "title": "The update did not start"
+    },
+    "retry": "Try again",
+    "copyReport": "Copy the report",
+    "reportCopied": "Report copied",
+    "report": "Report",
+    "history": "Latest updates",
+    "historyEmpty": "No updates from Admin yet.",
+    "result": {
+      "ok": "done",
+      "rolledBack": "cancelled",
+      "failed": "failed",
+      "external": "updated outside Admin"
+    },
+    "dayTime": "{day}, {time}",
+    "dateDuration": "{date} · {duration}",
+    "error": "I can’t read the versions. Check the network and try again."
+  },
+  "logs": {
+    "subtitle": "Server and Caddy · last 24 hours",
+    "subtitleServer": "Server · last 24 hours",
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save to a file",
+    "saved": "Saved",
+    "saveError": "I couldn’t save the file.",
+    "levelFilter": "Which lines",
+    "all": "All",
+    "issues": "Warnings and errors",
+    "sourceFilter": "From",
+    "server": "Server",
+    "caddy": "Caddy",
+    "search": "Search the log",
+    "empty": "No lines to show.",
+    "loading": "Reading the log…",
+    "error": "I can’t read the log. Check that the server is on and try again.",
+    "note": "The log holds no keys, passwords or invitation codes: I remove them before showing it."
+  },
+  "settings": {
+    "name": "Name in the list",
+    "dangerTitle": "Danger zone",
+    "dangerText": "Operations that a click can’t undo.",
+    "forget": {
+      "title": "Remove from Bookeeper Admin",
+      "consequence": "Admin forgets the server and its keys. The server stays on.",
+      "dialogTitle": "Remove {name} from Bookeeper Admin?",
+      "dialogText": "Admin forgets the server and its keys. The server stays on and the apps keep connecting to it.",
+      "confirm": "Remove"
+    },
+    "uninstall": {
+      "title": "Uninstall Bookeeper",
+      "consequence": "Stops and removes Bookeeper’s containers. The library stays, unless you choose to delete it.",
+      "dialogTitleVps": "Uninstall Bookeeper from the VPS?",
+      "dialogTitleLocal": "Uninstall Bookeeper from this computer?",
+      "stopCaddy": "I stop the server and Caddy and remove their containers.",
+      "stopPlain": "I stop the server and remove its container.",
+      "keepVps": "The library stays in /opt/bookeeper/data until you delete it.",
+      "keepLocal": "The library stays on the disk until you delete it.",
+      "deleteData": "Also delete the library",
+      "deleteDataText": "Books, covers, e-books and the accounts of {count} people. There is no way back.",
+      "deleteDataTextNoCount": "Books, covers, e-books and the accounts of the people. There is no way back.",
+      "confirm": "Uninstall",
+      "busy": "Uninstalling…"
+    }
+  }
+}

@@ -288,3 +288,97 @@ test("the_env_file_is_written_through_a_private_temporary_file", () => {
   assert.ok(cmd.indexOf("mktemp") < cmd.indexOf("cat >") && cmd.indexOf("cat >") < cmd.indexOf("mv -f"));
   assert.doesNotMatch(cmd, /cat > \/opt\/bookeeper\/\.env/);
 });
+
+// ---- Server image and Bookeeper Admin ----
+const jobText = (from, to) => {
+  const t = wf("release.yml");
+  const i = t.indexOf(`\n  ${from}:`);
+  assert.ok(i >= 0, from);
+  const j = to ? t.indexOf(`\n  ${to}:`, i + 1) : -1;
+  return t.slice(i, j < 0 ? undefined : j);
+};
+const stepBody = (job, name) => {
+  const i = stepAt(job, name);
+  const next = job.indexOf("\n      - ", i + 1);
+  return job.slice(i, next < 0 ? undefined : next);
+};
+
+test("release.yml: the docker job exports, signs without printing the key, uploads only when signed", () => {
+  const job = jobText("docker", "desktop");
+  assert.ok(stepAt(job, "Export the server images") > stepAt(job, "Image reports the version"));
+  const exp = stepBody(job, "Export the server images");
+  assert.match(exp, /docker buildx build --platform "linux\/\$\{arch\}"/);
+  assert.match(exp, /type=docker,dest=/);
+  assert.match(exp, /-t "bookeeper-server:\$\{VERSION\}"/);
+  assert.match(exp, /gzip -9/);
+  assert.match(stepBody(job, "The exported image loads under the right name"), /docker load/);
+  assert.match(stepBody(job, "Server manifest"), /scripts\/server-manifest\.mjs --dir server-images/);
+  assert.match(stepBody(job, "Server manifest"), /scripts\/release-notes\.mjs/);
+  const sign = stepBody(job, "Sign the server manifest");
+  assert.match(sign, /npx --yes @tauri-apps\/cli@2\.12\.6 signer sign server-manifest\.json/);
+  assert.match(sign, /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/);
+  assert.match(sign, /TAURI_SIGNING_PRIVATE_KEY_PASSWORD: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY_PASSWORD \}\}/);
+  assert.match(sign, /::warning::/);
+  assert.doesNotMatch(code(sign.split("run: |")[1]).join("\n"), /\$\{\{/);
+  const up = job.slice(job.indexOf("name: server-images") - 120);
+  assert.match(up.slice(0, 400), /if: steps\.sign\.outputs\.signed == 'true'/);
+  assert.match(job, /actions\/setup-node@v4/);
+});
+
+test("release.yml: desktop builds Bookeeper Admin after Collect and uploads admin-* artifacts", () => {
+  const job = desktopJob();
+  const collect = stepAt(job, "Collect\n");
+  const build = stepAt(job, "Build Bookeeper Admin");
+  const coll = stepAt(job, "Collect Bookeeper Admin");
+  assert.ok(collect < build && build < coll);
+  const b = stepBody(job, "Build Bookeeper Admin");
+  assert.match(b, /npm run tauri build -w @bookeeper\/admin -- --target "\$TARGET" --config "\$cfg"/);
+  assert.match(b, /createUpdaterArtifacts/);
+  assert.match(b, /retrying once/);
+  assert.doesNotMatch(b, /background/);
+  const c = stepBody(job, "Collect Bookeeper Admin");
+  assert.match(c, /out\/admin-installers/);
+  assert.match(c, /out\/admin-updates/);
+  assert.match(c, /s\/\^Bookeeper Admin_\/Bookeeper-Admin_\//);
+  assert.match(c, /Bookeeper-Admin_\$\{VERSION\}_\$\{ARCH\}\.app\.tar\.gz/);
+  assert.match(job, /name: admin-installers-\$\{\{ matrix\.name \}\}/);
+  assert.match(job, /name: admin-updates-\$\{\{ matrix\.name \}\}/);
+  // the Setup is assembled from the app's installer, never Admin's
+  assert.match(stepBody(job, "Assemble the Setup (windows)"), /-name 'Bookeeper_\*-setup\.exe'/);
+});
+
+test("release.yml: publish-updates publishes the server images and Admin, and sends neither to the VPS", () => {
+  const job = jobText("publish-updates");
+  assert.match(job, /updates-r2\.mjs publish-server --version "\$VERSION" --dir server-images --base "\$UPDATES_BASE"/);
+  assert.match(job, /updates-r2\.mjs publish --version "\$VERSION" --updates admin-updates --installers admin-installers [^\n]*--base "\$UPDATES_BASE\/admin"/);
+  assert.match(job, /name: server-images\n\s+path: server-images/);
+  assert.match(job, /pattern: admin-updates-\*\n\s+path: admin-updates/);
+  assert.match(job, /pattern: admin-installers-\*\n\s+path: admin-installers/);
+  const vps = job.slice(job.indexOf("- name: Manifest"));
+  assert.doesNotMatch(vps, /admin|server-images/i);
+  assert.match(stepBody(job, "Publish Bookeeper Admin to R2"), /steps\.gate\.outputs\.admin == 'true'/);
+  assert.match(stepBody(job, "Publish the server images to R2"), /steps\.gate\.outputs\.server == 'true'/);
+});
+
+test("release.yml: the release signs Admin's checksums too, check reads apps/admin", () => {
+  const t = wf("release.yml");
+  assert.match(t, /sha256sum [^\n]*Bookeeper-Admin_\*/);
+  assert.match(t, /dist\/Bookeeper-Admin_\*/);
+  assert.match(jobText("release", "publish-updates"), /pattern: admin-installers-\*\n\s+path: dist/);
+  assert.match(jobText("check", "web"), /apps\/admin\/package\.json/);
+});
+
+test("ci.yml: the Windows job builds Admin, lints and tests its crates", () => {
+  const t = wf("ci.yml");
+  const job = t.slice(t.indexOf("  desktop-build:"), t.indexOf("  docker:"));
+  assert.match(job, /npm run build -w @bookeeper\/admin/);
+  assert.match(job, /cargo clippy -p bookeeper-admin-core -p bookeeper-admin --all-targets -- -D warnings/);
+  assert.match(job, /cargo test -p bookeeper-admin-core/);
+});
+
+test("release.yml: no step echoes the signing key", () => {
+  for (const l of code(wf("release.yml"))) {
+    if (/\b(echo|printf)\b/.test(l)) assert.doesNotMatch(l, /\$\{?TAURI_SIGNING_PRIVATE_KEY/, l);
+    if (!/^\s*TAURI_SIGNING_PRIVATE_KEY/.test(l)) assert.doesNotMatch(l, /secrets\.TAURI_SIGNING/, l);
+  }
+});

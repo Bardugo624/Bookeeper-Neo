@@ -75,3 +75,10 @@ test("seed rewrites URLs to the new base and rejects foreign ones", () => {
   assert.equal(relativeKey(out.platforms["windows-x86_64"].url, "https://u/v2"), "files/2.0.0/a b.exe");
   assert.throws(() => rewriteManifest({ platforms: { w: { url: "https://evil/x" } } }, "https://app/updates", "https://u/v2"), /does not start with/);
 });
+
+test("server pointers are not cached", () => {
+  assert.equal(cacheControl("v2/server/stable.json"), "no-cache");
+  assert.equal(cacheControl("v2/server/beta.json"), "no-cache");
+  assert.match(cacheControl("v2/server/2.6.0/server-manifest.json"), /immutable/);
+  assert.match(cacheControl("v2/server/2.6.0/bookeeper-server-2.6.0-linux-amd64.tar.gz"), /immutable/);
+});

@@ -683,6 +683,215 @@ set a tratto unico di `Icon`.
   soprattitolo sopra la collocazione (il foglio del ripiano ha il titolo, non
   un'etichetta in maiuscolo).
 
+## Bookeeper Admin (`apps/admin`)
+
+Decisione del proprietario: struttura **«B · I tuoi server»**. L'app è
+l'elenco dei tuoi server: ogni scheda dice in una frase come sta il server e
+porta l'azione che serve. Niente pannello di controllo tecnico. Modalità
+Operate. Codice: `apps/admin/src` (kit dell'app in `kit/`, `shell/`, `list/`,
+`install/`, `server/`). Nessun token nuovo: tutto viene dalla palette e dal
+kit di `packages/ui`.
+
+### Finestra e shell
+
+- **Finestra** (`src-tauri/tauri.conf.json`): 1120×720 senza cornice
+  (`decorations: false`), al minimo 880×600, centrata.
+- **Fuori da un server** (`TitleBar`): barra di 36px a tutta larghezza su
+  `--bk-chrome`, padding 0 8px 0 16px; trascina la finestra. A sinistra il
+  segno (18px, raggio 5px) e «Bookeeper Admin» in Lora 15 600. A destra
+  «Impostazioni» (alto 28px, 13px `--bk-text-muted`; al passaggio
+  `--bk-accent-surface-strong` e `--bk-text-strong`) e i comandi della
+  finestra in `--bk-text-faint`. Sotto, la pagina su `--bk-bg`.
+- **Dentro un server** (`ServerLayout`) la barra del titolo non c'è: la
+  barra laterale sale fino in cima. Barra laterale di 224px su
+  `--bk-chrome`, padding 16px 12px, trascina la finestra. Dall'alto: «Tutti
+  i server» (32px), il pallino col nome in Lora 18 600 e sotto dove sta
+  (12px `--bk-text-faint`), le sette aree, in fondo «Impostazioni del
+  server» e «Controllato alle 21:14» (12px tabellare `--bk-text-faint`).
+- **Voci**: alte 36px, 13px `--bk-text-muted`, icona `--bk-text-faint`; al
+  passaggio `--bk-inset`. Attiva: pillola su `--bk-surface` con
+  `--bk-shadow-1`, 500 `--bk-text-strong`, icona in `--bk-accent-text`
+  (come la shell dell'app).
+- **Segni sulle voci**: Panoramica porta il numero dei problemi (pillola di
+  20px `--bk-warn-bg` con `--bk-warn-strong`, Inter 11 600). Le altre aree un
+  pallino di 8px: `--bk-warn` se lì c'è un problema, `--bk-accent-control`
+  se c'è un aggiornamento. Ogni segno ha il suo nome a voce.
+- **Colonna a destra**: una barra di 36px con i soli comandi della finestra,
+  sul fondo della pagina, che trascina; sotto l'area, padding 24px 32px
+  32px. Il titolo sta a 60px dal bordo alto.
+
+### Elenco dei server (`ServersView`)
+
+- Colonna di 960px centrata, padding 24px 24px 40px. `PageTitle` «I tuoi
+  server», sotto «2 server · uno ha un aggiornamento».
+- Griglia `repeat(auto-fill, minmax(300px, 1fr))`, spazio 16px, 24px sotto
+  il titolo: tre schede per riga a 1120px.
+- **Ultima casella** (`AddCard`): alta almeno 196px, contorno tratteggiato di
+  1,5px `--bk-border-strong`, raggio `--bk-radius-lg`; «+», «Aggiungi un
+  server» (14 600 `--bk-accent-text`) e «su questo computer o su una VPS»
+  (`--bk-text-faint`). Al passaggio `--bk-accent-surface`.
+- **Primo avvio** (`FirstRun`): colonna di 720px centrata, titolo Lora 28, due
+  card di scelta su `--bk-surface` (`--bk-radius-lg`, `--bk-shadow-1`) con
+  una tessera di 40px `--bk-accent-surface` per l'icona, titolo Lora 18.
+
+### Scheda del server (`ServerCard`)
+
+- `--bk-surface`, filetto `--bk-border`, raggio `--bk-radius-lg`,
+  `--bk-shadow-1`, padding 16px 18px, alta almeno 196px.
+- **Testata**: pallino (`StatusDot`) e nome in Lora 18 600, collegamento alla
+  Panoramica. Sotto, rientrato di 19px sotto il nome, dove sta: icona
+  `monitor` e «Questo computer», o la nuvola e l'host (12,5px
+  `--bk-text-faint`).
+- **La frase**: una sola, 13,5px 500 `--bk-text-strong` («Va tutto bene»,
+  «C'è la versione 2.5.1»). Se il server chiede attenzione è in
+  `--bk-warn-strong`. Durante un lavoro, sotto, il passo (12,5px tabellare
+  `--bk-text-muted`) e la `FillBar`.
+- **Quattro fatti**: lista a due colonne (`auto 1fr`, spazi 5px 14px), 12,5px
+  tabellare; nome in `--bk-text-faint`, valore in `--bk-text`. Versione,
+  Indirizzo o HTTPS, Disco, Chiavi. Un fatto mancante è «—».
+- **L'azione della scheda**, in fondo (`margin-top: auto`), bottoni `sm`:
+  primaria solo per «Aggiorna alla 2.5.1» (icona di scarico) e «Riavvia il
+  server»; le altre correzioni sono secondarie; «Novità», «Segui», «Log» e
+  «Lascia perdere» sono `ghost`. Senza azione, al loro posto «Controllato 2
+  minuti fa» (12,5px `--bk-text-faint`).
+- **Bordo ambra**: una scheda che chiede attenzione tinge tutto il bordo,
+  `color-mix(in srgb, --bk-warn 55%, --bk-border)`. Mai una striscia di lato
+  (vedi «Stato nelle card»).
+- «Lascia perdere» un'installazione a metà apre la conferma `tone="danger"`.
+
+### Pallino di stato (`StatusDot`)
+
+10px, tondo. Quattro toni, mai il rosso:
+
+- `ok`: pieno `--bk-ok`.
+- `warn`: pieno `--bk-warn`.
+- `work`: pieno `--bk-accent-control` con l'alone `--bk-accent-surface-strong`
+  (4px fermo; respira con il movimento, vedi sotto).
+- `unknown`: vuoto, anello interno di 1,5px `--bk-border-strong`. Si usa
+  mentre il server si controlla.
+
+Senza `label` è decorativo: la frase accanto dice lo stato. Il colore non lo
+dice mai da solo.
+
+### Kit dell'app (`apps/admin/src/kit`)
+
+- **`PageTitle`**: titolo `h1` in Lora 28 600, interlinea 1,2,
+  `--bk-text-strong`; sotto una riga di 13px `--bk-text-faint`. Le azioni
+  stanno a destra, allineate in basso (`align-items: flex-end`), spazio
+  8px; vanno a capo se manca posto.
+- **`SectionTitle`**: `h2` di gruppo, 12px 600, maiuscolo spaziato 0,06em,
+  `--bk-text-muted`, come i gruppi delle Etichette e «Fonti». Sta sopra un
+  gruppo di card, mai sopra un titolo.
+- **`Panel`**: la card dell'app. `--bk-surface`, filetto `--bk-border`,
+  `--bk-radius`, `--bk-shadow-1`, padding 20px. Le righe a tutta larghezza
+  la portano a 4px 20px.
+- **`StepList`**: i passi di un'operazione come un registro. Righe in
+  griglia `20px 1fr auto`, spazio 12px, padding 10px 0, separate da un
+  filetto `--bk-border`; 14px. A sinistra il segno (spunta `--bk-ok`;
+  `Spinner` di 16px; `alert` in `--bk-warn`; in attesa un anello vuoto di
+  12px `--bk-border-strong`), al centro la frase, a destra il fatto del passo
+  (13px tabellare `--bk-text-muted`, mai a capo: «/opt/bookeeper», «31 di 41
+  MB»). Il passo in corso è `--bk-text-strong` e, se sa quanto manca, ha
+  sotto la `FillBar` dalla seconda colonna in poi. Fatti in `--bk-text`, in
+  attesa in `--bk-text-muted`, fallito in `--bk-warn-strong`. Il passo
+  corrente si annuncia (`aria-live="polite"`).
+- **`TechDetails`**: «Dettagli tecnici», chiuso all'inizio. Il comando è un
+  bottone piano (13px `--bk-text-muted`, chevron di 14px). Aperto, un
+  registro in monospazio 12/1,5 su `--bk-surface` con filetto `--bk-border`
+  e `--bk-radius-sm`, alto al massimo 220px, padding 12px, fermo in fondo,
+  ultime 200 righe. Righe: comando `$` in `--bk-text-strong`, uscita in
+  `--bk-text-muted`, `✓` in `--bk-ok-strong`, `✗` in `--bk-warn-strong`.
+- **`CopyField`**: una riga sola su `--bk-inset`, contorno di 1px
+  `--bk-border-strong`, `--bk-radius-sm`, padding 4px 4px 4px 12px. Il valore
+  in monospazio 13px `--bk-text-strong`, troncato con i puntini (intero nel
+  `title`); il «Copia» (`Button` `ghost` `sm`) sta dentro la riga, a destra.
+  Dopo il clic «Copiata» con la spunta per 2 secondi. Taglia `lg` per il
+  codice del proprietario: 16px, spaziato 0,08em, padding 8px 8px 8px 16px.
+  Etichetta facoltativa sopra, 13px `--bk-text-muted`.
+- **`QrCode`**: un solo path SVG, moduli scuri su fondo chiaro in entrambi i
+  temi (colori fissi, come «La carta è carta»), 200px, `--bk-radius-sm`.
+  Nell'invito sta a 132px dentro una cornice di 8px, filetto `--bk-border`,
+  `--bk-radius`.
+
+### Procedura guidata (`WizardLayout`)
+
+- Sotto la barra del titolo un filetto `--bk-border`. Griglia `232px 1fr`.
+- **Binario dei passi**, a sinistra: padding 28px 24px, filetto
+  `--bk-border` a destra. In alto «Nuovo server» in Lora 20 600 e sotto dove
+  (13px `--bk-text-faint`). Poi i passi, uno sotto l'altro a 12px: cerchio di
+  24px e nome (14px `--bk-text-muted`).
+  - fatto: cerchio `--bk-ok-bg` con spunta `--bk-ok-strong`;
+  - corrente: cerchio `--bk-primary-fill` col numero in `--bk-on-primary`,
+    nome 600 `--bk-text-strong` (`aria-current="step"`);
+  - da fare: anello di 1,5px `--bk-border-strong` col numero.
+- **Pannello del passo**: padding 28px 36px; titolo Lora 24 600; una frase
+  (14/1,5 `--bk-text-muted`, al massimo 560px); in fondo le azioni a destra.
+  Sotto 960px di finestra il padding scende a 24px 28px.
+- **Scelte**: card su `--bk-surface`, `--bk-radius`; scelta su
+  `--bk-accent-surface` con contorno `--bk-accent-control` di 2px (bordo e
+  anello). Spenta su `--bk-inset`.
+- **Il problema che conta** sta in un riquadro `--bk-warn-bg` col titolo in
+  `--bk-warn-strong`; la nota tenue su `--bk-accent-surface`.
+- **Fatto**: una colonna di 620px, senza binario; cerchio di 48px
+  `--bk-ok-bg` con spunta, titolo Lora 32.
+
+### Colore
+
+- **Un guasto è ambra**: ciò che non va, fallisce o chiede una mossa usa
+  `--bk-warn` e la sua famiglia (pallino, bordo della scheda, frase, passo
+  fallito, `✗` nel registro, verdetto sotto un campo, badge dei problemi).
+  Il rosso dice «attenzione, si distrugge», non «errore».
+- **Il rosso** compare solo nelle conferme `tone="danger"` (lasciare
+  un'installazione, revocare un invito, togliere una persona, passare la
+  proprietà, dimenticare o disinstallare un server), nelle voci pericolose
+  dei menu e nella `DangerZone` in fondo alle Impostazioni del server. Mai
+  sul pallino, mai nell'elenco.
+- **Il lavoro è salvia**: il pallino `work`, il pallino degli aggiornamenti
+  sulle voci, il passo corrente del binario.
+- **Monospazio solo per ciò che si copia o si legge come macchina**:
+  `CopyField`, il registro di `TechDetails`, i log e le chiavi.
+
+### Movimento
+
+- **Il pallino che lavora respira**: l'alone va da 3 a 6px e torna,
+  `2.4s` `--bk-ease` `infinite`. È il terzo movimento senza fine dopo
+  `Skeleton` e il pallino in attesa di `SourceList`, e finisce col lavoro.
+- **La frase cambia in dissolvenza**: la frase della scheda e i quattro
+  fatti, quando cambiano, entrano con opacità da 0 e 4px di salita,
+  `--bk-dur` `--bk-ease`. Al primo disegno restano fermi (`useSwap`).
+- **«Dettagli tecnici» compare** con opacità e 4px di discesa, `--bk-dur`
+  `--bk-ease`.
+- Solo `transform`, `opacity` e l'ombra dell'alone. Tutto sta dentro
+  `prefers-reduced-motion: no-preference`; con `reduce` l'alone resta fermo a
+  4px e ogni cambio è immediato.
+
+### Da tenere
+
+- Una frase per scheda, quattro fatti, un'azione primaria solo dove serve.
+- Il pallino a quattro toni, senza rosso; `unknown` vuoto.
+- Il bordo intero ambra, mai la striscia.
+- La barra del titolo solo fuori dai server; dentro, la barra laterale fino
+  in cima.
+- `StepList` come registro, il fatto del passo a destra.
+- `CopyField` su una riga, «Copia» dentro.
+- Il registro tecnico chiuso all'inizio; comandi e log solo lì e nei Log.
+
+### Osservazioni (valori scritti a mano, non corretti)
+
+- La pila monospazio `ui-monospace, 'Cascadia Mono', Consolas, monospace` è
+  ripetuta in 10 regole: non c'è un `--bk-font-mono`.
+- Corpi a mezzo pixel fuori dalla scala: 13,5px (24 usi) e 12,5px (12 usi),
+  più un 14,5px e un 11,5px.
+- La durata del respiro (`2.4s`) è un letterale, come il `1400ms` di
+  `SourceList`.
+- Raggi letterali: 5px sul segno della barra, 10px sulla tessera del primo
+  avvio e sul badge della barra laterale.
+- Il QR ha `#ffffff` e `#1a1a1a` in `QrCode.tsx`; nell'invito la cornice usa
+  `--bk-on-primary` come bianco, un token preso per un significato che non è
+  il suo.
+- Il registro di `TechDetails` sta su `--bk-surface`, non su `--bk-inset`
+  come diceva la direzione: vale il codice.
+
 ## Decisioni approvate
 
 Una revisione automatica (inclusi i comandi Impeccable del run 7B) NON deve

@@ -1,0 +1,334 @@
+{
+  "layout": {
+    "title": "Nuovo server",
+    "connectTitle": "Collega un server",
+    "local": "Su questo computer",
+    "vpsAt": "Su una VPS · {host}",
+    "vps": "Su una VPS",
+    "steps": "I passi",
+    "canClose": "Puoi chiudere: la prossima volta riparto da qui.",
+    "loading": "Carico…",
+    "notFound": {
+      "title": "Non trovo questo server",
+      "text": "Forse è stato tolto. Torna all’elenco e ricomincia.",
+      "back": "Tutti i server"
+    }
+  },
+  "stepNames": {
+    "where": "Dove",
+    "access": "Accesso",
+    "checks": "Controlli",
+    "address": "Indirizzo",
+    "install": "Installazione",
+    "invite": "Il primo invito",
+    "sources": "Fonti",
+    "done": "Fatto",
+    "found": "Ho trovato"
+  },
+  "where": {
+    "title": "Dove lo installo?",
+    "sentence": "Scegli dove deve stare il server, poi dagli un nome per riconoscerlo nell’elenco.",
+    "choiceLabel": "Dove sta il server",
+    "local": {
+      "title": "Su questo computer",
+      "text": "Per la famiglia, in casa. Le app lo trovano sulla rete di casa. Serve Docker: se manca, ti spiego come installarlo.",
+      "taken": "In casa c’è già un server, e se ne può avere uno solo."
+    },
+    "vps": {
+      "title": "Su una VPS",
+      "text": "Si apre da ovunque, con il tuo dominio e l’HTTPS. Serve l’accesso SSH: con la password o con una chiave."
+    },
+    "name": "Nome nell’elenco",
+    "nameLocal": "Casa",
+    "nameVps": "La mia VPS",
+    "host": "Indirizzo della VPS",
+    "hostHint": "L’indirizzo IP o il nome, come te l’ha dato il fornitore.",
+    "port": "Porta SSH",
+    "user": "Utente",
+    "userHint": "Serve root, o un utente che usa sudo senza password.",
+    "connectTitle": "Dov’è il server?",
+    "connectSentence": "Scegli dove sta il server che c’è già."
+  },
+  "access": {
+    "title": "Come entro la prima volta?",
+    "sentence": "Mi serve un accesso per preparare la VPS. Quello che scegli serve solo adesso.",
+    "choiceLabel": "Come entro",
+    "password": {
+      "title": "Con la password",
+      "text": "La password serve una volta, per mettere sulla VPS la chiave di questo computer. Non la salvo mai.",
+      "label": "Password dell’utente {user}"
+    },
+    "thisKey": {
+      "title": "Con la chiave di questo computer",
+      "text": "Ti mostro la chiave pubblica: la incolli nel pannello del tuo fornitore.",
+      "label": "Chiave pubblica da incollare",
+      "action": "Ho messo la chiave, prova"
+    },
+    "keyFile": {
+      "title": "Con un file di chiave che ho già",
+      "text": "Un file OpenSSH, con la sua frase se è cifrato. Il file finisce nel portachiavi del computer.",
+      "pick": "Scegli il file…",
+      "change": "Scegli un altro file",
+      "none": "Nessun file scelto",
+      "passphrase": "Frase della chiave (se c’è)"
+    },
+    "hostKey": {
+      "title": "Impronta della VPS",
+      "text": "Se il fornitore te la mostra, confrontala.",
+      "trust": "Sì, è lei"
+    },
+    "trying": "Provo a collegarmi…"
+  },
+  "checks": {
+    "title": {
+      "local": "Controllo questo computer",
+      "vps": "Controllo la VPS"
+    },
+    "sentence": {
+      "local": "Servono Docker, una porta libera e un po’ di spazio.",
+      "vps": "Servono un sistema supportato, Docker, le porte e un po’ di spazio."
+    },
+    "checking": "Controllo…",
+    "recheck": "Ricontrolla",
+    "name": {
+      "system": "Sistema",
+      "arch": "Processore",
+      "root": "Utente",
+      "docker": "Docker",
+      "compose": "Docker Compose",
+      "port": "Porta 7842",
+      "ports": "Porte 80 e 443",
+      "disk": "Spazio",
+      "sharing": "Condivisione dell’app",
+      "existing": "Bookeeper già presente"
+    },
+    "value": {
+      "system": { "ok": "{os}", "problem": "non supportato", "unknown": "non so" },
+      "arch": { "ok": "{arch}", "problem": "non supportato", "unknown": "non so" },
+      "root": { "ok": "può amministrare", "problem": "non può amministrare", "unknown": "non so" },
+      "docker": { "ok": "acceso", "problem": "non c’è", "unknown": "non so" },
+      "compose": { "ok": "c’è", "problem": "non c’è", "unknown": "non so" },
+      "port": { "ok": "libera", "problem": "occupata", "unknown": "non so" },
+      "ports": { "ok": "libere", "problem": "occupate", "unknown": "non so" },
+      "disk": { "ok": "abbastanza", "problem": "poco", "unknown": "non so" },
+      "sharing": { "ok": "nessuna", "problem": "sulla stessa porta", "unknown": "non so" },
+      "existing": { "ok": "nessuno", "problem": "c’è già", "unknown": "non so" },
+      "systemAndArch": "{os}, {arch}",
+      "diskFree": "{free} liberi, ne bastano 2",
+      "busyBy": "usata da {busyBy}"
+    },
+    "fix": {
+      "downloadDocker": {
+        "title": "Serve Docker Desktop",
+        "text": "È gratuito per uso personale, per lo studio e per le organizzazioni piccole. Lo installi tu, con il suo programma: io non installo niente senza chiedere. Poi torna qui, riprendo da questo punto.",
+        "download": "Scarica Docker Desktop",
+        "recheck": "Ho installato Docker, ricontrolla",
+        "detail": "Va bene anche un altro motore compatibile con docker compose, come Rancher Desktop."
+      },
+      "installDocker": {
+        "title": "Docker non c’è sulla VPS",
+        "text": "Posso installarlo con il deposito ufficiale di Docker. Lo faccio solo dopo il tasto, e i comandi sono nei dettagli tecnici.",
+        "action": "Installa Docker",
+        "running": "Installo Docker…"
+      },
+      "useExternal": {
+        "title": "Le porte 80 e 443 sono occupate",
+        "text": "Le usa un altro programma sulla VPS. Puoi tenere il tuo server web e usarlo davanti a Bookeeper.",
+        "action": "Uso il mio server web"
+      },
+      "changePort": {
+        "title": "La porta {port} è già usata",
+        "text": "Di solito la usa l’app Bookeeper per computer, che condivide la libreria. Il server in Docker resta acceso anche ad app chiusa: puoi usare la porta {suggested}.",
+        "action": "Usa la porta {suggested}"
+      },
+      "adopt": {
+        "title": "C’è già un Bookeeper qui",
+        "text": "Non serve installarlo di nuovo: lo collego e lo gestisco da Admin.",
+        "action": "Collegalo"
+      },
+      "manual": {
+        "title": "C’è un problema da sistemare",
+        "text": "Sistemalo, poi ricontrolla."
+      }
+    }
+  },
+  "address": {
+    "title": "Come lo raggiungeranno le app",
+    "sentence": {
+      "vps": "Con un dominio il server ha l’HTTPS e si apre da ovunque, anche dal telefono fuori casa.",
+      "local": "In casa le app trovano il server sulla rete di casa."
+    },
+    "choiceLabel": "Come lo raggiungono le app",
+    "caddy": {
+      "title": "Con il mio dominio",
+      "recommended": "Consigliato",
+      "text": "Caddy chiede il certificato e lo rinnova da solo. Usa le porte 80 e 443, solo per Bookeeper.",
+      "domain": "Dominio",
+      "email": "Email per gli avvisi del certificato (facoltativa)"
+    },
+    "external": {
+      "title": "Ho già un server web",
+      "text": "Bookeeper ascolta solo su 127.0.0.1:7842. L’HTTPS e il dominio li gestisci tu, con il tuo server web.",
+      "url": "Indirizzo pubblico",
+      "urlHint": "Per esempio https://libri.famigliarossi.it",
+      "details": "Il server web resta tuo. Queste righe sono un esempio."
+    },
+    "domainCheck": {
+      "checking": "Controllo il dominio…",
+      "ok": "Il dominio porta a questa VPS. Le porte 80 e 443 sono libere.",
+      "notHere": "Il dominio non porta a questa VPS. Oggi punta a {addresses}.",
+      "notFound": "Il dominio non punta a nessun indirizzo, per ora.",
+      "busy": "Le porte 80 e 443 non sono libere: le usa {busyBy}.",
+      "busyUnknown": "Le porte 80 e 443 non sono libere.",
+      "failed": "Non riesco a controllare il dominio adesso."
+    },
+    "home": {
+      "title": "In casa",
+      "text": "Il server usa il suo HTTPS, con un certificato proprio, come la condivisione dell’app. Le app mostrano una frase di verifica al primo collegamento.",
+      "address": "Indirizzo di questo computer",
+      "port": "Porta",
+      "url": "https://{ip}:{port}"
+    }
+  },
+  "run": {
+    "title": {
+      "local": "Installo Bookeeper su questo computer",
+      "vps": "Installo Bookeeper sulla VPS"
+    },
+    "sentence": "Ci vogliono un paio di minuti. Se chiudi, la prossima volta riprendo da dove ero.",
+    "steps": {
+      "prepare": "Preparo la cartella di Bookeeper",
+      "download": "Scarico Bookeeper Server {version} dal sito di Bookeeper",
+      "downloadNoVersion": "Scarico Bookeeper Server dal sito di Bookeeper",
+      "verify": "Controllo che il file sia quello giusto",
+      "load": "Carico l’immagine",
+      "start": "Avvio il server",
+      "startCaddy": "Avvio il server e Caddy",
+      "certificate": "Aspetto il certificato per {domain}",
+      "health": "Controllo che risponda"
+    },
+    "dir": {
+      "vps": "/opt/bookeeper"
+    },
+    "megabytes": "{done} di {total} MB",
+    "failed": "Non è riuscito",
+    "retry": "Riprova",
+    "finished": "Bookeeper è installato.",
+    "certificateHint": "Di solito il certificato non arriva per due motivi: il DNS non punta ancora alla VPS, o la porta 80 è chiusa."
+  },
+  "invite": {
+    "title": "Il primo invito",
+    "sentence": "Chi lo apre crea la libreria e ne diventa il proprietario: potrà invitare gli altri e decidere chi fa cosa.",
+    "libraryExists": "La libreria è già stata creata: l’invito è stato usato.",
+    "loading": "Preparo l’invito…",
+    "qr": "Codice QR dell’invito del proprietario",
+    "heading": "Invito del proprietario",
+    "note": "Dal telefono si inquadra il codice. Sul computer si incolla il link in Bookeeper, nella scheda «Crea su un server». Si usa una volta sola.",
+    "email": "Invia per email",
+    "mailSubject": "Il tuo invito a Bookeeper",
+    "mailBody": "Ciao,\n\nho preparato il server Bookeeper. Per cominciare apri questo link dal telefono, oppure incollalo in Bookeeper sul computer, nella scheda «Crea su un server»:\n\n{link}\n\nSi usa una volta sola.",
+    "owner": "Il proprietario sei tu?",
+    "ownerAction": "Crea l’account qui",
+    "ownerDone": "Il tuo account è pronto: {library} è la tua libreria.",
+    "later": "Lo ritrovi in Persone e inviti finché nessuno lo usa.",
+    "dialog": {
+      "title": "Crea il tuo account",
+      "text": "Crea la libreria e il tuo account di proprietario. Questo computer diventa uno dei tuoi dispositivi.",
+      "libraryName": "Nome della libreria",
+      "displayName": "Il tuo nome",
+      "email": "Email",
+      "password": "Password",
+      "repeat": "Ripeti la password",
+      "submit": "Crea l’account",
+      "creating": "Creo l’account…"
+    },
+    "errors": {
+      "required": "Scrivilo qui.",
+      "tooLong": "Al massimo {max} caratteri.",
+      "email": "Scrivi un’email, con la chiocciola.",
+      "passwordShort": "Almeno {min} caratteri.",
+      "mismatch": "Le due password non coincidono."
+    }
+  },
+  "sources": {
+    "title": "Le fonti dei libri",
+    "sentence": "Bookeeper cerca i libri anche su Google Books. Con una chiave tua le ricerche vanno meglio: puoi metterla anche dopo.",
+    "key": "Chiave di Google Books (facoltativa)",
+    "save": "Prova e salva",
+    "saving": "Provo la chiave…",
+    "skip": "Salta",
+    "help": "Come si ottiene una chiave",
+    "saved": "Chiave salvata.",
+    "quota": "Chiave salvata. Google ha finito la quota di oggi, ma la chiave è giusta.",
+    "invalid": "Google dice che questa chiave non vale: non l’ho salvata.",
+    "unreachable": "Non riesco a raggiungere Google per provarla. Salvo lo stesso?",
+    "saveAnyway": "Salva lo stesso",
+    "dontSave": "No, lascia stare",
+    "notConfigured": "Il server non è ancora pronto a provare la chiave: non l’ho salvata. Riprova fra poco."
+  },
+  "done": {
+    "title": "Il server è pronto",
+    "sentence": {
+      "webpki": "{name} risponde con la versione {version}, con l’HTTPS valido fino al {date}. Lo controllo io ogni volta che apri Bookeeper Admin.",
+      "self": "{name} risponde con la versione {version}, con il suo HTTPS. Al primo collegamento le app mostrano questa frase di verifica: «{phrase}». Lo controllo io ogni volta che apri Bookeeper Admin.",
+      "none": "{name} risponde con la versione {version}. Lo controllo io ogni volta che apri Bookeeper Admin."
+    },
+    "sentenceNoVersion": {
+      "webpki": "{name} risponde, con l’HTTPS valido fino al {date}. Lo controllo io ogni volta che apri Bookeeper Admin.",
+      "self": "{name} risponde, con il suo HTTPS. Al primo collegamento le app mostrano questa frase di verifica: «{phrase}». Lo controllo io ogni volta che apri Bookeeper Admin.",
+      "none": "{name} risponde. Lo controllo io ogni volta che apri Bookeeper Admin."
+    },
+    "forApps": "Per le app",
+    "forAppsText": "Nell’app Bookeeper scegli «Collegati a un server» e scrivi questo indirizzo.",
+    "inviteUnused": "Il primo invito non è ancora stato usato.",
+    "showInvite": "Mostra l’invito",
+    "inviteDialog": "Il primo invito",
+    "go": "Vai al server",
+    "all": "Tutti i server"
+  },
+  "connect": {
+    "title": {
+      "found": "Cerco un server Bookeeper",
+      "done": "Il server è collegato"
+    },
+    "sentence": {
+      "found": "Guardo se su {where} c’è già un Bookeeper.",
+      "done": "Da qui puoi aggiornarlo, riavviarlo e leggere i log."
+    },
+    "where": {
+      "local": "questo computer",
+      "vps": "la VPS"
+    },
+    "scanning": "Cerco…",
+    "found": {
+      "withVersion": "Ho trovato Bookeeper {version} in {dir} (servizio {service}, immagine {imageRef}), {proxy}.",
+      "noVersion": "Ho trovato Bookeeper in {dir} (servizio {service}, immagine {imageRef}), {proxy}.",
+      "proxy": {
+        "external": "dietro un server web che non gestisco",
+        "selfTls": "con il suo HTTPS",
+        "none": "senza un server web davanti"
+      },
+      "facts": {
+        "dir": "Cartella",
+        "service": "Servizio",
+        "image": "Immagine",
+        "version": "Versione",
+        "address": "Indirizzo",
+        "google": "Chiave di Google Books"
+      },
+      "googleEnv": "La legge dal file .env",
+      "googleNone": "Non la legge da .env",
+      "confirm": "Collega"
+    },
+    "none": {
+      "title": "Qui non c’è un Bookeeper",
+      "text": "Non ho trovato nessun server Bookeeper su {where}. Se vuoi, lo installo adesso.",
+      "install": "Installalo"
+    },
+    "done": {
+      "people": "Per vedere le persone e gli inviti serve entrare con il tuo account del server.",
+      "peopleAction": "Accedi per le persone e gli inviti",
+      "go": "Vai al server"
+    }
+  }
+}

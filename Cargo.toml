@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "apps/desktop/src-tauri", "apps/setup/src-tauri"]
+members = ["crates/*", "apps/desktop/src-tauri", "apps/setup/src-tauri", "apps/admin/src-tauri"]
 
 [workspace.package]
-version = "2.5.0"
+version = "2.6.0"
 edition = "2021"

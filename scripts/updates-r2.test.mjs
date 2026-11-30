@@ -193,3 +193,73 @@ test("seed copies the VPS tree to R2 with rewritten URLs", () => {
   const bad = run(world(), ["seed", "--from", from, "--from-base", vpsBase, "--base", BASE]);
   assert.equal(bad.status, 1);
 });
+
+function serverImages(w, version) {
+  const dir = join(w.root, `srv-${version}`);
+  mkdirSync(dir, { recursive: true });
+  for (const a of ["amd64", "arm64"]) writeFileSync(join(dir, `bookeeper-server-${version}-linux-${a}.tar.gz`), `img-${a}-${version}`);
+  writeFileSync(join(dir, "server-manifest.json"), JSON.stringify({ version }));
+  writeFileSync(join(dir, "server-manifest.json.sig"), `sig-${version}\n`);
+  return ["publish-server", "--version", version, "--dir", dir, "--base", BASE];
+}
+
+test("publish-server uploads files and moves the pointers", () => {
+  const w = world();
+  const r = run(w, serverImages(w, "2.6.0"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(keys(w), [
+    "v2/server/2.6.0/bookeeper-server-2.6.0-linux-amd64.tar.gz", "v2/server/2.6.0/bookeeper-server-2.6.0-linux-arm64.tar.gz",
+    "v2/server/2.6.0/server-manifest.json", "v2/server/2.6.0/server-manifest.json.sig", "v2/server/beta.json", "v2/server/stable.json",
+  ]);
+  assert.deepEqual(read(w, "v2/server/stable.json"), { version: "2.6.0", manifest: `${BASE}/server/2.6.0/server-manifest.json` });
+  assert.equal(read(w, "v2/server/beta.json").version, "2.6.0");
+  const order = puts(w).map((c) => c.key);
+  assert.ok(order.indexOf("v2/server/2.6.0/server-manifest.json") > order.indexOf("v2/server/2.6.0/bookeeper-server-2.6.0-linux-arm64.tar.gz"));
+  assert.ok(order.indexOf("v2/server/stable.json") > order.indexOf("v2/server/2.6.0/server-manifest.json.sig"));
+  const by = Object.fromEntries(puts(w).map((c) => [c.key, c]));
+  assert.equal(by["v2/server/stable.json"].cache, "no-cache");
+  assert.match(by["v2/server/2.6.0/server-manifest.json"].cache, /immutable/);
+  assert.equal(r.stdout.includes(SECRET) || r.stderr.includes(SECRET), false);
+  // a dry run writes nothing
+  const d = run(world(), [...serverImages(w, "2.6.0"), "--dry-run"], { PATH: w.env.PATH });
+  assert.equal(d.status, 0, d.stderr);
+  assert.match(d.stdout, /\[dry-run\] would upload v2\/server\/stable\.json/);
+});
+
+test("publish-server keeps a newer pointer", () => {
+  const w = world();
+  assert.equal(run(w, serverImages(w, "2.7.0")).status, 0);
+  const r = run(w, serverImages(w, "2.6.0"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /keeping the newer manifest/);
+  assert.equal(read(w, "v2/server/stable.json").version, "2.7.0");
+  assert.ok(keys(w).includes("v2/server/2.6.0/server-manifest.json"));
+  // a beta only moves the beta pointer
+  assert.equal(run(w, serverImages(w, "2.8.0-beta.1")).status, 0);
+  assert.equal(read(w, "v2/server/stable.json").version, "2.7.0");
+  assert.equal(read(w, "v2/server/beta.json").version, "2.8.0-beta.1");
+});
+
+test("publish-server cleanup keeps three versions and the pointed ones", () => {
+  const w = world();
+  for (const v of ["2.8.0", "2.9.0", "2.10.0", "2.11.0"]) assert.equal(run(w, serverImages(w, v)).status, 0);
+  const versions = () => [...new Set(keys(w).filter((k) => /^v2\/server\/\d/.test(k)).map((k) => k.split("/")[2]))].sort();
+  assert.deepEqual(versions(), ["2.10.0", "2.11.0", "2.9.0"]);
+  // the app's own files are not touched by the server cleanup
+  assert.equal(run(w, release(w, "2.1.0")).status, 0);
+  assert.equal(run(w, serverImages(w, "2.12.0")).status, 0);
+  assert.ok(keys(w).includes("v2/files/2.1.0/manifest.json"));
+  assert.deepEqual(versions(), ["2.10.0", "2.11.0", "2.12.0"]);
+});
+
+test("publish with an admin base writes under admin/", () => {
+  const w = world();
+  const args = release(w, "2.1.0");
+  args[args.indexOf("--base") + 1] = `${BASE}/admin`;
+  const r = run(w, args);
+  assert.equal(r.status, 0, r.stderr);
+  const all = keys(w);
+  assert.ok(all.length > 0);
+  for (const k of all) assert.ok(k.startsWith("v2/admin/"), k);
+  assert.equal(read(w, "v2/admin/stable/latest.json").platforms["windows-x86_64"].url, `${BASE}/admin/files/2.1.0/Bookeeper_x64-setup.exe`);
+});

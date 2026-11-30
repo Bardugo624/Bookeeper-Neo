@@ -1,0 +1,276 @@
+{
+  "shell": {
+    "title": "Bookeeper Admin",
+    "settings": "Settings"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": {
+      "label": "Language",
+      "system": "System",
+      "it": "Italiano",
+      "en": "English"
+    },
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "channel": {
+      "label": "Channel for Admin’s updates",
+      "stable": "Stable",
+      "beta": "Beta",
+      "hint": "It applies to Bookeeper Admin. Each server has its own channel."
+    },
+    "updates": {
+      "title": "Admin updates",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "none": "Admin is up to date.",
+      "found": "Version {version} is available.",
+      "install": "Install and restart",
+      "installing": "Installing…",
+      "failed": "I can’t check for updates. Check the network and try again."
+    },
+    "version": "Version {version}"
+  },
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "retry": "Try again",
+    "technicalDetails": "Technical details",
+    "noDetails": "Nothing to show yet.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "continue": "Continue",
+    "back": "Back"
+  },
+  "views": {
+    "servers": "Your servers",
+    "firstRun": "The first server",
+    "installWizard": "Add a server",
+    "connectWizard": "Connect a server",
+    "serverLayout": "Server",
+    "overview": "Overview",
+    "updates": "Updates",
+    "people": "People",
+    "keys": "Source keys",
+    "domain": "Domain and HTTPS",
+    "access": "Access",
+    "logs": "Logs",
+    "serverSettings": "Server settings"
+  },
+  "errors": {
+    "keychain_unavailable": "The computer’s keychain isn’t available. Unlock it or restart the computer, then try again.",
+    "not_found": "I can’t find this server. It may have been removed: go back to the list.",
+    "busy": "Another operation is already running on this server. Wait for it to finish.",
+    "invalid_input": "Something in what you entered isn’t right. Check it and try again.",
+    "ssh_unreachable": "I can’t reach the VPS. Check the address and that it’s on, then try again.",
+    "ssh_auth_refused": "The VPS refused the login. Check the user and password, or use a key.",
+    "ssh_host_key_unknown": "This is the first time I connect to this VPS. Check the fingerprint before continuing.",
+    "ssh_host_key_changed": "The VPS fingerprint has changed. Don’t go on until you know why: open Access.",
+    "ssh_key_file_invalid": "This file isn’t an OpenSSH key. Choose another one.",
+    "ssh_key_passphrase": "The key is protected by a passphrase and the one you entered is wrong. Try again.",
+    "not_root": "This user can’t administer the VPS. Use root, or a user that can run sudo without a password.",
+    "unsupported_os": "This system isn’t supported. Use Ubuntu or Debian.",
+    "unsupported_arch": "This processor isn’t supported. It has to be amd64 or arm64.",
+    "docker_missing": "Docker isn’t installed. Install it, then check again.",
+    "docker_off": "Docker is off. Turn it on, then try again.",
+    "compose_missing": "Docker Compose is missing. Install it, then check again.",
+    "port_busy": "The port is already used by another program. Choose another one or stop that program.",
+    "disk_low": "There’s little space left on the disk. Free at least 2 GB and try again.",
+    "dns_mismatch": "The domain doesn’t point to this VPS. Change the DNS record and try again in a few minutes.",
+    "release_unavailable": "I can’t read the versions from the Bookeeper site. Check the network and try again.",
+    "signature_invalid": "The downloaded file doesn’t have a valid signature, and I won’t use it. Try again later.",
+    "update_older": "This version isn’t newer than the one running. There’s nothing to update.",
+    "download_failed": "The download failed. Check the network and try again.",
+    "checksum_mismatch": "The downloaded file isn’t the right one. Try again: if it happens again, wait and retry later.",
+    "image_load_failed": "Docker couldn’t load the image. Look at the technical details and try again.",
+    "start_failed": "The server didn’t start. Look at the technical details and try again.",
+    "certificate_timeout": "The certificate didn’t arrive. It’s usually the DNS, or port 80 being closed: check and try again.",
+    "health_timeout": "The server didn’t answer in time. Try again in a moment.",
+    "command_failed": "A command on the VPS failed. Look at the technical details and try again.",
+    "not_admin_managed": "This server isn’t managed by Admin, and I don’t change it here. Do it where you installed it.",
+    "api_unreachable": "The server doesn’t answer. Check that it’s on and that the address is right.",
+    "api_auth": "Wrong email or password. Try again.",
+    "api_forbidden": "This account can’t do that. Ask an administrator.",
+    "api_session_expired": "The login has expired. Sign in again with your password.",
+    "setup_closed": "This server already has a library. Sign in with your account.",
+    "setup_code_invalid": "The code isn’t right. Check it and try again.",
+    "rate_limited": "Too many attempts. Wait a minute and try again.",
+    "google_unreachable": "I can’t reach Google Books. Check the network and try again.",
+    "io": "I can’t read or write a file. Check the permissions and try again.",
+    "not_ready": "This part isn’t ready yet."
+  },
+  "status": {
+    "checking": "Checking the server…",
+    "installHalf": "Installation half done",
+    "rollbackFailed": "I couldn’t go back to {version}",
+    "vpsDown": "The VPS hasn’t answered for {duration}",
+    "serverStopped": "It hasn’t answered for {duration}",
+    "dockerOff": "Docker is off",
+    "keyRefused": "The VPS refused the key",
+    "hostKeyChanged": "The VPS fingerprint has changed",
+    "updateRolledBack": "Update cancelled: back on {from}",
+    "certExpiring": {
+      "one": "The certificate expires in {days} day",
+      "other": "The certificate expires in {days} days"
+    },
+    "googleInvalid": "The Google Books key is no longer valid",
+    "diskLow": "{free} left on the disk",
+    "googleQuota": "Google Books has used up today’s quota",
+    "updateAvailable": "Version {version} is available",
+    "allGood": "All is well",
+    "working": {
+      "install": "Installing Bookeeper",
+      "update": "Updating to {version}",
+      "restart": "Restarting the server",
+      "rollback": "Going back to {version}",
+      "docker": "Installing Docker",
+      "rotateKey": "Changing the key",
+      "caddy": "Restarting Caddy",
+      "domain": "Changing the domain",
+      "uninstall": "Uninstalling Bookeeper",
+      "googleKey": "Testing the key"
+    }
+  },
+  "problems": {
+    "installHalf": {
+      "title": "Installation half done",
+      "text": "The installation stopped before the end. The steps already done stay done."
+    },
+    "rollbackFailed": {
+      "title": "The rollback failed",
+      "text": "The server is off. The database copy is safe: try the rollback again."
+    },
+    "vpsDown": {
+      "title": "The VPS doesn’t answer",
+      "text": "I can’t connect. It may be off or offline: check from your provider’s panel."
+    },
+    "serverStopped": {
+      "title": "The server is stopped",
+      "text": "The VPS answers, but Bookeeper doesn’t. Try restarting it."
+    },
+    "dockerOff": {
+      "title": "Docker is off",
+      "text": "Bookeeper needs Docker. Turn it on and the server starts again."
+    },
+    "keyRefused": {
+      "title": "The VPS refused the key",
+      "text": "Admin’s key no longer works. Enter the password again to put it back."
+    },
+    "hostKeyChanged": {
+      "title": "The VPS fingerprint has changed",
+      "text": "It may have been reinstalled, or someone is in the middle. Check Access before you trust it."
+    },
+    "updateRolledBack": {
+      "title": "Update cancelled",
+      "text": "The update to {to} didn’t work: the server went back to {from} with the database as it was."
+    },
+    "certExpiring": {
+      "title": {
+        "one": "The HTTPS certificate expires in 1 day",
+        "other": "The HTTPS certificate expires in {days} days"
+      },
+      "text": "Caddy will renew it by itself in the next few days. If it doesn’t, I’ll tell you here.",
+      "reason": {
+        "port80": "Caddy is trying to renew it, but Let’s Encrypt can’t reach the VPS on port 80.",
+        "dns": "Caddy is trying to renew it, but the domain no longer points to this VPS.",
+        "other": "Caddy is trying to renew it and failing. The reason is in Domain and HTTPS.",
+        "renewing": "Caddy will renew it by itself in the next few days. If it doesn’t, I’ll tell you here.",
+        "external": "The web server that manages the domain renews it, not Bookeeper Admin."
+      }
+    },
+    "googleInvalid": {
+      "title": "The Google Books key is no longer valid",
+      "text": "Searches with Google Books don’t work. Change the key."
+    },
+    "diskLow": {
+      "title": "The disk is running out",
+      "text": "With little space, updates can fail. Free some space on the VPS."
+    },
+    "googleQuota": {
+      "title": "Google Books has used its quota",
+      "text": "Searches with Google Books resume tomorrow. The other sources keep working."
+    }
+  },
+  "actions": {
+    "resume": "Resume",
+    "retryRollback": "Retry the rollback",
+    "recheck": "Check again",
+    "restartServer": "Restart the server",
+    "startDocker": "Start Docker",
+    "reenterPassword": "Sign in with the password",
+    "openAccess": "Open Access",
+    "retryUpdate": "Try again",
+    "retryRenewal": "Retry the renewal",
+    "seeWhy": "See why",
+    "changeGoogleKey": "Change the key",
+    "update": "Update"
+  },
+  "steps": {
+    "prepare": "Preparing the Bookeeper folder",
+    "download": "Downloading Bookeeper Server from the Bookeeper site",
+    "verify": "Checking that the file is the right one",
+    "load": "Loading the image",
+    "start": "Starting the server",
+    "certificate": "Waiting for the domain’s certificate",
+    "health": "Checking that it answers",
+    "dockerRepo": "Adding the Docker repository",
+    "dockerPackages": "Installing the Docker packages",
+    "dockerService": "Starting Docker",
+    "snapshot": "Making a copy of the database",
+    "switch": "Starting the new server",
+    "stop": "Stopping the server",
+    "restore": "Putting the previous database back",
+    "restart": "Restarting",
+    "generate": "Preparing a new key",
+    "addKey": "Putting the new key on the VPS",
+    "testKey": "Testing the new key",
+    "removeKey": "Removing the old key",
+    "write": "Writing the configuration",
+    "remove": "Removing Bookeeper",
+    "deleteData": "Deleting the data",
+    "announce": "In progress: {step}",
+    "announceFailed": "Failed: {step}"
+  },
+  "facts": {
+    "server": "Server",
+    "runningSince": "On for {duration} · {version}",
+    "https": "HTTPS",
+    "httpsUntil": "valid until {date}",
+    "disk": "Disk",
+    "diskFree": "{free} free of {total}",
+    "google": "Google Books",
+    "ssh": "SSH access",
+    "sshThisKey": "With Admin’s key",
+    "sshRefused": "Refused",
+    "people": "People",
+    "peopleCount": {
+      "one": "{count} person",
+      "other": "{count} people"
+    },
+    "address": "Address for the apps",
+    "lastAnswer": "Last answer"
+  },
+  "google": {
+    "active": "Active",
+    "invalid": "No longer valid",
+    "quota": "Quota used up for today",
+    "none": "No key",
+    "unknown": "Unknown"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member",
+    "guest": "Guest"
+  }
+}

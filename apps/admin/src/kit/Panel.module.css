@@ -1,0 +1,7 @@
+.panel {
+  padding: 20px;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius);
+  background: var(--bk-surface);
+  box-shadow: var(--bk-shadow-1);
+}

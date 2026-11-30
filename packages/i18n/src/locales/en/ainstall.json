@@ -1,0 +1,334 @@
+{
+  "layout": {
+    "title": "New server",
+    "connectTitle": "Connect a server",
+    "local": "On this computer",
+    "vpsAt": "On a VPS · {host}",
+    "vps": "On a VPS",
+    "steps": "Steps",
+    "canClose": "You can close this: next time I start from here.",
+    "loading": "Loading…",
+    "notFound": {
+      "title": "I can’t find this server",
+      "text": "It may have been removed. Go back to the list and start again.",
+      "back": "All servers"
+    }
+  },
+  "stepNames": {
+    "where": "Where",
+    "access": "Access",
+    "checks": "Checks",
+    "address": "Address",
+    "install": "Installation",
+    "invite": "The first invitation",
+    "sources": "Sources",
+    "done": "Done",
+    "found": "What I found"
+  },
+  "where": {
+    "title": "Where do I install it?",
+    "sentence": "Choose where the server should live, then give it a name so you can recognise it in the list.",
+    "choiceLabel": "Where the server lives",
+    "local": {
+      "title": "On this computer",
+      "text": "For the family, at home. The apps find it on the home network. It needs Docker: if it’s missing, I’ll explain how to install it.",
+      "taken": "There is already a server at home, and you can only have one."
+    },
+    "vps": {
+      "title": "On a VPS",
+      "text": "It opens from anywhere, with your domain and HTTPS. It needs SSH access: with a password or a key."
+    },
+    "name": "Name in the list",
+    "nameLocal": "Home",
+    "nameVps": "My VPS",
+    "host": "VPS address",
+    "hostHint": "The IP address or the name, as your provider gave it to you.",
+    "port": "SSH port",
+    "user": "User",
+    "userHint": "It needs root, or a user that can use sudo without a password.",
+    "connectTitle": "Where is the server?",
+    "connectSentence": "Choose where the server that already exists lives."
+  },
+  "access": {
+    "title": "How do I get in the first time?",
+    "sentence": "I need access to prepare the VPS. What you choose is only used now.",
+    "choiceLabel": "How I get in",
+    "password": {
+      "title": "With the password",
+      "text": "The password is used once, to put this computer’s key on the VPS. I never save it.",
+      "label": "Password of the user {user}"
+    },
+    "thisKey": {
+      "title": "With this computer’s key",
+      "text": "I show you the public key: paste it into your provider’s panel.",
+      "label": "Public key to paste",
+      "action": "I’ve added the key, try it"
+    },
+    "keyFile": {
+      "title": "With a key file I already have",
+      "text": "An OpenSSH file, with its passphrase if it’s encrypted. The file goes into this computer’s keychain.",
+      "pick": "Choose the file…",
+      "change": "Choose another file",
+      "none": "No file chosen",
+      "passphrase": "Key passphrase (if any)"
+    },
+    "hostKey": {
+      "title": "VPS fingerprint",
+      "text": "If your provider shows it to you, compare it.",
+      "trust": "Yes, that’s it"
+    },
+    "trying": "Connecting…"
+  },
+  "checks": {
+    "title": {
+      "local": "Checking this computer",
+      "vps": "Checking the VPS"
+    },
+    "sentence": {
+      "local": "It needs Docker, a free port and some space.",
+      "vps": "It needs a supported system, Docker, the ports and some space."
+    },
+    "checking": "Checking…",
+    "recheck": "Check again",
+    "name": {
+      "system": "System",
+      "arch": "Processor",
+      "root": "User",
+      "docker": "Docker",
+      "compose": "Docker Compose",
+      "port": "Port 7842",
+      "ports": "Ports 80 and 443",
+      "disk": "Space",
+      "sharing": "App sharing",
+      "existing": "Existing Bookeeper"
+    },
+    "value": {
+      "system": { "ok": "{os}", "problem": "not supported", "unknown": "unknown" },
+      "arch": { "ok": "{arch}", "problem": "not supported", "unknown": "unknown" },
+      "root": { "ok": "can administer", "problem": "cannot administer", "unknown": "unknown" },
+      "docker": { "ok": "running", "problem": "missing", "unknown": "unknown" },
+      "compose": { "ok": "present", "problem": "missing", "unknown": "unknown" },
+      "port": { "ok": "free", "problem": "busy", "unknown": "unknown" },
+      "ports": { "ok": "free", "problem": "busy", "unknown": "unknown" },
+      "disk": { "ok": "enough", "problem": "low", "unknown": "unknown" },
+      "sharing": { "ok": "none", "problem": "on the same port", "unknown": "unknown" },
+      "existing": { "ok": "none", "problem": "already here", "unknown": "unknown" },
+      "systemAndArch": "{os}, {arch}",
+      "diskFree": "{free} free, 2 are enough",
+      "busyBy": "used by {busyBy}"
+    },
+    "fix": {
+      "downloadDocker": {
+        "title": "You need Docker Desktop",
+        "text": "It’s free for personal use, for education and for small organisations. You install it, with its own installer: I don’t install anything without asking. Then come back here, I’ll pick up from this point.",
+        "download": "Download Docker Desktop",
+        "recheck": "I’ve installed Docker, check again",
+        "detail": "Another engine compatible with docker compose works too, such as Rancher Desktop."
+      },
+      "installDocker": {
+        "title": "Docker is missing on the VPS",
+        "text": "I can install it from Docker’s official repository. I only do it after you press the button, and the commands are in the technical details.",
+        "action": "Install Docker",
+        "running": "Installing Docker…"
+      },
+      "useExternal": {
+        "title": "Ports 80 and 443 are busy",
+        "text": "Another program on the VPS uses them. You can keep your web server and put it in front of Bookeeper.",
+        "action": "Use my web server"
+      },
+      "changePort": {
+        "title": "Port {port} is already in use",
+        "text": "It’s usually the Bookeeper desktop app, which shares the library. The Docker server stays on even with the app closed: you can use port {suggested}.",
+        "action": "Use port {suggested}"
+      },
+      "adopt": {
+        "title": "There is already a Bookeeper here",
+        "text": "No need to install it again: I connect it and manage it from Admin.",
+        "action": "Connect it"
+      },
+      "manual": {
+        "title": "Something needs fixing",
+        "text": "Fix it, then check again."
+      }
+    }
+  },
+  "address": {
+    "title": "How the apps will reach it",
+    "sentence": {
+      "vps": "With a domain the server has HTTPS and opens from anywhere, even from a phone away from home.",
+      "local": "At home the apps find the server on the home network."
+    },
+    "choiceLabel": "How the apps reach it",
+    "caddy": {
+      "title": "With my domain",
+      "recommended": "Recommended",
+      "text": "Caddy asks for the certificate and renews it by itself. It uses ports 80 and 443, only for Bookeeper.",
+      "domain": "Domain",
+      "email": "Email for certificate notices (optional)"
+    },
+    "external": {
+      "title": "I already have a web server",
+      "text": "Bookeeper only listens on 127.0.0.1:7842. HTTPS and the domain are yours to manage, with your web server.",
+      "url": "Public address",
+      "urlHint": "For example https://books.example.com",
+      "details": "The web server stays yours. These lines are an example."
+    },
+    "domainCheck": {
+      "checking": "Checking the domain…",
+      "ok": "The domain points to this VPS. Ports 80 and 443 are free.",
+      "notHere": "The domain doesn’t point to this VPS. Today it points to {addresses}.",
+      "notFound": "The domain doesn’t point to any address yet.",
+      "busy": "Ports 80 and 443 aren’t free: {busyBy} uses them.",
+      "busyUnknown": "Ports 80 and 443 aren’t free.",
+      "failed": "I can’t check the domain right now."
+    },
+    "home": {
+      "title": "At home",
+      "text": "The server uses its own HTTPS, with its own certificate, like the app’s sharing. The apps show a verification phrase the first time they connect.",
+      "address": "This computer’s address",
+      "port": "Port",
+      "url": "https://{ip}:{port}"
+    }
+  },
+  "run": {
+    "title": {
+      "local": "Installing Bookeeper on this computer",
+      "vps": "Installing Bookeeper on the VPS"
+    },
+    "sentence": "It takes a couple of minutes. If you close this, next time I start from where I was.",
+    "steps": {
+      "prepare": "Preparing the Bookeeper folder",
+      "download": "Downloading Bookeeper Server {version} from the Bookeeper site",
+      "downloadNoVersion": "Downloading Bookeeper Server from the Bookeeper site",
+      "verify": "Checking that the file is the right one",
+      "load": "Loading the image",
+      "start": "Starting the server",
+      "startCaddy": "Starting the server and Caddy",
+      "certificate": "Waiting for the certificate for {domain}",
+      "health": "Checking that it answers"
+    },
+    "dir": {
+      "vps": "/opt/bookeeper"
+    },
+    "megabytes": "{done} of {total} MB",
+    "failed": "It didn’t work",
+    "retry": "Try again",
+    "finished": "Bookeeper is installed.",
+    "certificateHint": "The certificate usually doesn’t arrive for two reasons: the DNS doesn’t point to the VPS yet, or port 80 is closed."
+  },
+  "invite": {
+    "title": "The first invitation",
+    "sentence": "Whoever opens it creates the library and becomes its owner: they can invite the others and decide who does what.",
+    "libraryExists": "The library has already been created: the invitation was used.",
+    "loading": "Preparing the invitation…",
+    "qr": "QR code of the owner’s invitation",
+    "heading": "Owner’s invitation",
+    "note": "On a phone, scan the code. On a computer, paste the link into Bookeeper, in the “Create on a server” tab. It can be used once.",
+    "email": "Send by email",
+    "mailSubject": "Your invitation to Bookeeper",
+    "mailBody": "Hi,\n\nI’ve set up the Bookeeper server. To start, open this link on your phone, or paste it into Bookeeper on your computer, in the “Create on a server” tab:\n\n{link}\n\nIt can be used once.",
+    "owner": "Are you the owner?",
+    "ownerAction": "Create the account here",
+    "ownerDone": "Your account is ready: {library} is your library.",
+    "later": "You’ll find it in People and invitations until someone uses it.",
+    "dialog": {
+      "title": "Create your account",
+      "text": "This creates the library and your owner account. This computer becomes one of your devices.",
+      "libraryName": "Library name",
+      "displayName": "Your name",
+      "email": "Email",
+      "password": "Password",
+      "repeat": "Repeat the password",
+      "submit": "Create the account",
+      "creating": "Creating the account…"
+    },
+    "errors": {
+      "required": "Write it here.",
+      "tooLong": "At most {max} characters.",
+      "email": "Write an email, with the @.",
+      "passwordShort": "At least {min} characters.",
+      "mismatch": "The two passwords don’t match."
+    }
+  },
+  "sources": {
+    "title": "Where the books come from",
+    "sentence": "Bookeeper also looks books up on Google Books. A key of your own makes searches work better: you can add it later too.",
+    "key": "Google Books key (optional)",
+    "save": "Try and save",
+    "saving": "Trying the key…",
+    "skip": "Skip",
+    "help": "How to get a key",
+    "saved": "Key saved.",
+    "quota": "Key saved. Google has run out of today’s quota, but the key is right.",
+    "invalid": "Google says this key isn’t valid: I haven’t saved it.",
+    "unreachable": "I can’t reach Google to try it. Save it anyway?",
+    "saveAnyway": "Save anyway",
+    "dontSave": "No, leave it",
+    "notConfigured": "The server isn’t ready to try the key yet: I haven’t saved it. Try again in a moment."
+  },
+  "done": {
+    "title": "The server is ready",
+    "sentence": {
+      "webpki": "{name} answers with version {version}, with HTTPS valid until {date}. I check it every time you open Bookeeper Admin.",
+      "self": "{name} answers with version {version}, with its own HTTPS. The first time they connect, the apps show this verification phrase: “{phrase}”. I check it every time you open Bookeeper Admin.",
+      "none": "{name} answers with version {version}. I check it every time you open Bookeeper Admin."
+    },
+    "sentenceNoVersion": {
+      "webpki": "{name} answers, with HTTPS valid until {date}. I check it every time you open Bookeeper Admin.",
+      "self": "{name} answers, with its own HTTPS. The first time they connect, the apps show this verification phrase: “{phrase}”. I check it every time you open Bookeeper Admin.",
+      "none": "{name} answers. I check it every time you open Bookeeper Admin."
+    },
+    "forApps": "For the apps",
+    "forAppsText": "In the Bookeeper app choose “Connect to a server” and type this address.",
+    "inviteUnused": "The first invitation hasn’t been used yet.",
+    "showInvite": "Show the invitation",
+    "inviteDialog": "The first invitation",
+    "go": "Go to the server",
+    "all": "All servers"
+  },
+  "connect": {
+    "title": {
+      "found": "Looking for a Bookeeper server",
+      "done": "The server is connected"
+    },
+    "sentence": {
+      "found": "I’m checking whether {where} already has a Bookeeper.",
+      "done": "From here you can update it, restart it and read its logs."
+    },
+    "where": {
+      "local": "this computer",
+      "vps": "the VPS"
+    },
+    "scanning": "Looking…",
+    "found": {
+      "withVersion": "I found Bookeeper {version} in {dir} (service {service}, image {imageRef}), {proxy}.",
+      "noVersion": "I found Bookeeper in {dir} (service {service}, image {imageRef}), {proxy}.",
+      "proxy": {
+        "external": "behind a web server that I don’t manage",
+        "selfTls": "with its own HTTPS",
+        "none": "with no web server in front"
+      },
+      "facts": {
+        "dir": "Folder",
+        "service": "Service",
+        "image": "Image",
+        "version": "Version",
+        "address": "Address",
+        "google": "Google Books key"
+      },
+      "googleEnv": "Read from the .env file",
+      "googleNone": "Not read from .env",
+      "confirm": "Connect"
+    },
+    "none": {
+      "title": "There is no Bookeeper here",
+      "text": "I didn’t find any Bookeeper server on {where}. If you like, I’ll install it now.",
+      "install": "Install it"
+    },
+    "done": {
+      "people": "To see people and invitations you need to sign in with your account on the server.",
+      "peopleAction": "Sign in for people and invitations",
+      "go": "Go to the server"
+    }
+  }
+}

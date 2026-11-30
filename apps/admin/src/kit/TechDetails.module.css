@@ -1,0 +1,77 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--bk-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--bk-text-strong);
+}
+
+.log {
+  max-height: 220px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-sm);
+  background: var(--bk-surface);
+  color: var(--bk-text);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.line[data-kind='cmd'] {
+  color: var(--bk-text-strong);
+}
+
+.line[data-kind='out'] {
+  color: var(--bk-text-muted);
+}
+
+.line[data-kind='ok'] {
+  color: var(--bk-ok-strong);
+}
+
+.line[data-kind='err'] {
+  color: var(--bk-warn-strong);
+}
+
+.empty {
+  color: var(--bk-text-faint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .log {
+    animation: appear var(--bk-dur) var(--bk-ease);
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

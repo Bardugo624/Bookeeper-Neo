@@ -135,6 +135,39 @@ pub enum Command {
     /// Exit 0 if the server on this machine answers, 1 otherwise. Reads the same
     /// flags and `BOOKEEPER_*` variables as the server; opens nothing.
     Healthcheck,
+    /// Copy the database to a file (a consistent copy, even while the server runs).
+    Snapshot {
+        /// The file to create; it must not exist.
+        #[arg(long)]
+        to: PathBuf,
+        /// Keep only the N most recent `pre-*.sqlite` files in that folder.
+        #[arg(long, value_parser = parse_keep)]
+        keep: Option<usize>,
+        /// Directory holding the database (defaults to the top-level `--data-dir`).
+        #[arg(long)]
+        data_dir: Option<PathBuf>,
+    },
+    /// Put a copy made by `snapshot` back in place of the database (server stopped).
+    RestoreSnapshot {
+        /// The copy to restore.
+        #[arg(long)]
+        from: PathBuf,
+        /// Directory holding the database (defaults to the top-level `--data-dir`).
+        #[arg(long)]
+        data_dir: Option<PathBuf>,
+    },
+    /// Test a metadata source's key and print one JSON line. The key comes from
+    /// `--google-books-key` or `BOOKEEPER_GOOGLE_BOOKS_KEY`.
+    CheckSource {
+        /// The source to test.
+        source: SourceName,
+    },
+}
+
+/// The sources `check-source` can test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum SourceName {
+    Google,
 }
 
 impl Config {
@@ -297,4 +330,13 @@ fn is_public_url(url: &str) -> bool {
 
 fn valid_port(p: &str) -> bool {
     !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n >= 1)
+}
+
+/// `--keep` is at least 1: 0 would delete the copy just made.
+fn parse_keep(s: &str) -> Result<usize, String> {
+    match s.parse::<usize>() {
+        Ok(0) => Err("deve essere almeno 1".to_string()),
+        Ok(n) => Ok(n),
+        Err(e) => Err(e.to_string()),
+    }
 }

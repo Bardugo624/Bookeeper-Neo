@@ -1,0 +1,138 @@
+{
+  "people": {
+    "title": "People and invites",
+    "subtitle": {
+      "people": {
+        "one": "{count} person",
+        "other": "{count} people"
+      },
+      "invites": {
+        "one": "one invite waiting",
+        "other": "{count} invites waiting"
+      }
+    },
+    "loading": "Reading the people…",
+    "invite": "Invite someone",
+    "pending": "Pending invites",
+    "peopleTitle": "People",
+    "inviteRow": "Invite as {role}",
+    "inviteMeta": {
+      "one": "created by {name} · expires in {count} day",
+      "other": "created by {name} · expires in {count} days"
+    },
+    "inviteExpiresToday": "created by {name} · expires today",
+    "revoke": "Withdraw",
+    "revokeTitle": "Withdraw the invite?",
+    "revokeText": "The link and the code of the invite as {role} stop working. Whoever hasn’t used it yet won’t be able to join.",
+    "revokeConfirm": "Withdraw the invite",
+    "you": "You",
+    "youEmail": "You · {email}",
+    "devices": {
+      "one": "{count} device",
+      "other": "{count} devices"
+    },
+    "never": "never",
+    "menu": "More about {name}",
+    "changeRole": "Change role",
+    "changeRoleTitle": "Change {name}’s role",
+    "changeRoleSave": "Save",
+    "makeOwner": "Make owner",
+    "makeOwnerTitle": "Make {name} the owner?",
+    "makeOwnerText": "You hand the library over to {name}. You become an admin and can’t undo it on your own.",
+    "remove": "Remove from the library",
+    "removeTitle": "Remove {name} from the library?",
+    "removeText": "{name} won’t be able to sign in and their devices are signed out. The books stay.",
+    "removeConfirm": "Remove from the library",
+    "signedInAs": "You sign in as {name}, {role}. Bookeeper Admin is one of their devices.",
+    "invited": {
+      "title": "Invite someone",
+      "role": "Role",
+      "days": "How long it lasts",
+      "daysHint": "From 1 to 30 days.",
+      "daysUnit": "days",
+      "daysInvalid": "Pick a number of days from 1 to 30.",
+      "create": "Create the invite",
+      "creating": "Creating the invite…",
+      "doneTitle": "Invite as {role}",
+      "qr": "The QR code of the invite",
+      "link": "Link",
+      "code": "Code",
+      "once": "The link is only shown now.",
+      "expires": "Valid until {date}.",
+      "done": "Done"
+    },
+    "cancel": "Cancel"
+  },
+  "signin": {
+    "title": "Sign in with your account to see the people",
+    "text": "Bookeeper Admin signs in as one of your devices. It needs an owner or admin account.",
+    "tabs": "How to sign in",
+    "login": "Sign in",
+    "pair": "Use a pairing code",
+    "email": "Email",
+    "password": "Password",
+    "which": "Which library do you sign in to?",
+    "submit": "Sign in",
+    "next": "Continue",
+    "working": "Signing in…",
+    "pairText": "Create the code in the app, under Settings › Devices, and type it here.",
+    "code": "Pairing code",
+    "pairSubmit": "Pair",
+    "expired": "Your sign-in has expired. Sign in again."
+  },
+  "owner": {
+    "title": "The first invite",
+    "text": "Nobody has created the library yet. Send this link to whoever will create it: they will be the owner.",
+    "qr": "The QR code of the first invite",
+    "link": "Link",
+    "email": "Send by email",
+    "emailSubject": "Create the Bookeeper library",
+    "emailBody": "Open this link to create the library: {link}",
+    "renew": "Make a new one"
+  },
+  "access": {
+    "title": "Access",
+    "subtitle": {
+      "vps": "How Bookeeper Admin gets into the VPS",
+      "local": "How Bookeeper Admin gets into the server"
+    },
+    "loading": "Reading the access…",
+    "refused": {
+      "title": "The VPS refused this computer’s key",
+      "text": "Maybe someone removed it from the VPS, or the provider reinstalled it. The Bookeeper server still answers: people and source keys work.",
+      "password": "Sign in with the password and put the key back",
+      "otherKey": "Use another key"
+    },
+    "link": "Connection",
+    "address": "Address",
+    "addressValue": "{user}@{host} · port {port}",
+    "thisKey": "This computer’s key",
+    "thisKeyValue": "{algo} {fingerprint} · in the keychain",
+    "noKey": "No key yet",
+    "hostKey": "The VPS fingerprint",
+    "hostKeyValue": "{fingerprint} · seen on {date}",
+    "noHostKey": "I haven’t seen it yet",
+    "rotate": "Change key",
+    "rotateTitle": "Change the key?",
+    "rotateText": "I create a new one, put it on the VPS, test it, and then remove the old one.",
+    "rotateRun": "Change the key",
+    "rotateDone": "Done: from now on Admin signs in with the new key.",
+    "reinstallTitle": "Put the key back",
+    "reinstallText": "Type the password of the user on the VPS. I use it once and don’t keep it.",
+    "password": "Password",
+    "reinstallRun": "Sign in and put the key back",
+    "reinstallDone": "Done: the key is on the VPS again.",
+    "passphraseTitle": "The key’s passphrase",
+    "passphraseText": "This key is protected by a passphrase. Type it to use the key.",
+    "passphrase": "Key passphrase",
+    "passphraseRun": "Use the key",
+    "failed": "It didn’t work.",
+    "account": "Account",
+    "signedInAs": "You sign in as {name} ({role})",
+    "signedOut": "You haven’t signed in to this server yet.",
+    "logout": "Sign out",
+    "logoutTitle": "Sign out of the account?",
+    "logoutText": "Admin won’t see the people until you sign in again.",
+    "signIn": "Sign in"
+  }
+}

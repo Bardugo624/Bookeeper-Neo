@@ -1,0 +1,186 @@
+{
+  "nav": {
+    "label": "Sezioni del server",
+    "back": "Tutti i server",
+    "thisComputer": "Questo computer",
+    "overview": "Panoramica",
+    "updates": "Aggiornamenti",
+    "people": "Persone e inviti",
+    "keys": "Chiavi delle fonti",
+    "domain": "Dominio e HTTPS",
+    "access": "Accesso",
+    "logs": "Log",
+    "settings": "Impostazioni del server",
+    "checked": "Controllato alle {time}",
+    "notChecked": "Non ancora controllato",
+    "problems": {
+      "one": "{count} cosa da sistemare",
+      "other": "{count} cose da sistemare"
+    },
+    "problemDot": "Ha un problema",
+    "updateDot": "C’è una versione nuova"
+  },
+  "numbers": {
+    "2": "Due",
+    "3": "Tre",
+    "4": "Quattro",
+    "5": "Cinque",
+    "6": "Sei",
+    "7": "Sette",
+    "8": "Otto",
+    "9": "Nove",
+    "10": "Dieci"
+  },
+  "overview": {
+    "subtitle": {
+      "checking": "Controllo il server…",
+      "allGood": "Va tutto bene"
+    },
+    "recheck": "Ricontrolla",
+    "rechecking": "Ricontrollo…",
+    "fix": "Da sistemare",
+    "news": "Novità",
+    "recent": "Ultime azioni",
+    "rest": "Il resto va bene",
+    "restAll": "Tutto va bene",
+    "check": "Cosa controllare",
+    "newsTitle": "C’è la versione {version}",
+    "newsText": "{notes} Prima di aggiornare faccio una copia del database.",
+    "newsTextPlain": "Prima di aggiornare faccio una copia del database.",
+    "update": "Aggiorna",
+    "sshThisKey": "chiave di questo computer",
+    "invitesPending": {
+      "one": "un invito in attesa",
+      "other": "{count} inviti in attesa"
+    },
+    "result": {
+      "ok": "riuscito",
+      "rolledBack": "annullato"
+    },
+    "journal": {
+      "installed": "Bookeeper installato",
+      "adopted": "Server collegato a Admin",
+      "updated": "Aggiornato",
+      "updatedTo": "Aggiornato alla {to}",
+      "rolledBack": "Aggiornamento annullato",
+      "rolledBackTo": "Aggiornamento annullato: tornato alla {from}",
+      "restarted": "Server riavviato",
+      "inviteCreated": "Invito creato",
+      "inviteRevoked": "Invito ritirato",
+      "keySaved": "Chiave salvata",
+      "keyRemoved": "Chiave tolta",
+      "sshKeyRotated": "Chiave di accesso cambiata",
+      "domainChanged": "Dominio cambiato"
+    },
+    "empty": "Ancora niente da mostrare.",
+    "subtitleProblems": {
+      "one": "Una cosa da sistemare · il resto va bene",
+      "other": "{n} cose da sistemare · il resto va bene"
+    },
+    "runningSince": "acceso da {duration} · {version}"
+  },
+  "updates": {
+    "subtitle": "Versione {version} · canale {channel}",
+    "subtitleNoVersion": "Canale {channel}",
+    "channelLabel": "Canale",
+    "channel": {
+      "stable": "stabile",
+      "beta": "beta"
+    },
+    "channelOption": {
+      "stable": "Stabile",
+      "beta": "Beta"
+    },
+    "newTitle": "Versione {version}",
+    "newButton": "Aggiorna alla {version}",
+    "upToDate": "Il server è aggiornato",
+    "upToDateText": "Un aggiornamento parte solo quando premi il tasto: mai da solo.",
+    "confirmTitle": "Aggiorno alla {version}?",
+    "confirmText": "Il server resta spento per circa un minuto. Prima faccio una copia del database.",
+    "confirmAction": "Aggiorna",
+    "steps": {
+      "download": "Scarico",
+      "verify": "Controllo",
+      "snapshot": "Faccio una copia del database",
+      "switch": "Avvio il server nuovo",
+      "health": "Controllo che risponda"
+    },
+    "doneTitle": "Aggiornato alla {version}",
+    "doneText": "Il server è acceso e risponde.",
+    "rollbackDoneTitle": "Sono tornato alla {version}",
+    "rollbackDoneText": "Il server è acceso e ha il database di prima.",
+    "rolledBack": {
+      "title": "L’aggiornamento alla {to} non è riuscito",
+      "text": "{reason} Sono tornato alla {from} con il database di prima: non hai perso niente.",
+      "reasonTimeout": "Il server nuovo non ha risposto entro 90 secondi."
+    },
+    "rollbackFailed": {
+      "text": "Il server è spento. La copia del database è al sicuro sul server, nella cartella snapshots."
+    },
+    "failed": {
+      "title": "L’aggiornamento non è partito"
+    },
+    "retry": "Riprova",
+    "copyReport": "Copia il rapporto",
+    "reportCopied": "Rapporto copiato",
+    "report": "Rapporto",
+    "history": "Ultimi aggiornamenti",
+    "historyEmpty": "Ancora nessun aggiornamento da Admin.",
+    "result": {
+      "ok": "riuscito",
+      "rolledBack": "annullato",
+      "failed": "non riuscito",
+      "external": "aggiornato fuori da Admin"
+    },
+    "dayTime": "{day}, {time}",
+    "dateDuration": "{date} · {duration}",
+    "error": "Non riesco a leggere le versioni. Controlla la rete e riprova."
+  },
+  "logs": {
+    "subtitle": "Server e Caddy · ultime 24 ore",
+    "subtitleServer": "Server · ultime 24 ore",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "save": "Salva in un file",
+    "saved": "Salvato",
+    "saveError": "Non sono riuscito a salvare il file.",
+    "levelFilter": "Quali righe",
+    "all": "Tutto",
+    "issues": "Avvisi ed errori",
+    "sourceFilter": "Di chi",
+    "server": "Server",
+    "caddy": "Caddy",
+    "search": "Cerca nel log",
+    "empty": "Nessuna riga da mostrare.",
+    "loading": "Leggo il log…",
+    "error": "Non riesco a leggere il log. Controlla che il server sia acceso e riprova.",
+    "note": "Il log non contiene chiavi, password o codici d’invito: li tolgo prima di mostrarlo."
+  },
+  "settings": {
+    "name": "Nome nell’elenco",
+    "dangerTitle": "Zona pericolosa",
+    "dangerText": "Operazioni che non si disfano con un clic.",
+    "forget": {
+      "title": "Togli da Bookeeper Admin",
+      "consequence": "Admin dimentica il server e le sue chiavi. Il server resta acceso.",
+      "dialogTitle": "Togliere {name} da Bookeeper Admin?",
+      "dialogText": "Admin dimentica il server e le sue chiavi. Il server resta acceso e le app continuano a collegarsi.",
+      "confirm": "Togli"
+    },
+    "uninstall": {
+      "title": "Disinstalla Bookeeper",
+      "consequence": "Ferma e toglie i container di Bookeeper. La libreria resta, a meno che tu non scelga di cancellarla.",
+      "dialogTitleVps": "Disinstallare Bookeeper dalla VPS?",
+      "dialogTitleLocal": "Disinstallare Bookeeper da questo computer?",
+      "stopCaddy": "Fermo il server e Caddy e tolgo i loro container.",
+      "stopPlain": "Fermo il server e tolgo il suo container.",
+      "keepVps": "La libreria resta in /opt/bookeeper/data finché non la cancelli tu.",
+      "keepLocal": "La libreria resta sul disco finché non la cancelli tu.",
+      "deleteData": "Cancella anche la libreria",
+      "deleteDataText": "Libri, copertine, e-book e account delle {count} persone. Non si torna indietro.",
+      "deleteDataTextNoCount": "Libri, copertine, e-book e account delle persone. Non si torna indietro.",
+      "confirm": "Disinstalla",
+      "busy": "Disinstallo…"
+    }
+  }
+}
