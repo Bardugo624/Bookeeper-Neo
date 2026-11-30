@@ -243,7 +243,7 @@ async fn domain_change_rewrites_both_files() {
     let mut r = domain_rig();
     let net = std::mem::take(&mut r.net);
     r.net = net.resolve_to("new.example.org", &["203.0.113.24"]);
-    let out = domain_change(&r.ctx(), "new.example.org", None).await;
+    let out = domain_change(&r.ctx(), "new.example.org", Some("anna@example.org")).await;
     assert!(out.ok, "{out:?}");
     let compose = String::from_utf8(r.host.file("/opt/bookeeper/compose.yaml").unwrap().0).unwrap();
     assert!(compose.contains("BOOKEEPER_PUBLIC_URL: https://new.example.org"));
@@ -300,5 +300,38 @@ async fn restart_waits_for_the_health() {
     assert_eq!(
         r.store.get(&r.id).unwrap().journal[0].kind,
         JournalKind::Restarted
+    );
+}
+
+#[tokio::test]
+async fn domain_change_rejects_a_bad_email_before_writing() {
+    let mut r = domain_rig();
+    let net = std::mem::take(&mut r.net);
+    r.net = net.resolve_to("new.example.org", &["203.0.113.24"]);
+    let out = domain_change(&r.ctx(), "new.example.org", Some("a@b.org}")).await;
+    assert!(!out.ok);
+    assert_eq!(out.error, Some(ErrorCode::InvalidInput));
+    assert_eq!(
+        r.host.file("/opt/bookeeper/compose.yaml").unwrap().0,
+        OLD_COMPOSE.as_bytes()
+    );
+    assert!(!r.host.commands().iter().any(|c| c.contains(" up ")));
+}
+
+#[tokio::test]
+async fn domain_change_without_email_clears_the_old_one() {
+    let mut r = domain_rig();
+    let net = std::mem::take(&mut r.net);
+    r.net = net.resolve_to("new.example.org", &["203.0.113.24"]);
+    let out = domain_change(&r.ctx(), "new.example.org", None).await;
+    assert!(out.ok, "{out:?}");
+    let caddyfile = String::from_utf8(r.host.file("/opt/bookeeper/Caddyfile").unwrap().0).unwrap();
+    assert!(!caddyfile.contains("email"));
+    assert_eq!(
+        r.store.get(&r.id).unwrap().address,
+        Some(AddressChoice::Caddy {
+            domain: "new.example.org".into(),
+            email: None
+        })
     );
 }

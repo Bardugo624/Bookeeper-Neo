@@ -7,7 +7,9 @@
 use crate::docker::{command_failed, emit, health_via, Compose};
 use crate::error::{AdminError, ErrorCode};
 use crate::host::{Cmd, Host, Output};
-use crate::install::{check_domain, public_url_of, valid_domain, InstallCtx, VPS_DIR};
+use crate::install::{
+    check_domain, public_url_of, valid_domain, validate_address, InstallCtx, VPS_DIR,
+};
 use crate::model::*;
 use crate::progress::{run_logged, Sink};
 use crate::release;
@@ -415,12 +417,20 @@ async fn domain_steps(ctx: &InstallCtx<'_>, domain: &str, email: Option<&str>) -
     if !valid_domain(domain) {
         return Err(plain(AdminError::invalid("domain")));
     }
+    let email = email
+        .map(str::trim)
+        .filter(|e| !e.is_empty())
+        .map(str::to_string);
+    validate_address(
+        &AddressChoice::Caddy {
+            domain: domain.to_string(),
+            email: email.clone(),
+        },
+        Place::Vps,
+    )
+    .map_err(plain)?;
     let rec = record(ctx).map_err(plain)?;
     let (layout, old_domain) = admin_caddy(&rec).map_err(plain)?;
-    let old_email = match &rec.address {
-        Some(AddressChoice::Caddy { email, .. }) => email.clone(),
-        _ => None,
-    };
 
     let check = check_domain(ctx, domain).await.map_err(plain)?;
     if !check.points_here {
@@ -430,11 +440,6 @@ async fn domain_steps(ctx: &InstallCtx<'_>, domain: &str, email: Option<&str>) -
         )));
     }
 
-    let email = email
-        .map(str::trim)
-        .filter(|e| !e.is_empty())
-        .map(str::to_string)
-        .or(old_email);
     let compose_path = layout.compose_file.clone();
     let caddyfile_path = join(&layout.dir, "Caddyfile");
     let old_compose = ctx
