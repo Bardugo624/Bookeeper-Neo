@@ -67,6 +67,11 @@ pub fn redact(text: &str, extra: &[&str]) -> String {
                         *i += end + 2;
                         return;
                     }
+                    // No closing quote (a cut-off line): hide the rest of the line.
+                    while *i < bytes.len() && !matches!(bytes[*i], b'\n' | b'\r') {
+                        *i += 1;
+                    }
+                    return;
                 }
                 while *i < bytes.len()
                     && !matches!(bytes[*i], b' ' | b'\t' | b'\'' | b'"' | b'\n' | b'\r')

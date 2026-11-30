@@ -77,3 +77,9 @@ fn a_quoted_authorization_value_is_hidden() {
         "Authorization: ‹segreto›\nnext"
     );
 }
+
+#[test]
+fn an_unclosed_quoted_authorization_value_is_hidden() {
+    let out = redact("Authorization: Bearer \"tok", &[]);
+    assert!(!out.contains("tok"), "{out}");
+}
