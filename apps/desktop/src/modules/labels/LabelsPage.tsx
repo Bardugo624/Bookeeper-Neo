@@ -73,19 +73,22 @@ function LabelsBody() {
   const [saved, setSaved] = useState<SavedSheet | null>(null);
   // Printed rows leave in two steps: they fade (`leaving`) on the list as it was when the question opened, then go.
   const reduced = useReducedMotion();
-  const [asked, setAsked] = useState<{ groups: Group[] } | null>(null);
+  const [asked, setAsked] = useState<{ groups: Group[]; unit: string | null } | null>(null);
   const [fading, setFading] = useState<{ groups: Group[]; keys: ReadonlySet<string> } | null>(null);
   const [wasSaved, setWasSaved] = useState(saved !== null);
   if ((saved !== null) !== wasSaved) {
     setWasSaved(saved !== null);
     if (saved !== null) {
-      setAsked({ groups });
+      setAsked({ groups, unit });
     } else if (asked) {
       const now = new Set(groups.flatMap((g) => g.entries.map((e) => e.key)));
       const gone = new Set(asked.groups.flatMap((g) => g.entries.map((e) => e.key)).filter((k) => !now.has(k)));
       if (gone.size > 0 && !reduced) setFading({ groups: asked.groups, keys: gone });
       setAsked(null);
     }
+  } else if (asked && asked.unit !== unit) {
+    // The filter moved while the question is open: what it hides is not «printed», so start from this list.
+    setAsked({ groups, unit });
   }
   useEffect(() => {
     if (!fading) return;

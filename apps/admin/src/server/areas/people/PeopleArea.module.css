@@ -52,7 +52,7 @@
   border-radius: 50%;
   background: var(--bk-accent-surface-strong);
   color: var(--bk-text-strong);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .name {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--bk-text-strong);
   overflow-wrap: anywhere;
@@ -107,7 +107,7 @@
   border: 1px solid var(--bk-border);
   border-radius: var(--bk-radius-sm);
   background: var(--bk-warn-bg);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-strong);
 }
 

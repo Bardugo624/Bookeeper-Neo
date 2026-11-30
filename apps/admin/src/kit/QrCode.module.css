@@ -4,3 +4,15 @@
   height: 200px;
   border-radius: var(--bk-radius-sm);
 }
+
+/*
+ * Fixed colors on purpose: a phone must read the code, so it is dark on white in the dark theme too.
+ * The ground carries a two-module quiet zone, which is the frame.
+ */
+.ground {
+  fill: #ffffff;
+}
+
+.modules {
+  fill: #1a1a1a;
+}

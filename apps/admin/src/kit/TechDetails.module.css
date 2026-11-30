@@ -29,9 +29,9 @@
   overflow: auto;
   border: 1px solid var(--bk-border);
   border-radius: var(--bk-radius-sm);
-  background: var(--bk-surface);
+  background: var(--bk-inset);
   color: var(--bk-text);
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-family: var(--bk-font-mono);
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;

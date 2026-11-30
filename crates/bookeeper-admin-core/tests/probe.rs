@@ -634,3 +634,17 @@ async fn cert_reason_from_caddy_errors() {
         Param::Text("external".into())
     );
 }
+
+#[tokio::test]
+async fn port_8080_is_not_port_80() {
+    let logs = "caddy-1  | 2026-11-30T09:00:00Z {\"level\":\"error\",\"msg\":\"x\",\"error\":\"acme: dial tcp: port 8080 is closed\"}\n";
+    let rig = Rig::vps_with(Script {
+        logs,
+        ..Script::default()
+    });
+    let net = FakeNet::new()
+        .health_seq(vec![Ok("2.5.0")])
+        .cert_for(DOMAIN, cert(iso(5 * 86_400)));
+    let s = probe(&rig.ctx(&net, true)).await;
+    assert_eq!(s.problems[0].params["reason"], Param::Text("other".into()));
+}
