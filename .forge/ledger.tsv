@@ -1268,3 +1268,20 @@
 2026-11-30T04:42:02Z	bookeeper-fase-14	fix-stub-test	qa	opus	PASS	-	-	-	43
 2026-11-30T04:43:10Z	bookeeper-fase-14	admin-core-update	dwarf	opus	-	-	-	-	145
 2026-11-30T04:45:18Z	bookeeper-fase-14	admin-core-update	qa	opus	PASS	-	-	-	116
+2026-11-30T05:10:51Z	bookeeper-fase-14b	p3-ssh	dwarf	sonnet	-	trap	cargo test p bookeeper admin core test ssh needs features testing since ssh testing is gated on cfg any test feature	`cargo test -p bookeeper-admin-core --test ssh` needs `--features testing`, since `ssh::testing` is gated on `cfg(any(test, feature =… [crates/bookeeper-admin-core/Cargo.toml]	138	1
+2026-11-30T05:10:59Z	bookeeper-fase-14b	p3-server	dwarf	sonnet	-	-	-	-	146
+2026-11-30T05:12:41Z	bookeeper-fase-14b	p3-server	qa	opus	PASS	-	-	-	89
+2026-11-30T05:13:45Z	bookeeper-fase-14b	p3-ssh	qa	opus	FAIL	trap	ssh testing testserver only compiles under the testing feature so cargo test p bookeeper admin core needs that feature on	`ssh::testing` (TestServer) only compiles under the `testing` feature, so `cargo test -p bookeeper-admin-core` needs that feature on,… [crates/bookeeper-admin-core/Cargo.toml]	161	1
+2026-11-30T05:15:04Z	bookeeper-fase-14b	fix-kit	dwarf	sonnet	-	-	-	-	120
+2026-11-30T05:15:52Z	bookeeper-fase-14b	fix-people-keys	dwarf	sonnet	-	trap	npx vitest in apps admin fails with cannot find package vitest until npm ci offline has run at the repo root	`npx vitest` in apps/admin fails with "Cannot find package 'vitest'" until `npm ci --offline` has run at the repo root [apps/admin/package.json]	114	1
+2026-11-30T05:17:08Z	bookeeper-fase-14b	p3-core	dwarf	sonnet	-	trap	the shared cargo target dir cache bk cargo target can serve stale artifacts from other worktrees if rustc complains about fields	the shared cargo target dir (`~/.cache/bk-cargo-target`) can serve stale artifacts from other worktrees; if rustc complains about fields… [crates/bookeeper-admin-core/Cargo.toml]	515	1
+2026-11-30T05:17:19Z	bookeeper-fase-14b	fix-people-keys	qa	opus	PASS	-	-	-	70
+2026-11-30T05:17:21Z	bookeeper-fase-14b	fix-kit	qa	opus	PASS	-	-	-	118
+2026-11-30T05:19:16Z	bookeeper-fase-14b	fix-list-install	dwarf	sonnet	-	-	-	-	103
+2026-11-30T05:20:40Z	bookeeper-fase-14b	fix-server-view	dwarf	sonnet	-	trap	packages ui pilltabs ha un solo valore selezionato aria selected quindi non pu mostrare due filtri premuti insieme	`packages/ui` `PillTabs` ha un solo valore selezionato (`aria-selected`), quindi non può mostrare due filtri premuti insieme [packages/ui/src/overlays/PillTabs.tsx]	187	1
+2026-11-30T05:20:40Z	bookeeper-fase-14b	fix-server-view	dwarf	sonnet	-	trap	admintranslationkeys test ts richiede che ogni admin problems id title e text sia una stringa risolvibile	`adminTranslationKeys.test.ts` richiede che ogni `admin.problems.<id>.title` e `.text` sia una stringa risolvibile [apps/admin/src/adminTranslationKeys.test.ts]	187	1
+2026-11-30T05:20:57Z	bookeeper-fase-14b	p3-core	qa	opus	PASS	-	-	-	215
+2026-11-30T05:21:06Z	bookeeper-fase-14b	fix-list-install	qa	opus	FAIL	trap	every tauri admin command that calls state ops begin owner invite install update ssh rotate holds a per server lock and answers busy	every Tauri admin command that calls `state.ops.begin` (owner_invite, install, update, ssh rotate) holds a per-server lock and answers `Busy`… [apps/admin/src-tauri/src/state.rs]	98	1
+2026-11-30T05:21:51Z	bookeeper-fase-14b	fix-list-install	dwarf	sonnet	-	trap	ownerinvite id false is not a free probe it takes the per server op lock and makes concurrent invite install calls fail with busy	`ownerInvite(id, false)` is not a free probe: it takes the per-server op lock and makes concurrent invite/install calls fail with Busy [apps/admin/src-tauri/src/cmd/install.rs]	38	1
+2026-11-30T05:22:50Z	bookeeper-fase-14b	fix-server-view	qa	opus	PASS	-	-	-	118
+2026-11-30T05:23:13Z	bookeeper-fase-14b	fix-list-install	qa	opus	FAIL	trap	facts people from servercheck is filled only when the server record has an admin account probe rs the people the mock	`facts.people` from `serverCheck` is filled only when the server record has an Admin `account` (probe.rs «The people»); the mock… [crates/bookeeper-admin-core/src/probe.rs]	71	1
