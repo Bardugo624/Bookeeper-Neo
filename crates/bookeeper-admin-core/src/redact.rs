@@ -61,6 +61,18 @@ pub fn redact(text: &str, extra: &[&str]) -> String {
                 }
             };
             let word = |i: &mut usize| {
+                if let Some(q @ (b'"' | b'\'')) = bytes.get(*i).copied() {
+                    // A quoted value: everything up to the closing quote.
+                    if let Some(end) = bytes[*i + 1..].iter().position(|&b| b == q) {
+                        *i += end + 2;
+                        return;
+                    }
+                    // No closing quote (a cut-off line): hide the rest of the line.
+                    while *i < bytes.len() && !matches!(bytes[*i], b'\n' | b'\r') {
+                        *i += 1;
+                    }
+                    return;
+                }
                 while *i < bytes.len()
                     && !matches!(bytes[*i], b' ' | b'\t' | b'\'' | b'"' | b'\n' | b'\r')
                 {
