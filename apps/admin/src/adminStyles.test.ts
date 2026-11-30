@@ -101,6 +101,8 @@ for (const f of [join(uiDir, 'tokens.css'), join(uiDir, 'base/base.css'), ...she
   for (const m of read(f).matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1]!);
 }
 const named = sheets.map((f) => [f.slice(srcDir.length), f] as const);
+// The QR is dark on white in both themes so a phone can read it: its colors are fixed on purpose.
+const literalOk = new Set(['kit/QrCode.module.css']);
 
 describe('admin stylesheets', () => {
   it('finds them', () => {
@@ -123,8 +125,16 @@ describe('admin stylesheets', () => {
     expect(withoutAllowedMotion(old)).toMatch(MOTION);
   });
 
-  it.each(named)('%s has no literal colors', (_n, file) => {
+  it.each(named.filter(([n]) => !literalOk.has(n)))('%s has no literal colors', (_n, file) => {
     expect(findLiteralColor(read(file))).toBeNull();
+  });
+
+  it.each(named)('%s has no half-pixel font size', (_n, file) => {
+    expect(read(file)).not.toMatch(/font-size:\s*\d+\.\d+px/);
+  });
+
+  it.each(named)('%s writes no monospace stack by hand', (_n, file) => {
+    expect(read(file)).not.toMatch(/font-family:[^;]*monospace/);
   });
 
   it.each(named)('%s uses no raw palette steps', (_n, file) => {

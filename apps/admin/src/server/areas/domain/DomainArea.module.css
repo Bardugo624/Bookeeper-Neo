@@ -25,7 +25,7 @@
 
 .lead {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-muted);
 }
 
@@ -34,7 +34,7 @@
   grid-template-columns: max-content 1fr;
   gap: 8px 18px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .facts dt {
@@ -54,8 +54,8 @@
 }
 
 .mono {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12.5px;
+  font-family: var(--bk-font-mono);
+  font-size: 13px;
   user-select: text;
 }
 
@@ -68,7 +68,7 @@
 
 .amberTitle {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--bk-warn-strong);
 }
@@ -105,7 +105,7 @@
 
 .dialogText {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-muted);
 }
 
@@ -144,7 +144,7 @@
 
 .note {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-muted);
 }
 

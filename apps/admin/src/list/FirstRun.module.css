@@ -62,7 +62,7 @@
 
 .wayText {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--bk-text-muted);
 }
@@ -74,7 +74,7 @@
 
 .connect {
   margin: 28px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-muted);
 }
 

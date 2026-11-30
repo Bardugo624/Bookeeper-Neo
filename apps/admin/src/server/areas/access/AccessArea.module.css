@@ -20,7 +20,7 @@
   padding: 10px 14px;
   border-radius: var(--bk-radius-sm);
   background: var(--bk-warn-bg);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--bk-text-strong);
 }
 
@@ -55,7 +55,7 @@
 
 .refusedText {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--bk-text-muted);
 }
@@ -105,8 +105,8 @@
 }
 
 .mono {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 12.5px;
+  font-family: var(--bk-font-mono);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
