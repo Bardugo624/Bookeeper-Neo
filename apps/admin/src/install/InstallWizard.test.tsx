@@ -267,6 +267,23 @@ describe('InstallWizard', () => {
     expect(await screen.findByText(/Ho trovato Bookeeper 2\.5\.0 in \/opt\/bookeeper/)).toBeInTheDocument();
   });
 
+  it('offers to connect a Bookeeper that is already there behind a busy web server', async () => {
+    const data = vpsData('checks');
+    data.installChecks = {
+      place: 'vps',
+      os: 'Ubuntu 24.04',
+      arch: 'amd64',
+      canInstallDocker: false,
+      items: [
+        { id: 'ports', state: 'problem', params: { busyBy: 'caddy' }, fix: 'useExternal' },
+        { id: 'existing', state: 'problem', params: {}, fix: 'adopt' },
+      ],
+    };
+    renderWizard('/add/vps-1', data);
+    expect(await screen.findByRole('button', { name: 'Collegalo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Uso il mio server web' })).not.toBeInTheDocument();
+  });
+
   it('the_domain_is_checked_while_typing', async () => {
     const user = userEvent.setup();
     const data: MockData = vpsData('address', { address: null });

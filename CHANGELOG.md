@@ -18,6 +18,8 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 
 ### Fixed
 
+- **Admin**: se sulla VPS c'è già un Bookeeper, i «Controlli» propongono
+  «Collegalo» anche quando un altro server web usa le porte 80 e 443.
 - **Admin**: un errore sulla porta 8080 non passa più per la porta 80
   occupata. Nei log resta nascosta anche una chiave scritta fra virgolette
   dopo `Authorization`.
