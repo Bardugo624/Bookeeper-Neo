@@ -308,3 +308,14 @@ async fn a_closed_port_is_unreachable() {
     .unwrap();
     assert_eq!(e.code(), ErrorCode::SshUnreachable);
 }
+
+// `stdin_copy_is_wiped`: the copy russh needs is made inside `exec` and zeroized right
+// after the send; it never leaves the function, so a test cannot observe it. What a test
+// can prove is that stdin still arrives intact through that path.
+#[tokio::test]
+async fn stdin_still_arrives_with_the_wiped_copy() {
+    let s = TestServer::start().await;
+    let host = with_password(&s, false).await;
+    host.write_file("f.txt", b"payload", 0o600).await.unwrap();
+    assert_eq!(s.file("f.txt").unwrap().0, b"payload");
+}

@@ -321,10 +321,11 @@ impl SshHost {
                 .map_err(unreachable)?;
             channel.exec(true, line).await.map_err(unreachable)?;
             if let Some(input) = &cmd.stdin {
-                channel
-                    .data_bytes(input.to_vec())
-                    .await
-                    .map_err(unreachable)?;
+                // The copy russh needs is wiped as soon as it is sent.
+                let mut copy = zeroize::Zeroizing::new(input.to_vec());
+                let sent = channel.data(&copy[..]).await;
+                zeroize::Zeroize::zeroize(&mut *copy);
+                sent.map_err(unreachable)?;
             }
             channel.eof().await.map_err(unreachable)?;
             let mut raw = Raw {
@@ -510,7 +511,7 @@ pub async fn remove_public_key(host: &dyn Host, public_line: &str) -> Result<(),
 
 // ---- The test server ----
 
-#[cfg(any(test, feature = "testing", debug_assertions))]
+#[cfg(any(test, feature = "testing"))]
 pub mod testing {
     //! An SSH server in this process (`russh::server`), on `127.0.0.1` and a free port.
     //!
@@ -536,6 +537,8 @@ pub mod testing {
     struct Shared {
         password: Mutex<String>,
         keys_accepted: AtomicBool,
+        /// Writes still allowed before they fail (negative: no limit).
+        writes_left: std::sync::atomic::AtomicI64,
         fs: Mutex<Fs>,
         answers: Mutex<Vec<(String, VecDeque<Output>)>>,
         executed: Mutex<Vec<String>>,
@@ -644,6 +647,13 @@ pub mod testing {
             let mut fs = lock(&self.fs);
             match w.as_slice() {
                 ["sh", "-c", script, "sh", path] if *script == WRITE_SCRIPT => {
+                    let left = self.writes_left.load(Ordering::Relaxed);
+                    if left == 0 {
+                        return reply(1, "", "sh: write failed\n");
+                    }
+                    if left > 0 {
+                        self.writes_left.store(left - 1, Ordering::Relaxed);
+                    }
                     let dir = norm(&parent(&norm(path)));
                     let mut d = dir.as_str();
                     // `mkdir -p` under umask 077: new folders are 700.
@@ -879,6 +889,7 @@ pub mod testing {
             let shared = Arc::new(Shared {
                 password: Mutex::new("secret".into()),
                 keys_accepted: AtomicBool::new(true),
+                writes_left: std::sync::atomic::AtomicI64::new(-1),
                 fs: Mutex::new(Fs::default()),
                 answers: Mutex::new(Vec::new()),
                 executed: Mutex::new(Vec::new()),
@@ -932,6 +943,11 @@ pub mod testing {
         /// Whether the public keys in `authorized_keys` are accepted (on by default).
         pub fn set_keys_accepted(&self, on: bool) {
             self.shared.keys_accepted.store(on, Ordering::Relaxed);
+        }
+
+        /// Lets `n` more file writes through; the ones after fail.
+        pub fn fail_writes_after(&self, n: i64) {
+            self.shared.writes_left.store(n, Ordering::Relaxed);
         }
 
         /// The lines of `~/.ssh/authorized_keys`.
