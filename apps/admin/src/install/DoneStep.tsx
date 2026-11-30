@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Icon } from '@bookeeper/ui/base';
 import { Dialog } from '@bookeeper/ui/overlays';
 import { useBridge } from '../bridge';
+import { asAdminError } from '../bridge/errors';
 import type { ApiAccount, ServerId, ServerSummary, TlsInfo } from '../bridge/types';
 import { CopyField, Panel } from '../kit';
 import { useLocale, useT } from '../shell/i18n';
@@ -29,6 +30,9 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
   const [dialog, setDialog] = useState<{ origin: HTMLElement | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Whether the first invite still waits: `ownerInvite` answered (true), or said `setup_closed` — the library exists (false). Unknown (null) until it answers.
+  const [inviteWaiting, setInviteWaiting] = useState<boolean | null>(null);
+  const hasAccount = Boolean(account || server?.account);
 
   useEffect(() => {
     let alive = true;
@@ -37,12 +41,25 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
       () => undefined,
     );
     bridge.serverCheck(id).then(
-      (s) => alive && s.facts.version && setVersion(s.facts.version),
+      (s) => {
+        if (!alive) return;
+        if (s.facts.version) setVersion(s.facts.version);
+      },
       () => undefined,
     );
+    // Once, without waiting for a click: a refusal `setup_closed` says the library exists, an answer says the invite still waits.
+    if (!hasAccount) {
+      bridge.ownerInvite(id, false).then(
+        () => alive && setInviteWaiting((w) => w ?? true),
+        (e: unknown) => {
+          if (alive && asAdminError(e).code === 'setup_closed') setInviteWaiting(false);
+        },
+      );
+    }
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bridge, id]);
 
   const name = server?.name ?? '';
@@ -56,7 +73,7 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
     : t(`ainstall.done.sentenceNoVersion.${kind}`, { name, date: date ?? '', phrase: tls?.phrase ?? '' });
 
   const url = addressUrl(server);
-  const inviteUnused = !account && !server?.account;
+  const inviteUnused = !hasAccount && inviteWaiting === true;
 
   const leave = async (to: 'server' | 'all') => {
     setLeaving(true);
@@ -115,7 +132,12 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
         closeLabel={t('admin.common.close')}
         size="wide"
       >
-        <InviteCard id={id} />
+        <InviteCard
+          id={id}
+          onClosed={() => {
+            setInviteWaiting(false);
+          }}
+        />
       </Dialog>
     </section>
   );

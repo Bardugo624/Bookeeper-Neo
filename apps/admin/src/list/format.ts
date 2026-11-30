@@ -29,9 +29,10 @@ export function formatDayTime(t: Translate, locale: Locale, iso: string, now: nu
   return t('alist.card.values.dayTime', { day, time });
 }
 
-/** «2 minuti fa», «ora». */
-export function formatAgo(locale: Locale, iso: string, now: number): string {
+/** «Controllato 2 minuti fa», «Controllato ora». */
+export function formatChecked(t: Translate, locale: Locale, iso: string, now: number): string {
   const ms = Date.parse(iso);
   const minutes = Number.isNaN(ms) ? 0 : Math.max(0, Math.floor((now - ms) / 60_000));
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-minutes, 'minute');
+  if (minutes === 0) return t('alist.card.checkedNow');
+  return t('alist.card.checked', { when: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-minutes, 'minute') });
 }

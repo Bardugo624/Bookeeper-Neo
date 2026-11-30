@@ -79,6 +79,9 @@ export function RunStep({ id, place, address, onDone }: RunStepProps) {
   const failed = outcome && !outcome.ok ? outcome : null;
   const items = liveItems(ids, live.steps, failedStep(outcome), ok ? new Set(ids) : doneBefore.current, (step, event) => {
     switch (step) {
+      case 'prepare':
+        // Only a VPS has a known folder; on this computer it lives in the app's data folder, which the app doesn't report.
+        return place === 'vps' ? { label: t('ainstall.run.steps.prepare'), detail: t('ainstall.run.dir.vps') } : { label: t('ainstall.run.steps.prepare') };
       case 'download': {
         const label = version ? t('ainstall.run.steps.download', { version }) : t('ainstall.run.steps.downloadNoVersion');
         return event?.bytes && event.state === 'running'

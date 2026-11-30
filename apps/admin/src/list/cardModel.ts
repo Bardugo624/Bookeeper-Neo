@@ -2,7 +2,7 @@ import type { Locale } from '@bookeeper/i18n';
 import type { ActionId, InstallStep, LiveOp, OpKind, ServerSummary, StepId, Tone } from '../bridge';
 import { formatSize, headlineText } from '../kit/text';
 import type { Translate } from '../shell/i18n';
-import { formatAgo, formatDate, formatDayTime } from './format';
+import { formatChecked, formatDate, formatDayTime } from './format';
 
 /** The state of a status older than this is not to be trusted: the card says «Controllo…». */
 export const STALE_MS = 15 * 60 * 1000;
@@ -246,6 +246,6 @@ export function cardModel(server: ServerSummary, ctx: Ctx): CardModel {
     fraction: null,
     facts: statusFacts(ctx, server, null),
     buttons,
-    checked: buttons.length === 0 ? t('alist.card.checked', { when: formatAgo(locale, status.checkedAt, now) }) : null,
+    checked: buttons.length === 0 ? formatChecked(t, locale, status.checkedAt, now) : null,
   };
 }
