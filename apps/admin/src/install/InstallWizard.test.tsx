@@ -32,9 +32,17 @@ const installScript: MockScript = {
 };
 
 describe('InstallWizard', () => {
+  it('a_half_installed_local_server_turns_the_local_choice_off', async () => {
+    renderWizard('/add?place=local', { servers: [halfInstalled({ id: 'casa', name: 'Casa', place: 'local' }, LOCAL_ORDER, 'checks')] });
+    expect(await screen.findByRole('heading', { name: 'Dove lo installo?' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Su questo computer/ })).toBeDisabled();
+  });
+
   it('a_new_local_server_goes_through_the_steps', async () => {
     const user = userEvent.setup();
-    const h = renderWizard('/add?place=local', {
+    // The record only exists once «Continua» has started it: until then the list is empty.
+    const data = {
+      ...emptyMockData(),
       servers: [halfInstalled({ id: 'new', name: 'Casa', place: 'local' }, LOCAL_ORDER, 'checks')],
       newServerId: 'new',
       installChecks: okChecks,
@@ -42,7 +50,17 @@ describe('InstallWizard', () => {
       ownerInvite: { url: 'https://192.168.1.20:7842/#/setup?code=AAAA-BBBB-CCCC', code: 'AAAA-BBBB-CCCC' },
       tls: { kind: 'self', domain: null, issuer: null, notAfter: null, fingerprint: 'AA:BB', phrase: 'cielo arancia', managedBy: 'server', email: null, lastRenewalError: null },
       scripts: { installRun: installScript },
-    });
+    } as MockData;
+    const bridge = createMockBridge(data);
+    const list = bridge.serversList;
+    let started = false;
+    bridge.serversList = async () => (started ? list() : []);
+    const start = bridge.installStart;
+    bridge.installStart = async (...a) => {
+      started = true;
+      return start(...a);
+    };
+    const h = renderWizard('/add?place=local', {}, bridge);
 
     // Dove: the name is «Casa»; Continua starts the installation record.
     expect(await screen.findByRole('heading', { name: 'Dove lo installo?' })).toBeInTheDocument();

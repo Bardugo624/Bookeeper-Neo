@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Icon } from '@bookeeper/ui/base';
 import { Panel, StepList, TechDetails, formatSize } from '../kit';
 import { asAdminError, useAppInfo, useBridge, useLiveOp } from '../bridge';
-import type { CheckItem, Checks, OpOutcome, ServerId, StepId, TechLine } from '../bridge/types';
+import type { CheckItem, Checks, OpOutcome, Place, ServerId, StepId, TechLine } from '../bridge/types';
 import { useLocale, useT, type Translate } from '../shell/i18n';
 import type { Locale } from '@bookeeper/i18n';
 import { failedStep, liveItems } from './liveSteps';
@@ -23,6 +23,8 @@ export interface AddressDraft {
 
 export interface ChecksStepProps {
   id: ServerId;
+  /** Where the server is: known before the checks come back. */
+  place?: Place;
   onBack?: () => void;
   onNext(draft?: AddressDraft): void;
   onAdopt(): void;
@@ -46,7 +48,7 @@ function valueText(t: Translate, locale: Locale, item: CheckItem, checks: Checks
 }
 
 /** «Controlli»: the rows, the amber box of the problem that matters most with what can be done, and «Ricontrolla». */
-export function ChecksStep({ id, onBack, onNext, onAdopt }: ChecksStepProps) {
+export function ChecksStep({ id, place: placeProp, onBack, onNext, onAdopt }: ChecksStepProps) {
   const t = useT();
   const locale = useLocale();
   const bridge = useBridge();
@@ -97,7 +99,7 @@ export function ChecksStep({ id, onBack, onNext, onAdopt }: ChecksStepProps) {
   const problems = checks?.items.filter((i) => i.state === 'problem') ?? [];
   const main = problems.find((i) => i.fix !== null) ?? null;
   const blocking = problems.length > 0;
-  const place = checks?.place ?? 'local';
+  const place = checks?.place ?? placeProp ?? 'local';
 
   const synthetic = (text: string): TechLine[] => [{ serverId: id, op: 'docker', kind: 'out', text }];
 
@@ -202,7 +204,7 @@ export function ChecksStep({ id, onBack, onNext, onAdopt }: ChecksStepProps) {
         <p className={styles.hint}>{t('ainstall.checks.checking')}</p>
       )}
       {box}
-      {checks && main?.fix !== 'downloadDocker' ? (
+      {(checks || error) && main?.fix !== 'downloadDocker' ? (
         <div className={styles.actions}>
           <Button onClick={() => void load()}>{t('ainstall.checks.recheck')}</Button>
         </div>

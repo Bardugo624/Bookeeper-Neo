@@ -118,6 +118,7 @@ function Wizard({ id, seed, rec }: { id: ServerId | undefined; seed: Seed | null
     panel = (
       <ChecksStep
         id={id}
+        place={place}
         onBack={back}
         onNext={(d) => {
           setDraft(d ?? {});

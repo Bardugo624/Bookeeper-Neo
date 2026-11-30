@@ -38,7 +38,7 @@ export function WhereStep({ mode, server, id, servers, initialPlace, onBack, onP
   const t = useT();
   const bridge = useBridge();
   const fixed = server !== null;
-  const localTaken = servers.some((s) => s.place === 'local' && s.id !== id && s.install === null);
+  const localTaken = servers.some((s) => s.place === 'local' && s.id !== id);
   const [place, setPlace] = useState<Place>(server?.place ?? (initialPlace === 'local' && !localTaken ? 'local' : initialPlace === 'vps' || localTaken ? 'vps' : 'local'));
   const defaultName = (p: Place) => t(p === 'local' ? 'ainstall.where.nameLocal' : 'ainstall.where.nameVps');
   const [name, setName] = useState(server?.name ?? defaultName(place));
