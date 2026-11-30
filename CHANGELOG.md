@@ -14,6 +14,33 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.6.1] - 2026-11-30
+
+### Fixed
+
+- **Admin**: se sulla VPS c'è già un Bookeeper, i «Controlli» propongono
+  «Collegalo» anche quando un altro server web usa le porte 80 e 443.
+- **Admin**: un errore sulla porta 8080 non passa più per la porta 80
+  occupata. Nei log resta nascosta anche una chiave scritta fra virgolette
+  dopo `Authorization`.
+- **Admin**: i «Dettagli tecnici» di un'operazione nuova non mostrano più le
+  righe tardive di quella prima. Un motivo sconosciuto del certificato dà una
+  frase normale, non una chiave grezza.
+- **Admin**: nei log, premere un filtro già premuto lo spegne; l'ultimo
+  acceso resta.
+- **Admin**: i testi stanno sulla scala dei caratteri di Bookeeper. Comandi e
+  log usano un carattere a spaziatura fissa comune, e i «Dettagli tecnici»
+  stanno sul fondo incassato, come i log.
+- **Autori**: un nome abbreviato resta intero. «Gómez, Ma. Teresa» diventa
+  «Ma. Teresa Gómez».
+- **Altre versioni**: dopo «Aggiungi autore» la voce in uso tiene la spunta,
+  e il menu aperto in fondo al dialogo non copre più «Salva».
+- **Etichette**: se cambi il filtro mentre c'è la domanda «Le hai stampate?»,
+  le righe nascoste dal filtro non sfumano più come stampate.
+- **Fonti**: sul telefono «Riprova» è alto 44 px. Sul computer, al
+  passaggio, prende un fondo che si vede.
+
+
 ## [2.6.0] - 2026-11-30
 
 ### Added

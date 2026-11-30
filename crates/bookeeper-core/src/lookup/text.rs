@@ -163,7 +163,15 @@ pub fn natural_name(s: &str) -> Option<String> {
     // Parenthesised dates and anything after them (roles) are not part of the name.
     let s = s.split(" (").next().unwrap_or("");
     let s = s.trim().trim_end_matches([',', ' ']);
-    let s = strip_role_after_stop(s);
+    // After the first comma everything is the given name, dots included («Ma. Teresa»), up to a
+    // role that is recognisably one («Jean. Auteur du texte»). Without a comma, the stop rules.
+    let s = match s.split_once(',') {
+        Some((last, rest)) => match given_name_role_stop(rest) {
+            Some(at) => &s[..last.len() + 1 + at],
+            None => s,
+        },
+        None => strip_role_after_stop(s),
+    };
     let s = strip_full_stop(s);
     let mut parts = s.split(',').map(str::trim);
     let last = parts.next().unwrap_or("");
@@ -179,6 +187,48 @@ pub fn natural_name(s: &str) -> Option<String> {
     (!out.is_empty()).then(|| out.to_string())
 }
 
+/// Byte of the dot that ends a given name when a known role follows it («Ha. Auteur du texte»).
+fn given_name_role_stop(rest: &str) -> Option<usize> {
+    const ROLES: [&str; 26] = [
+        "auteur",
+        "traduct",
+        "préfac",
+        "prefac",
+        "postfac",
+        "illustr",
+        "éditeur",
+        "editeur",
+        "directeur",
+        "adaptat",
+        "commentat",
+        "collab",
+        "contribut",
+        "narrat",
+        "author",
+        "translator",
+        "editor",
+        "foreword",
+        "autor",
+        "tradutor",
+        "ilustr",
+        "prólogo",
+        "herausgeber",
+        "übersetzer",
+        "autore",
+        "traduttore",
+    ];
+    let mut from = 0;
+    while let Some(off) = rest[from..].find(". ") {
+        let at = from + off;
+        from = at + 2;
+        let after = rest[from..].trim_start().to_lowercase();
+        if ROLES.iter().any(|r| after.starts_with(r)) {
+            return Some(at);
+        }
+    }
+    None
+}
+
 /// Where a role starts after a full stop («Dupont, Jean. Auteur du texte»: the byte of the dot).
 /// The stop must end a real word: an initial («M.») or a title («Dr.») does not count.
 fn role_stop(s: &str) -> Option<usize> {
@@ -191,6 +241,7 @@ fn role_stop(s: &str) -> Option<usize> {
             word.to_lowercase().as_str(),
             "dr" | "mr" | "mrs" | "ms" | "st" | "sr" | "jr" | "prof" | "dott" | "sig"
         );
+        // A single letter («J.») is an initial, not the end of the name.
         if word.chars().count() > 1 && !word.contains('.') && !is_title {
             return Some(at);
         }
@@ -377,6 +428,35 @@ mod tests {
     #[test]
     fn strips_nonsorting_marks() {
         assert_eq!(strip_nonsorting("\u{98}Der\u{9c} Gesang"), "Der Gesang");
+    }
+
+    #[test]
+    fn short_given_names_still_leave_roles_out() {
+        assert_eq!(
+            natural_name("Jin, Ha. Auteur du texte").as_deref(),
+            Some("Ha Jin")
+        );
+        assert_eq!(natural_name("Li, Bo. Traducteur").as_deref(), Some("Bo Li"));
+        assert_eq!(
+            role_after_stop("Jin, Ha. Auteur du texte"),
+            Some("Auteur du texte")
+        );
+        assert_eq!(
+            natural_name("Dickens, Chas. John").as_deref(),
+            Some("Chas. John Dickens")
+        );
+    }
+
+    #[test]
+    fn abbreviated_first_names_keep_their_dot() {
+        assert_eq!(
+            natural_name("Gómez, Ma. Teresa").as_deref(),
+            Some("Ma. Teresa Gómez")
+        );
+        assert_eq!(
+            natural_name("Tolkien, J. R. R.").as_deref(),
+            Some("J. R. R. Tolkien")
+        );
     }
 
     #[test]

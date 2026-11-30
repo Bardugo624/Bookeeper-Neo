@@ -65,3 +65,21 @@ fn authorization_hides_only_the_value() {
         "Authorization: ‹segreto› tail"
     );
 }
+
+#[test]
+fn a_quoted_authorization_value_is_hidden() {
+    assert_eq!(
+        redact("Authorization: Bearer \"tok en\" next", &[]),
+        "Authorization: ‹segreto› next"
+    );
+    assert_eq!(
+        redact("Authorization: Bearer 'tok'\nnext", &[]),
+        "Authorization: ‹segreto›\nnext"
+    );
+}
+
+#[test]
+fn an_unclosed_quoted_authorization_value_is_hidden() {
+    let out = redact("Authorization: Bearer \"tok", &[]);
+    assert!(!out.contains("tok"), "{out}");
+}

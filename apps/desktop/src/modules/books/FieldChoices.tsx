@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Metadata } from '@bookeeper/api';
 import { Button } from '@bookeeper/ui/base';
 import { Menu } from '@bookeeper/ui/overlays';
@@ -40,6 +41,8 @@ export interface FieldChoicesProps {
 /** "Other versions (2)": the values the other sources gave for a field, in a menu. Nothing without any. */
 export function FieldChoices({ field, metadata, value, onPick }: FieldChoicesProps) {
   const t = useT();
+  // The dialog body, so the menu flips upward instead of covering the footer buttons.
+  const [boundary, setBoundary] = useState<Element | null>(null);
   const name = FIELDS[field];
   const others = metadata?.alternatives?.filter((a) => a.field === name) ?? [];
   if (!metadata || others.length === 0) return null;
@@ -49,12 +52,20 @@ export function FieldChoices({ field, metadata, value, onPick }: FieldChoicesPro
     ...(current !== null ? [{ value: current, source: used ?? metadata.sources[0] ?? '' }] : []),
     ...others,
   ];
-  const now = value === undefined ? undefined : Array.isArray(value) ? value.join('; ') : String(value ?? '').trim();
+  // Authors compare as a list: empty entries (a fresh «Aggiungi autore») and padding do not count.
+  const norm = (v: string): string => (field === 'authors' ? choiceValue(field, v) : [v.trim()]).toString();
+  const now =
+    value === undefined
+      ? undefined
+      : Array.isArray(value)
+        ? value.map((a) => a.trim()).filter(Boolean).toString()
+        : norm(String(value ?? ''));
   const checked = (e: { value: string }, i: number): boolean =>
-    now === undefined ? i === 0 && current !== null : e.value.trim() === now;
+    now === undefined ? i === 0 && current !== null : norm(e.value) === now;
   return (
-    <div className={styles.choices}>
+    <div className={styles.choices} ref={(el) => setBoundary(el?.closest('[data-dialog-content]')?.parentElement ?? null)}>
       <Menu
+        collisionBoundary={boundary ?? undefined}
         align="start"
         trigger={
           <Button type="button" variant="ghost" size="sm">

@@ -519,6 +519,12 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
     snapshot
 }
 
+/// `port 80` as a whole number: «port 8080» is another port.
+fn port_80(e: &str) -> bool {
+    e.match_indices("port 80")
+        .any(|(at, m)| !e[at + m.len()..].starts_with(|c: char| c.is_ascii_digit()))
+}
+
 /// Why Caddy cannot renew, from the text of its last ACME error.
 fn cert_reason_of(error: &str) -> &'static str {
     let e = error.to_ascii_lowercase();
@@ -527,14 +533,10 @@ fn cert_reason_of(error: &str) -> &'static str {
         .any(|k| e.contains(k))
     {
         "dns"
-    } else if [
-        "port 80",
-        "connection refused",
-        "timeout during connect",
-        "http-01",
-    ]
-    .iter()
-    .any(|k| e.contains(k))
+    } else if port_80(&e)
+        || ["connection refused", "timeout during connect", "http-01"]
+            .iter()
+            .any(|k| e.contains(k))
     {
         "port80"
     } else {

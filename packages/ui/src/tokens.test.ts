@@ -54,3 +54,7 @@ it('stacks dropdowns above the dialogs they open from', () => {
   expect(z('--bk-z-dropdown')).toBeGreaterThan(z('--bk-z-modal'));
   expect(z('--bk-z-dropdown')).toBeLessThan(z('--bk-z-toast'));
 });
+it('defines the mono font and the breath duration', () => {
+  expect(css).toContain("--bk-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace");
+  expect(css).toContain('--bk-dur-breath: 2400ms');
+});

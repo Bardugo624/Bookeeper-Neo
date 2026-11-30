@@ -97,7 +97,8 @@ export function ChecksStep({ id, place: placeProp, onBack, onNext, onAdopt }: Ch
   };
 
   const problems = checks?.items.filter((i) => i.state === 'problem') ?? [];
-  const main = problems.find((i) => i.fix !== null) ?? null;
+  // A Bookeeper already there decides the way: it gets connected, not installed again.
+  const main = problems.find((i) => i.fix === 'adopt') ?? problems.find((i) => i.fix !== null) ?? null;
   const blocking = problems.length > 0;
   const place = checks?.place ?? placeProp ?? 'local';
 

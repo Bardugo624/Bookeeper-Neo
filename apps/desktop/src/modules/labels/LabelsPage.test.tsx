@@ -361,6 +361,35 @@ describe('printed rows leave the list', () => {
     expect(screen.queryByRole('checkbox', { name: /Libro a/ })).toBeNull();
   });
 
+  it('changing_the_filter_does_not_fade_rows', async () => {
+    stubReduced(false);
+    const user = userEvent.setup();
+    show({
+      queue: {
+        last_printed_at: NOW,
+        books: [lbook('a', {}, { unit: 4, row: 1, slot: 1 }), lbook('c', {}, { unit: 7, row: 1, slot: 1 })],
+        rows: [lrow(4, 1), lrow(7, 1)],
+      },
+    });
+    await screen.findByRole('list', { name: 'Senza etichetta' });
+    await user.click(await screen.findByRole('button', { name: /^Anteprima/ }));
+    await user.click(await screen.findByRole('button', { name: 'Salva finto' }));
+    await screen.findByText('Le hai stampate?');
+    let faded = 0;
+    const watch = new MutationObserver(() => {
+      faded = Math.max(faded, document.querySelectorAll('li[data-leaving="true"]').length);
+    });
+    watch.observe(document.body, { subtree: true, attributes: true, childList: true });
+    await user.click(screen.getByRole('combobox', { name: 'Mobile' }));
+    await user.click(await screen.findByRole('option', { name: 'Mobile 4' }));
+    await user.click(await screen.findByRole('button', { name: 'Non ancora' }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 250));
+    });
+    watch.disconnect();
+    expect(faded).toBe(0);
+  });
+
   it('reduced_motion_removes_printed_rows_at_once', async () => {
     stubReduced(true);
     const user = userEvent.setup();

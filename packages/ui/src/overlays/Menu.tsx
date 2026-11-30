@@ -25,9 +25,11 @@ export interface MenuProps {
   items: MenuEntry[];
   align?: 'start' | 'center' | 'end';
   side?: 'top' | 'right' | 'bottom' | 'left';
+  /** Where the menu must stay inside; without it Radix uses the viewport. */
+  collisionBoundary?: Element | null | Array<Element | null>;
 }
 
-export function Menu({ trigger, items, align = 'end', side = 'bottom' }: MenuProps) {
+export function Menu({ trigger, items, align = 'end', side = 'bottom', collisionBoundary }: MenuProps) {
   const isDanger = (e: MenuEntry) => e.type !== 'separator' && e.danger === true;
   // Separators between regular entries collapse to one; none lead or trail.
   const regular: MenuEntry[] = [];
@@ -46,7 +48,10 @@ export function Menu({ trigger, items, align = 'end', side = 'bottom' }: MenuPro
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles.content} align={align} side={side} sideOffset={6}>
+        <DropdownMenu.Content className={styles.content} align={align} side={side}
+          sideOffset={6}
+          {...(collisionBoundary !== undefined ? { collisionBoundary } : {})}
+        >
           {ordered.map((entry) =>
             entry.type === 'separator' ? (
               <DropdownMenu.Separator key={entry.id} className={styles.separator} />

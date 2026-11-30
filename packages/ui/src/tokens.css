@@ -12,6 +12,7 @@
     /* ===== Font ===== */
     --bk-font-ui: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --bk-font-serif: 'Lora Variable', 'Lora', Georgia, serif;
+    --bk-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
     /* ===== Palette primaria (verde-salvia, uguale in light e dark) ===== */
     --bk-primary-50: #f1f7f4;
@@ -46,6 +47,7 @@
     --bk-dur-fast: 150ms;
     --bk-dur: 200ms;
     --bk-dur-slow: 280ms;
+    --bk-dur-breath: 2400ms;                          /* il respiro del pallino che lavora */
     --bk-ease: cubic-bezier(0.25, 1, 0.5, 1);        /* out-quart */
     --bk-ease-snappy: cubic-bezier(0.22, 1, 0.36, 1); /* out-quint */
 

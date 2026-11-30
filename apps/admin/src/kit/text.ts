@@ -40,10 +40,14 @@ export function headlineText(t: Translate, locale: Locale, headline: StatusSnaps
   return t(`admin.status.${headline.key}`, params);
 }
 
+/** The reasons of the 14B contract; any other one gets the generic text. */
+const CERT_REASONS = ['port80', 'dns', 'other', 'renewing', 'external'];
+
 /** The title and the text of a problem. */
 export function problemText(t: Translate, locale: Locale, problem: Problem, now = Date.now()): { title: string; text: string } {
   const params = sentenceParams(locale, problem.params, now);
   // The certificate's text follows why it is not renewed (`text` is the one for a status without a reason).
-  const text = problem.id === 'certExpiring' && typeof params.reason === 'string' ? `reason.${params.reason}` : 'text';
+  const reason = problem.id === 'certExpiring' && typeof params.reason === 'string' ? params.reason : '';
+  const text = CERT_REASONS.includes(reason) ? `reason.${reason}` : 'text';
   return { title: t(`admin.problems.${problem.id}.title`, params), text: t(`admin.problems.${problem.id}.${text}`, params) };
 }

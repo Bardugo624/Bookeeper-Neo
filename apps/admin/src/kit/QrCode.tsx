@@ -20,13 +20,13 @@ export function qrMatrix(text: string): { size: number; path: string } {
   return { size: modules.size, path };
 }
 
-/** A QR code drawn as one SVG path. A QR needs dark modules on a light ground in both themes, so the colors are fixed. */
+/** A QR code drawn as one SVG path. A QR needs dark modules on a light ground in both themes, so the colors are fixed (in QrCode.module.css). */
 export function QrCode({ text, label }: QrCodeProps) {
   const { size, path } = useMemo(() => qrMatrix(text), [text]);
   return (
     <svg role="img" aria-label={label} className={styles.qr} viewBox={`-2 -2 ${size + 4} ${size + 4}`} shapeRendering="crispEdges">
-      <rect x={-2} y={-2} width={size + 4} height={size + 4} fill="#ffffff" />
-      <path d={path} fill="#1a1a1a" />
+      <rect x={-2} y={-2} width={size + 4} height={size + 4} className={styles.ground} />
+      <path d={path} className={styles.modules} />
     </svg>
   );
 }

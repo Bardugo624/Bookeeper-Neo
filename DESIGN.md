@@ -63,6 +63,8 @@ Prefisso `--bk-`. Unica fonte per superfici light/dark: i componenti usano
   `--bk-text-faint`.
 - **Ombre** (tinte calde, non nero puro): `--bk-shadow-1`, `--bk-shadow-2`,
   `--bk-shadow-3`, `--bk-shadow-book`, `--bk-shadow-book-lift`.
+- **Font**: `--bk-font-ui` · `--bk-font-serif` · `--bk-font-mono`
+  (`ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace`).
 - **Radius**: `--bk-radius-sm` 8px · `--bk-radius` 12px · `--bk-radius-lg` 16px.
 - **Z-index semantici**: `--bk-z-sticky` 100 · `--bk-z-dropdown` 1000 ·
   `--bk-z-overlay` 1100 · `--bk-z-modal` 1200 · `--bk-z-toast` 1300 ·
@@ -82,7 +84,8 @@ Prefisso `--bk-`. Unica fonte per superfici light/dark: i componenti usano
 ### Motion
 
 Token: `--bk-dur-fast` 150ms (feedback) · `--bk-dur` 200ms (stato) ·
-`--bk-dur-slow` 280ms (entrance, layout) · `--bk-ease`
+`--bk-dur-slow` 280ms (entrance, layout) · `--bk-dur-breath` 2400ms (il
+respiro del pallino che lavora) · `--bk-ease`
 `cubic-bezier(0.25, 1, 0.5, 1)` (out-quart) · `--bk-ease-snappy`
 `cubic-bezier(0.22, 1, 0.36, 1)` (out-quint) · `--bk-ease-spring`
 `cubic-bezier(0.34, 1.56, 0.64, 1)` (elastica, solo per i movimenti
@@ -740,20 +743,20 @@ kit di `packages/ui`.
   `--bk-shadow-1`, padding 16px 18px, alta almeno 196px.
 - **Testata**: pallino (`StatusDot`) e nome in Lora 18 600, collegamento alla
   Panoramica. Sotto, rientrato di 19px sotto il nome, dove sta: icona
-  `monitor` e «Questo computer», o la nuvola e l'host (12,5px
+  `monitor` e «Questo computer», o la nuvola e l'host (13px
   `--bk-text-faint`).
-- **La frase**: una sola, 13,5px 500 `--bk-text-strong` («Va tutto bene»,
+- **La frase**: una sola, 14px 500 `--bk-text-strong` («Va tutto bene»,
   «C'è la versione 2.5.1»). Se il server chiede attenzione è in
-  `--bk-warn-strong`. Durante un lavoro, sotto, il passo (12,5px tabellare
+  `--bk-warn-strong`. Durante un lavoro, sotto, il passo (13px tabellare
   `--bk-text-muted`) e la `FillBar`.
-- **Quattro fatti**: lista a due colonne (`auto 1fr`, spazi 5px 14px), 12,5px
+- **Quattro fatti**: lista a due colonne (`auto 1fr`, spazi 5px 14px), 13px
   tabellare; nome in `--bk-text-faint`, valore in `--bk-text`. Versione,
   Indirizzo o HTTPS, Disco, Chiavi. Un fatto mancante è «—».
 - **L'azione della scheda**, in fondo (`margin-top: auto`), bottoni `sm`:
   primaria solo per «Aggiorna alla 2.5.1» (icona di scarico) e «Riavvia il
   server»; le altre correzioni sono secondarie; «Novità», «Segui», «Log» e
   «Lascia perdere» sono `ghost`. Senza azione, al loro posto «Controllato 2
-  minuti fa» (12,5px `--bk-text-faint`).
+  minuti fa» (13px `--bk-text-faint`).
 - **Bordo ambra**: una scheda che chiede attenzione tinge tutto il bordo,
   `color-mix(in srgb, --bk-warn 55%, --bk-border)`. Mai una striscia di lato
   (vedi «Stato nelle card»).
@@ -797,7 +800,7 @@ dice mai da solo.
   corrente si annuncia (`aria-live="polite"`).
 - **`TechDetails`**: «Dettagli tecnici», chiuso all'inizio. Il comando è un
   bottone piano (13px `--bk-text-muted`, chevron di 14px). Aperto, un
-  registro in monospazio 12/1,5 su `--bk-surface` con filetto `--bk-border`
+  registro in monospazio 12/1,5 (`--bk-font-mono`) su `--bk-inset` con filetto `--bk-border`
   e `--bk-radius-sm`, alto al massimo 220px, padding 12px, fermo in fondo,
   ultime 200 righe. Righe: comando `$` in `--bk-text-strong`, uscita in
   `--bk-text-muted`, `✓` in `--bk-ok-strong`, `✗` in `--bk-warn-strong`.
@@ -810,8 +813,9 @@ dice mai da solo.
   Etichetta facoltativa sopra, 13px `--bk-text-muted`.
 - **`QrCode`**: un solo path SVG, moduli scuri su fondo chiaro in entrambi i
   temi (colori fissi, come «La carta è carta»), 200px, `--bk-radius-sm`.
-  Nell'invito sta a 132px dentro una cornice di 8px, filetto `--bk-border`,
-  `--bk-radius`.
+  Nell'invito sta a 132px dentro una cornice di filetto `--bk-border` e
+  `--bk-radius`; il bianco della cornice è la zona di rispetto del QR stesso,
+  non un token.
 
 ### Procedura guidata (`WizardLayout`)
 
@@ -876,21 +880,21 @@ dice mai da solo.
 - `CopyField` su una riga, «Copia» dentro.
 - Il registro tecnico chiuso all'inizio; comandi e log solo lì e nei Log.
 
-### Osservazioni (valori scritti a mano, non corretti)
+### Decisioni sui valori
 
-- La pila monospazio `ui-monospace, 'Cascadia Mono', Consolas, monospace` è
-  ripetuta in 10 regole: non c'è un `--bk-font-mono`.
-- Corpi a mezzo pixel fuori dalla scala: 13,5px (24 usi) e 12,5px (12 usi),
-  più un 14,5px e un 11,5px.
-- La durata del respiro (`2.4s`) è un letterale, come il `1400ms` di
-  `SourceList`.
-- Raggi letterali: 5px sul segno della barra, 10px sulla tessera del primo
-  avvio e sul badge della barra laterale.
-- Il QR ha `#ffffff` e `#1a1a1a` in `QrCode.tsx`; nell'invito la cornice usa
-  `--bk-on-primary` come bianco, un token preso per un significato che non è
-  il suo.
-- Il registro di `TechDetails` sta su `--bk-surface`, non su `--bk-inset`
-  come diceva la direzione: vale il codice.
+- **Caratteri**: la scala di Admin segue quella dell'app (11, 12, 13, 14px per
+  il testo). Nessun mezzo pixel: 13,5 → 14, 12,5 → 13, 14,5 → 15, 11,5 → 12.
+  La frase dello stato è 14px 500.
+- **Monospazio** e **respiro**: `--bk-font-mono` e `--bk-dur-breath`; nessuna
+  pila e nessuna durata scritte a mano.
+- **Raggi**: 5px sul segno della barra del titolo (come `apps/setup`) e 10px
+  sui conteggi (come la barra laterale dell'app) vengono dal mondo e restano.
+- **QR**: nero su bianco (`#1a1a1a` su `#ffffff`) anche nel tema scuro, perché
+  il telefono lo deve leggere. I colori stanno in `QrCode.module.css`, che è
+  fra le eccezioni di `adminStyles.test.ts`; la cornice non usa
+  `--bk-on-primary`.
+- **`TechDetails`** sta su `--bk-inset`, come dice il contratto della
+  direzione.
 
 ## Decisioni approvate
 

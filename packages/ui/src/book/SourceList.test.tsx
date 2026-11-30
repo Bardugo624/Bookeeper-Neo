@@ -69,3 +69,17 @@ it('pending_pulse_matches_the_kit', () => {
   expect(inside).toMatch(/opacity:\s*0\.45/);
   expect(inside).toMatch(/animation:\s*source-dot-in var\(--bk-dur\)/);
 });
+
+it('touch_makes_retry_44px', () => {
+  const props = { title: 'Fonti', retryLabel: 'Riprova', sources: [make('timeout')], onRetry: () => {} };
+  render(<SourceList {...props} touch />);
+  expect(screen.getByRole('button', { name: 'Riprova' }).className).toMatch(/retryTouch/);
+  const css = readFileSync('src/book/SourceList.module.css', 'utf8');
+  expect(css).toMatch(/\.retryTouch\s*\{[^}]*min-width: 44px;[^}]*min-height: 44px/);
+  expect(css).toMatch(/\.retry:hover\s*\{[^}]*var\(--bk-surface\)/);
+});
+
+it('retry_without_touch_is_unchanged', () => {
+  render(<SourceList title="Fonti" retryLabel="Riprova" sources={[make('timeout')]} onRetry={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Riprova' }).className).not.toMatch(/retryTouch/);
+});
