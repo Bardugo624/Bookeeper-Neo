@@ -191,7 +191,8 @@ fn role_stop(s: &str) -> Option<usize> {
             word.to_lowercase().as_str(),
             "dr" | "mr" | "mrs" | "ms" | "st" | "sr" | "jr" | "prof" | "dott" | "sig"
         );
-        if word.chars().count() > 1 && !word.contains('.') && !is_title {
+        // One or two letters («J.», «Ma.») is an abbreviated first name, not the end of the name.
+        if word.chars().count() > 2 && !word.contains('.') && !is_title {
             return Some(at);
         }
     }
@@ -377,6 +378,18 @@ mod tests {
     #[test]
     fn strips_nonsorting_marks() {
         assert_eq!(strip_nonsorting("\u{98}Der\u{9c} Gesang"), "Der Gesang");
+    }
+
+    #[test]
+    fn abbreviated_first_names_keep_their_dot() {
+        assert_eq!(
+            natural_name("Gómez, Ma. Teresa").as_deref(),
+            Some("Ma. Teresa Gómez")
+        );
+        assert_eq!(
+            natural_name("Tolkien, J. R. R.").as_deref(),
+            Some("J. R. R. Tolkien")
+        );
     }
 
     #[test]
