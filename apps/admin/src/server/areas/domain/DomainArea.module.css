@@ -1,0 +1,176 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 700px;
+}
+
+.card {
+  padding: 18px 20px;
+}
+
+.banner {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.lead {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--bk-text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 18px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.facts dt {
+  color: var(--bk-text-faint);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--bk-text);
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 12.5px;
+  user-select: text;
+}
+
+.amber {
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--bk-warn) 55%, var(--bk-border));
+  border-radius: var(--bk-radius);
+  background: var(--bk-warn-bg);
+}
+
+.amberTitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bk-warn-strong);
+}
+
+.amberText {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: var(--bk-text);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--bk-warn-strong);
+}
+
+.steps {
+  margin-top: 12px;
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialogText {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bk-text-muted);
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.dnsOk {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-ok-strong);
+}
+
+.dnsBad {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-warn-strong);
+}
+
+.phrase {
+  margin: 14px 0 10px;
+  font-family: var(--bk-font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--bk-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bk-text-muted);
+}
+
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bk-text-muted);
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gap {
+  margin-top: 8px;
+}
+
+.gapLg {
+  margin-top: 16px;
+}
+
+.facts + .facts {
+  margin-top: 8px;
+}

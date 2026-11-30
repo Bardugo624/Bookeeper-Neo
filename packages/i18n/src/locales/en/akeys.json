@@ -1,0 +1,112 @@
+{
+  "keys": {
+    "title": "Source keys",
+    "subtitle": "Keys stay on the server. Here you only see the last four letters.",
+    "loading": "One moment…",
+    "loadError": "I can’t read this server’s keys.",
+    "google": {
+      "name": "Google Books",
+      "keyEnd": "key …{last4}",
+      "phrase": {
+        "invalid": "Google answers “invalid key”. Searches use the other sources, but find fewer covers.",
+        "quota": "Searches use the other sources. The quota comes back tomorrow.",
+        "active": "Google Books is answering.",
+        "none": "Without a key, Bookeeper uses the other sources."
+      },
+      "newKey": "New key",
+      "placeholder": "AIza…",
+      "hint": "I try it with a real search before saving it.",
+      "howTo": "How to get a key",
+      "save": "Try and save",
+      "saving": "Trying the key…",
+      "forceSave": "Save it anyway",
+      "remove": "Remove the key",
+      "result": {
+        "ok": "Tried and saved.",
+        "quota": "Saved. Google is out of quota for today: the key is right.",
+        "invalid_key": "Google says it isn’t valid: I haven’t saved it.",
+        "unreachable": "Google isn’t answering. Save it anyway?",
+        "failed": "I couldn’t save the key."
+      },
+      "notEditable": "This server reads the key from somewhere else: change it where you put it.",
+      "removeDialog": {
+        "title": "Remove the Google Books key?",
+        "text": "Searches will use the other sources and find fewer covers. A new key goes back in a moment.",
+        "confirm": "Remove the key"
+      }
+    },
+    "sources": {
+      "title": "Sources without a key",
+      "names": {
+        "sbn": "SBN, Italian national library",
+        "open-library": "Open Library",
+        "loc": "Library of Congress",
+        "dnb": "DNB, German national library",
+        "bnf": "BnF, French national library",
+        "bne": "BNE, Spanish national library"
+      },
+      "answers": "answering",
+      "answersIn": "answering · {time}",
+      "noAnswer": "not answering",
+      "pausedUntil": "paused until {time}",
+      "seconds": "{value} s"
+    }
+  },
+  "domain": {
+    "title": "Domain and HTTPS",
+    "subtitle": {
+      "admin": "Caddy, the web server of Bookeeper Admin, asks for the certificate and renews it.",
+      "external": "The web server is the one you already have.",
+      "server": "The server introduces itself, with a certificate of its own."
+    },
+    "loading": "One moment…",
+    "loadError": "I can’t read this server’s certificate.",
+    "domain": "Domain",
+    "none": "none",
+    "certificate": {
+      "title": "Certificate",
+      "issuer": "Issued by {issuer}",
+      "until": "valid until {date}",
+      "fingerprint": "Fingerprint",
+      "none": "No certificate.",
+      "email": "Email for notices",
+      "noEmail": "No email"
+    },
+    "renewal": {
+      "title": "The renewal didn’t work",
+      "retry": "Try the renewal again",
+      "retrying": "Trying again…",
+      "failed": "The renewal still didn’t work."
+    },
+    "change": {
+      "open": "Change domain",
+      "title": "Change domain",
+      "text": "I check that the new domain points to this VPS, then I rewrite Caddy’s configuration and the address for the apps.",
+      "domain": "New domain",
+      "domainPlaceholder": "books.example.com",
+      "check": "Check the domain",
+      "checking": "Checking…",
+      "points": "{domain} points to this VPS ({addresses}).",
+      "pointsElsewhere": "{domain} doesn’t point to this VPS: {addresses}. Change the DNS record and try again in a few minutes.",
+      "pointsNowhere": "{domain} has no address yet. Change the DNS record and try again in a few minutes.",
+      "email": "Email for notices (optional)",
+      "confirm": "Change domain",
+      "working": "Changing the domain…"
+    },
+    "external": {
+      "banner": "I don’t manage the web server",
+      "text": "The certificate and the domain are up to your web server. Here you see how it looks from outside.",
+      "address": "Public address",
+      "seen": "Certificate seen from outside",
+      "examples": "Example lines",
+      "caddyLabel": "Caddy",
+      "nginxLabel": "nginx"
+    },
+    "home": {
+      "title": "The server’s fingerprint",
+      "phrase": "Verification phrase",
+      "note": "The apps show the same phrase the first time they connect: if it’s the same, the server is yours.",
+      "fingerprint": "Certificate fingerprint"
+    }
+  }
+}
