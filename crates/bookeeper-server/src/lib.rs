@@ -12,10 +12,11 @@ pub mod announce;
 mod config;
 pub mod health;
 mod layers;
+pub mod snapshot;
 pub mod tls;
 mod web;
 pub use announce::{announcement, instance_for, Announcer};
-pub use config::{Cli, Command, Config, Switch, TlsChoice};
+pub use config::{Cli, Command, Config, SourceName, Switch, TlsChoice};
 pub use tls::{load_self_identity, self_dir, TlsServer};
 pub use web::{response_for, web_routes};
 
@@ -27,6 +28,10 @@ pub enum StartError {
     Bind { addr: SocketAddr, source: io::Error },
     #[error("configurazione non valida: {0}")]
     Config(String),
+    #[error("{0}")]
+    Locked(String),
+    #[error("{0}")]
+    Snapshot(String),
     #[error("{0}")]
     Tls(String),
     #[error("{0}")]
