@@ -1291,3 +1291,17 @@
 2026-11-30T05:34:29Z	bookeeper-fase-14b	p3-ssh	qa	opus	PASS	-	-	-	80
 2026-11-30T05:43:11Z	bookeeper-fase-14b	fix-list-install	dwarf	sonnet	-	-	-	-	59
 2026-11-30T05:44:32Z	bookeeper-fase-14b	fix-list-install	qa	opus	PASS	-	-	-	71
+2026-11-30T12:52:23Z	bookeeper-fase-14c	p3c-admin-logic	dwarf	sonnet	-	-	-	-	575
+2026-11-30T12:53:22Z	bookeeper-fase-14c	p3c-core	dwarf	sonnet	-	-	-	-	635
+2026-11-30T12:53:45Z	bookeeper-fase-14c	p3c-admin-logic	qa	opus	FAIL	-	-	-	64
+2026-11-30T12:54:20Z	bookeeper-fase-14c	p3c-admin-logic	dwarf	sonnet	-	-	-	-	28
+2026-11-30T12:54:56Z	bookeeper-fase-14c	p3c-core	qa	opus	FAIL	finding	role stop in lookup text rs is shared by natural name and role after stop used by bnf s role of so tweaking it for name	`role_stop` in lookup/text.rs is shared by `natural_name` and `role_after_stop` (used by BnF's `role_of`), so tweaking it for name… [crates/bookeeper-core/src/lookup/text.rs]	83	1
+2026-11-30T12:55:11Z	bookeeper-fase-14c	p3c-admin-logic	qa	opus	PASS	-	-	-	40
+2026-11-30T12:56:13Z	bookeeper-fase-14c	p3c-desktop	dwarf	sonnet	-	-	-	-	805
+2026-11-30T12:57:04Z	bookeeper-fase-14c	p3c-admin-style	dwarf	sonnet	-	-	-	-	105
+2026-11-30T12:57:32Z	bookeeper-fase-14c	p3c-core	dwarf	sonnet	-	-	-	-	148
+2026-11-30T12:58:22Z	bookeeper-fase-14c	p3c-admin-style	qa	opus	PASS	-	-	-	66
+2026-11-30T12:58:30Z	bookeeper-fase-14c	p3c-desktop	qa	opus	PASS	-	-	-	122
+2026-11-30T12:59:43Z	bookeeper-fase-14c	p3c-core	qa	opus	PASS	-	-	-	120
+2026-11-30T13:00:12Z	bookeeper-fase-14c	p3c-sources	dwarf	sonnet	-	-	-	-	101
+2026-11-30T13:01:04Z	bookeeper-fase-14c	p3c-sources	qa	opus	PASS	-	-	-	41
