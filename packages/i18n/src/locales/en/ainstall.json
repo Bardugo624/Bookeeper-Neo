@@ -208,8 +208,7 @@
       "health": "Checking that it answers"
     },
     "dir": {
-      "vps": "/opt/bookeeper",
-      "local": "~/Bookeeper"
+      "vps": "/opt/bookeeper"
     },
     "megabytes": "{done} of {total} MB",
     "failed": "It didn’t work",

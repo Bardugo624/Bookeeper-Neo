@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { createMockBridge, emptyMockData, SCENARIOS, type MockData } from '../bridge/mock';
 import type { Checks, MockScript } from '../bridge';
-import { LOCAL_ORDER, VPS, VPS_ORDER, halfInstalled, vpsData } from './fixtures';
+import { LOCAL_ORDER, VPS, VPS_ORDER, allGood, halfInstalled, vpsData } from './fixtures';
 import { renderWizard } from './harness';
 
 const calls = (h: { bridge: { calls: Array<{ method: string; args: unknown[] }> } }, method: string) =>
@@ -487,9 +487,12 @@ describe('InstallWizard', () => {
     expect(await screen.findByText(/Il primo invito non è ancora stato usato/)).toBeInTheDocument();
     open.unmount();
     const data = vpsData('done');
-    data.errors = { ownerInvite: 'setup_closed' };
-    renderWizard('/add/vps-1', data);
+    const used = allGood('2.5.1');
+    used.facts.people = 1;
+    data.checks = { 'vps-1': used };
+    const h = renderWizard('/add/vps-1', data);
     await screen.findByText('Vai al server');
     await waitFor(() => expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument());
+    expect(calls(h, 'ownerInvite')).toHaveLength(0);
   });
 });

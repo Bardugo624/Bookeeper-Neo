@@ -208,8 +208,7 @@
       "health": "Controllo che risponda"
     },
     "dir": {
-      "vps": "/opt/bookeeper",
-      "local": "~/Bookeeper"
+      "vps": "/opt/bookeeper"
     },
     "megabytes": "{done} di {total} MB",
     "failed": "Non è riuscito",
