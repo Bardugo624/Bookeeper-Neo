@@ -14,6 +14,37 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.6.0] - 2026-11-30
+
+### Added
+
+- **Bookeeper Admin**: una nuova app per computer. Installa i server
+  Bookeeper e li tiene in ordine: su questo computer con Docker, o su una VPS
+  con SSH. L'elenco dei server dice in una frase come sta ognuno, e porta il
+  tasto che serve.
+- **Installazione guidata**: controlla Docker, porte e spazio, e chiede il
+  dominio. Di serie Caddy prende e rinnova il certificato da solo; in casa
+  basta l'indirizzo della rete. Il server arriva dal nostro sito, con la firma
+  controllata. Alla fine c'è il primo invito, quello del proprietario.
+- **Aggiornamenti con il ritorno indietro**: prima di aggiornare, Admin copia
+  il database. Se il server nuovo non risponde entro 90 secondi, torna da solo
+  alla versione di prima.
+- **Dentro ogni server**: persone e inviti, chiavi delle fonti, dominio e
+  HTTPS, accesso SSH e log, con «Dettagli tecnici» per chi vuole i comandi.
+- **Il primo invito dal telefono**: il link apre «Crea la tua libreria». Sul
+  computer si incolla il link intero in «Crea su un server».
+- **Server**: tre comandi nuovi, `snapshot`, `restore-snapshot` e
+  `check-source google`, per la copia del database e la prova della chiave di
+  Google Books.
+- **L'immagine Docker del server** si scarica anche da
+  `updates.neokeeper.dev`, firmata.
+
+### Changed
+
+- **Server**: tiene chiusa la sua cartella dati mentre gira, così un secondo
+  server sulla stessa cartella non parte.
+
+
 ## [2.5.0] - 2026-11-29
 
 ### Added
