@@ -254,6 +254,7 @@ impl UpdateCtx<'_> {
             rollback_failed,
             cert_not_after: old.as_ref().and_then(|f| f.https_until.clone()),
             cert_renew_error: false,
+            cert_reason: None,
             cert_managed_by_admin: matches!(rec.address, Some(AddressChoice::Caddy { .. })),
             google: old.as_ref().map_or(GoogleState::Unknown, |f| f.google),
             disk: old

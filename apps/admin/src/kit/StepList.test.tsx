@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { StepList, type StepItem } from './StepList';
@@ -43,5 +45,22 @@ describe('StepList', () => {
   it('shows a failed step in amber, as an alert icon and not as red', () => {
     const { container } = render(<StepList steps={[{ id: 'start', label: 'Avvio', state: 'failed' }]} />);
     expect(container.querySelector('li')).toHaveAttribute('data-state', 'failed');
+  });
+
+  it('puts the fact on the right of the row and the bar on a row of its own below', () => {
+    const { container } = render(<StepList steps={steps} />);
+    const li = container.querySelectorAll('li')[1]!;
+    const detail = screen.getByText('31 di 41 MB');
+    expect(detail.parentElement).toBe(li);
+    expect(detail.previousElementSibling).toHaveTextContent('Scarico il server');
+    const bar = screen.getByRole('progressbar', { name: 'Scarico il server' });
+    expect(li.contains(bar)).toBe(true);
+    expect(detail.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar.closest('li > span')).not.toBe(detail);
+  });
+
+  it('separates the rows with a rule, except the first', () => {
+    const css = readFileSync(resolve(__dirname, 'StepList.module.css'), 'utf8');
+    expect(css).toMatch(/\.step \+ \.step\s*\{[^}]*border-top:/);
   });
 });

@@ -89,6 +89,12 @@ describe('ServerSettingsArea', () => {
     expect(await screen.findByRole('heading', { name: 'Disinstallare Bookeeper dalla VPS?' })).toBeInTheDocument();
   });
 
+  it('the_uninstall_dialog_focuses_cancel', async () => {
+    renderRoutes(routes, uninstallScenario.route, { data: uninstallScenario.data });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Annulla' })).toHaveFocus();
+  });
+
   it('forgets the server with «Togli da Bookeeper Admin», after a red confirmation, and goes to the list', async () => {
     const { bridge } = renderRoutes(routes, at, { data: data() });
     await userEvent.click(await screen.findByRole('button', { name: 'Togli da Bookeeper Admin' }));

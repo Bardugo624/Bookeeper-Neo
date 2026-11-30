@@ -4,8 +4,8 @@ use crate::error::CmdError;
 use crate::state::AppState;
 use bookeeper_admin_core::error::{AdminError, ErrorCode};
 use bookeeper_admin_core::model::{
-    new_server_id, now_iso, Channel, InstallProgress, InstallStep, JournalKind, Place, ServerId,
-    ServerRecord, ServerSummary, Vps,
+    new_server_id, now_iso, Channel, InstallProgress, InstallStep, Place, ServerId, ServerRecord,
+    ServerSummary, Vps,
 };
 use bookeeper_admin_core::secrets;
 use std::net::IpAddr;
@@ -113,15 +113,9 @@ pub fn install_start_impl(
     Ok(id)
 }
 
+/// Closes the install page. The `installed` journal entry is written once, by the install itself.
 pub fn install_finish_impl(state: &AppState, id: &ServerId) -> Result<(), AdminError> {
-    let record = state.store.update(id, |r| r.install = None)?;
-    let version = record
-        .status
-        .and_then(|s| s.facts.version)
-        .unwrap_or_default();
-    state
-        .store
-        .journal(id, JournalKind::Installed, vec![("version", version)])
+    state.store.update(id, |r| r.install = None).map(|_| ())
 }
 
 pub fn install_abandon_impl(state: &AppState, id: &ServerId) -> Result<(), AdminError> {

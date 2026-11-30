@@ -112,7 +112,7 @@ export const scenario: Scenario = {
       tone: 'warn',
       headline: { key: 'certExpiring', params: { days: 6 } },
       problems: [
-        { id: 'certExpiring', params: { days: 6 }, action: 'retryRenewal' },
+        { id: 'certExpiring', params: { days: 6, reason: 'port80' }, action: 'retryRenewal' },
         { id: 'googleQuota', params: {}, action: 'changeGoogleKey' },
       ],
       facts: rossiFacts({ httpsUntil: inDays(6), google: 'quota' }),

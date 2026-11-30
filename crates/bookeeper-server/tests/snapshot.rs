@@ -151,3 +151,44 @@ fn a_second_server_lock_fails() {
     drop(first);
     server_lock(d.path()).unwrap();
 }
+
+#[test]
+fn keep_zero_is_refused() {
+    use clap::Parser;
+    let args = |k: &str| {
+        bookeeper_server::Cli::try_parse_from([
+            "bookeeper-server",
+            "snapshot",
+            "--to",
+            "/tmp/pre-1.sqlite",
+            "--keep",
+            k,
+        ])
+    };
+    assert!(args("0").is_err());
+    assert!(args("1").is_ok());
+}
+
+#[test]
+fn a_failed_copy_leaves_the_live_files_in_place() {
+    let d = tempfile::tempdir().unwrap();
+    make_db(d.path(), &["old"]);
+    fs::write(d.path().join("bookeeper.sqlite-wal"), "wal").unwrap();
+    // A directory where the temporary copy goes makes the copy fail.
+    fs::create_dir(d.path().join("bookeeper.sqlite.restoring")).unwrap();
+    let copy_dir = tempfile::tempdir().unwrap();
+    make_db(copy_dir.path(), &["new"]);
+    let from = copy_dir.path().join("bookeeper.sqlite");
+    assert!(restore(d.path(), &from, SystemTime::now()).is_err());
+    // Checked before opening the database, which would drop the stray wal file.
+    assert_eq!(
+        fs::read_to_string(d.path().join("bookeeper.sqlite-wal")).unwrap(),
+        "wal"
+    );
+    assert_eq!(values(&d.path().join("bookeeper.sqlite")), ["old"]);
+    assert!(!fs::read_dir(d.path()).unwrap().any(|e| e
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .contains("replaced")));
+}

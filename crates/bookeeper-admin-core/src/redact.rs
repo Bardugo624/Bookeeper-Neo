@@ -54,8 +54,27 @@ pub fn redact(text: &str, extra: &[&str]) -> String {
             out.push_str("Authorization: ");
             out.push_str(SECRET);
             i += 14;
-            while i < bytes.len() && !matches!(bytes[i], b'\n' | b'\r') {
-                i += 1;
+            // Only the value: the scheme (`Bearer`, `Basic`…) and the word after it.
+            let skip_blanks = |i: &mut usize| {
+                while *i < bytes.len() && matches!(bytes[*i], b' ' | b'\t') {
+                    *i += 1;
+                }
+            };
+            let word = |i: &mut usize| {
+                while *i < bytes.len()
+                    && !matches!(bytes[*i], b' ' | b'\t' | b'\'' | b'"' | b'\n' | b'\r')
+                {
+                    *i += 1;
+                }
+            };
+            skip_blanks(&mut i);
+            word(&mut i);
+            let after_scheme = i;
+            skip_blanks(&mut i);
+            let start = i;
+            word(&mut i);
+            if i == start {
+                i = after_scheme;
             }
         } else if boundary_before
             && bytes[i..]

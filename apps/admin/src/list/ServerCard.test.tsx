@@ -169,6 +169,14 @@ describe('ServerCard', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/add/scuola');
   });
 
+  it('a_failed_abandon_shows_the_error', async () => {
+    renderCard(scuola(), { data: { servers: [scuola()], errors: { installAbandon: 'io' } } });
+    await userEvent.click(screen.getByRole('button', { name: 'Lascia perdere' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lascia perdere' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/\S/);
+  });
+
   it('asks before giving up an installation', async () => {
     const { bridge } = renderCard(scuola(), { data: { servers: [scuola()] } });
     await userEvent.click(screen.getByRole('button', { name: 'Lascia perdere' }));

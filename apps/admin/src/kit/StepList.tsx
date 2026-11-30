@@ -43,13 +43,13 @@ export function StepList({ steps }: StepListProps) {
                 <span className={styles.pending} />
               )}
             </span>
-            <span className={styles.text}>
-              <span>{step.label}</span>
-              {step.state === 'running' && typeof step.fraction === 'number' ? (
+            <span className={styles.text}>{step.label}</span>
+            {step.detail ? <span className={styles.detail}>{step.detail}</span> : null}
+            {step.state === 'running' && typeof step.fraction === 'number' ? (
+              <span className={styles.bar}>
                 <FillBar value={step.fraction} tone="ok" label={step.label} />
-              ) : null}
-              {step.detail ? <span className={styles.detail}>{step.detail}</span> : null}
-            </span>
+              </span>
+            ) : null}
           </li>
         ))}
       </ol>

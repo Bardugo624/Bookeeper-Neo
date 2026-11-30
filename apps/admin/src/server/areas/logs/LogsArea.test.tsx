@@ -58,18 +58,27 @@ describe('LogsArea', () => {
   it('filters by Server or Caddy, and lets go when the same one is pressed again', async () => {
     open();
     await screen.findByText(/GET \/api\/v1\/health 200/);
-    await userEvent.click(screen.getByRole('tab', { name: 'Caddy' }));
+    const server = () => screen.getByRole('button', { name: 'Server' });
+    const caddy = () => screen.getByRole('button', { name: 'Caddy' });
+    expect(server()).toHaveAttribute('aria-pressed', 'true');
+    expect(caddy()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(caddy());
     expect(rows()).toHaveLength(2);
-    await userEvent.click(screen.getByRole('tab', { name: 'Server' }));
+    expect(caddy()).toHaveAttribute('aria-pressed', 'true');
+    expect(server()).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(server());
     expect(rows()).toHaveLength(6);
-    await userEvent.click(screen.getByRole('tab', { name: 'Server' }));
+    expect(caddy()).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(server());
     expect(rows()).toHaveLength(8);
+    expect(server()).toHaveAttribute('aria-pressed', 'true');
+    expect(caddy()).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('has no Caddy filter when Caddy is not Admin’s', async () => {
     open({ adopted: true });
     await screen.findByText(/GET \/api\/v1\/health 200/);
-    expect(screen.queryByRole('tab', { name: 'Caddy' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Caddy' })).not.toBeInTheDocument();
     expect(screen.getByText('Server · ultime 24 ore')).toBeInTheDocument();
   });
 

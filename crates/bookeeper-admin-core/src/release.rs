@@ -54,6 +54,9 @@ pub async fn fetch_latest(
     channel: Channel,
     pubkey: Option<&str>,
 ) -> Result<Manifest, AdminError> {
+    let pubkey = pubkey
+        .filter(|k| !k.trim().is_empty())
+        .ok_or_else(|| sig_invalid("no public key"))?;
     let base = base.trim_end_matches('/');
     let folder = format!("{base}/server/");
     let pointer_url = format!("{folder}{}.json", channel_name(channel));
@@ -64,16 +67,13 @@ pub async fn fetch_latest(
     let pointer: Pointer = serde_json::from_slice(&pointer_bytes)
         .map_err(|e| unavailable(format!("{pointer_url}: {e}")))?;
     let manifest_url = pointer.manifest;
-    if !manifest_url.starts_with(&folder) || manifest_url.contains("..") {
+    if !is_inside(&folder, &manifest_url) {
         return Err(unavailable(format!("pointer outside {folder}")));
     }
     let manifest_bytes = net
         .get_bytes(&manifest_url)
         .await
         .map_err(|e| unavailable(format!("{manifest_url}: {e}")))?;
-    let pubkey = pubkey
-        .filter(|k| !k.trim().is_empty())
-        .ok_or_else(|| sig_invalid("no public key"))?;
     let sig_bytes = net
         .get_bytes(&format!("{manifest_url}.sig"))
         .await
@@ -81,6 +81,44 @@ pub async fn fetch_latest(
     let sig = String::from_utf8(sig_bytes).map_err(|_| sig_invalid("signature is not text"))?;
     verify(pubkey, &sig, &manifest_bytes)?;
     serde_json::from_slice(&manifest_bytes).map_err(|e| unavailable(format!("manifest: {e}")))
+}
+
+/// The parsed `url` stays under `folder`: same scheme, host and port, and the path segments of
+/// the folder are a prefix of its own, with no `.` or `..` (encoded or not).
+fn is_inside(folder: &str, url: &str) -> bool {
+    let (Ok(folder), Ok(url)) = (url::Url::parse(folder), url::Url::parse(url)) else {
+        return false;
+    };
+    if folder.scheme() != url.scheme()
+        || folder.host_str() != url.host_str()
+        || folder.port_or_known_default() != url.port_or_known_default()
+        || url.query().is_some()
+        || !url.username().is_empty()
+    {
+        return false;
+    }
+    let segments = |u: &url::Url| -> Option<Vec<String>> {
+        Some(u.path_segments()?.map(String::from).collect())
+    };
+    let (Some(base), Some(got)) = (segments(&folder), segments(&url)) else {
+        return false;
+    };
+    // `folder` ends with `/`, so its last segment is empty.
+    let base = &base[..base.len() - 1];
+    got.len() > base.len()
+        && got[..base.len()] == *base
+        && got[base.len()..].iter().all(|s| {
+            let lower = s.to_ascii_lowercase();
+            !matches!(
+                lower.as_str(),
+                "" | "." | ".." | "%2e" | "%2e%2e" | ".%2e" | "%2e."
+            ) && !lower.contains("%2f")
+                && !lower.contains("%5c")
+        })
+}
+
+pub fn is_prerelease(v: &str) -> bool {
+    semver::Version::parse(v.trim().trim_start_matches('v')).is_ok_and(|v| !v.pre.is_empty())
 }
 
 fn decode_text(b64: &str) -> Result<String, AdminError> {

@@ -165,15 +165,14 @@ fn forget_waits_for_a_running_operation() {
 }
 
 #[test]
-fn install_finish_ends_the_install_and_writes_the_journal() {
+fn install_finish_writes_no_journal_entry() {
     let dir = tempfile::tempdir().unwrap();
     let (s, _) = state(&dir);
     let id = servers::install_start_impl(&s, Place::Vps, "Uno", Some(vps())).unwrap();
     servers::install_finish_impl(&s, &id).unwrap();
     let r = s.store.get(&id).unwrap();
     assert!(r.install.is_none());
-    assert_eq!(r.journal.len(), 1);
-    assert_eq!(r.journal[0].kind, JournalKind::Installed);
+    assert!(r.journal.is_empty());
     assert_eq!(
         servers::install_finish_impl(&s, &"nope".to_string())
             .unwrap_err()

@@ -54,10 +54,23 @@ describe('shapes fixture covers the string unions', () => {
     ['StepId', values('ProgressEvent', 'step')],
     ['ErrorCode', new Set([...values('CmdError', 'code'), ...values('OpOutcome', 'error')])],
     ['JournalKind', values('ServerSummary', '', (e) => (e.journal as { kind: string }[]).map((j) => j.kind))],
-    ['GoogleState', values('GoogleKeyInfo', 'status')],
+    ['GoogleState', new Set([...values('GoogleKeyInfo', 'status'), ...values('StatusSnapshot', '', (e) => [(e.facts as { google: string }).google])])],
+    ['Tone', new Set([...values('StatusSnapshot', 'tone'), ...values('ServerSummary', '', (e) => [(e.status as { tone: string } | null)?.tone])])],
+    ['Place', new Set([...values('ServerSummary', 'place'), ...values('Checks', 'place')])],
+    ['Channel', new Set([...values('ServerSummary', 'channel'), ...values('ReleaseInfo', 'channel')])],
+    ['Role', new Set([...values('Person', 'role'), ...values('Invite', 'role')])],
+    ['HeadlineKey', values('StatusSnapshot', '', (e) => [(e.headline as { key: string }).key])],
+    ['ProblemId', values('StatusSnapshot', '', (e) => (e.problems as { id: string }[]).map((p) => p.id))],
+    ['ActionId', values('StatusSnapshot', '', (e) => (e.problems as { action: string }[]).map((p) => p.action))],
+    ['CheckId', values('Checks', '', (e) => (e.items as { id: string }[]).map((i) => i.id))],
+    ['CheckFix', values('Checks', '', (e) => (e.items as { fix: string }[]).map((i) => i.fix))],
+    ['KeyStatus', values('GoogleKeySave', 'status')],
   ];
   it.each(cases)('has every value of %s', (name, found) => {
     for (const v of literals(name)) expect(found.has(v), `${name} ${v}`).toBe(true);
+  });
+  it('has every result of HistoryEntry', () => {
+    expect([...values('HistoryEntry', 'result')].sort()).toEqual(['external', 'failed', 'ok', 'rolledBack']);
   });
   it('has every Role and the arm64 arch', () => {
     const roles = new Set([...values('Person', 'role'), ...values('Invite', 'role')]);

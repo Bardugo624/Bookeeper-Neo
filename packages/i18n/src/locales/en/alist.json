@@ -39,6 +39,7 @@
     "thisComputer": "This computer",
     "checking": "Checking…",
     "checked": "Checked {when}",
+    "checkedNow": "Checked just now",
     "link": "{name}, {state}",
     "updateTo": "Update to {version}",
     "news": "What’s new",

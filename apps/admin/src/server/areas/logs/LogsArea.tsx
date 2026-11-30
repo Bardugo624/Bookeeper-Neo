@@ -122,18 +122,20 @@ function Logs({ server }: { server: ServerSummary }) {
           ]}
         />
         {hasCaddy ? (
-          <PillTabs
-            size="sm"
-            variant="segmented"
-            label={t('aserver.logs.sourceFilter')}
-            value={source}
-            // A pressed source is pressed again to let go: no source picked shows both.
-            onChange={(v) => setSource((prev) => (prev === v ? '' : (v as Source)))}
-            items={[
-              { id: 'server', label: t('aserver.logs.server') },
-              { id: 'caddy', label: t('aserver.logs.caddy') },
-            ]}
-          />
+          <div role="group" aria-label={t('aserver.logs.sourceFilter')} className={styles.sources}>
+            {(['server', 'caddy'] as const).map((id) => (
+              // Both read as pressed while both are shown; a pressed source is pressed again to let go.
+              <button
+                key={id}
+                type="button"
+                className={styles.source}
+                aria-pressed={source === '' || source === id}
+                onClick={() => setSource((prev) => (prev === id ? '' : id))}
+              >
+                {t(`aserver.logs.${id}`)}
+              </button>
+            ))}
+          </div>
         ) : null}
         <div className={styles.search}>
           <Input type="search" value={query} placeholder={t('aserver.logs.search')} aria-label={t('aserver.logs.search')} onChange={(e) => setQuery(e.target.value)} />

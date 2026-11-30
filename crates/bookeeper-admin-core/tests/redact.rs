@@ -53,3 +53,15 @@ fn ordinary_text_is_untouched() {
         "Authorization: ‹segreto›"
     );
 }
+
+#[test]
+fn authorization_hides_only_the_value() {
+    assert_eq!(
+        redact("curl -H 'Authorization: Bearer x' https://host/api", &[]),
+        "curl -H 'Authorization: ‹segreto›' https://host/api"
+    );
+    assert_eq!(
+        redact("Authorization: Basic dXNlcjpwdw== tail", &[]),
+        "Authorization: ‹segreto› tail"
+    );
+}

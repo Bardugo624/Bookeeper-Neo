@@ -175,8 +175,18 @@
       "text": "The update to {to} didn’t work: the server went back to {from} with the database as it was."
     },
     "certExpiring": {
-      "title": "The certificate is about to expire",
-      "text": "The renewal didn’t start by itself. Try again, or see why."
+      "title": {
+        "one": "The HTTPS certificate expires in 1 day",
+        "other": "The HTTPS certificate expires in {days} days"
+      },
+      "text": "Caddy will renew it by itself in the next few days. If it doesn’t, I’ll tell you here.",
+      "reason": {
+        "port80": "Caddy is trying to renew it, but Let’s Encrypt can’t reach the VPS on port 80.",
+        "dns": "Caddy is trying to renew it, but the domain no longer points to this VPS.",
+        "other": "Caddy is trying to renew it and failing. The reason is in Domain and HTTPS.",
+        "renewing": "Caddy will renew it by itself in the next few days. If it doesn’t, I’ll tell you here.",
+        "external": "The web server that manages the domain renews it, not Bookeeper Admin."
+      }
     },
     "googleInvalid": {
       "title": "The Google Books key is no longer valid",
@@ -235,7 +245,7 @@
     "server": "Server",
     "runningSince": "On for {duration} · {version}",
     "https": "HTTPS",
-    "httpsUntil": "Valid until {date}",
+    "httpsUntil": "valid until {date}",
     "disk": "Disk",
     "diskFree": "{free} free of {total}",
     "google": "Google Books",
@@ -259,7 +269,7 @@
   },
   "roles": {
     "owner": "Owner",
-    "admin": "Administrator",
+    "admin": "Admin",
     "member": "Member",
     "guest": "Guest"
   }

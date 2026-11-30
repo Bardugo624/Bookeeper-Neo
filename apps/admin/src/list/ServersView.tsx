@@ -8,12 +8,14 @@ import { FirstRun } from './FirstRun';
 import { ServerCard } from './ServerCard';
 import styles from './ServersView.module.css';
 import { summaryLine } from './summary';
+import { useNow } from './useNow';
 
 /** «I tuoi server»: the cards in alphabetical order, the dashed box last; the first run when there are none. */
 export function ServersView() {
   const t = useT();
   const locale = useLocale();
   const { status, servers, reload } = useServers();
+  const now = useNow();
   const [working, setWorking] = useState<ReadonlySet<ServerId>>(new Set());
 
   const onWorkingChange = useCallback((id: ServerId, on: boolean) => {
@@ -54,7 +56,7 @@ export function ServersView() {
 
   return (
     <div className={styles.page}>
-      <PageTitle title={t('alist.title')} subtitle={summaryLine(servers, working, t)} />
+      <PageTitle title={t('alist.title')} subtitle={summaryLine(servers, working, t, now)} />
       <div className={styles.grid}>
         {sorted.map((server) => (
           <ServerCard key={server.id} server={server} onWorkingChange={onWorkingChange} />

@@ -32,19 +32,6 @@
       "other": "{count} dispositivi"
     },
     "never": "mai",
-    "seenToday": "oggi",
-    "seenDays": {
-      "one": "{count} giorno fa",
-      "other": "{count} giorni fa"
-    },
-    "seenWeeks": {
-      "one": "{count} settimana fa",
-      "other": "{count} settimane fa"
-    },
-    "seenMonths": {
-      "one": "{count} mese fa",
-      "other": "{count} mesi fa"
-    },
     "menu": "Altro su {name}",
     "changeRole": "Cambia ruolo",
     "changeRoleTitle": "Cambia il ruolo di {name}",

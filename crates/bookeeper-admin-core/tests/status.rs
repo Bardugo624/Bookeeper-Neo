@@ -15,6 +15,7 @@ fn base() -> Probe {
         rollback_failed: None,
         cert_not_after: Some("2027-02-01T00:00:00Z".into()),
         cert_renew_error: false,
+        cert_reason: None,
         cert_managed_by_admin: true,
         google: GoogleState::Active,
         disk: Some((50 << 30, 100 << 30)),
@@ -158,7 +159,7 @@ fn row10_cert_expiring() {
     });
     let (pr, h) = one(&s);
     assert_eq!(h, HeadlineKey::CertExpiring);
-    assert_eq!(pr.params, [p("days", 9i64)].into());
+    assert_eq!(pr.params, [p("days", 9i64), p("reason", "renewing")].into());
     assert_eq!(pr.action, Some(ActionId::RetryRenewal));
     // 14 days exactly is not yet a problem.
     let s = compute(&Probe {
@@ -304,4 +305,31 @@ fn facts_copy_the_probe() {
     assert_eq!(f.pending_invites, Some(1));
     assert_eq!(f.ssh, Some(SshState::ThisKey));
     assert_eq!(f.last_answer.as_deref(), Some("2026-12-01T09:59:00Z"));
+}
+
+#[test]
+fn cert_expiring_carries_days_and_reason() {
+    let near = || Probe {
+        cert_not_after: Some("2026-12-10T10:00:00Z".into()),
+        ..base()
+    };
+    let reason = |p: Probe| compute(&p).problems[0].params["reason"].clone();
+    assert_eq!(reason(near()), Param::Text("renewing".into()));
+    for r in ["port80", "dns", "other"] {
+        let p = Probe {
+            cert_reason: Some(r.into()),
+            ..near()
+        };
+        assert_eq!(reason(p), Param::Text(r.into()));
+    }
+    let p = Probe {
+        cert_managed_by_admin: false,
+        cert_reason: Some("dns".into()),
+        ..near()
+    };
+    assert_eq!(reason(p), Param::Text("external".into()));
+    assert_eq!(
+        compute(&near()).problems[0].params["days"],
+        Param::from(9i64)
+    );
 }

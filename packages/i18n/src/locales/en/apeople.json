@@ -32,19 +32,6 @@
       "other": "{count} devices"
     },
     "never": "never",
-    "seenToday": "today",
-    "seenDays": {
-      "one": "{count} day ago",
-      "other": "{count} days ago"
-    },
-    "seenWeeks": {
-      "one": "{count} week ago",
-      "other": "{count} weeks ago"
-    },
-    "seenMonths": {
-      "one": "{count} month ago",
-      "other": "{count} months ago"
-    },
     "menu": "More about {name}",
     "changeRole": "Change role",
     "changeRoleTitle": "Change {name}’s role",

@@ -34,6 +34,7 @@ export function AccessArea() {
   const [password, setPassword] = useState('');
   const [keyPath, setKeyPath] = useState<string | null>(null);
   const [passphrase, setPassphrase] = useState('');
+  const [passphraseError, setPassphraseError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -70,6 +71,8 @@ export function AccessArea() {
     }
     if (!path) return;
     setKeyPath(path);
+    setPassphrase('');
+    setPassphraseError(null);
     await tryKeyFile(path, null);
   }
 
@@ -79,12 +82,13 @@ export function AccessArea() {
       await bridge.sshUseKeyFile(id, path, phrase);
       setModal(null);
       setPassphrase('');
+      setPassphraseError(null);
       await refresh();
     } catch (e) {
       const code = asAdminError(e).code;
       if (code === 'ssh_key_passphrase') {
-        // The sentence of the dialog says what's wrong when a phrase was already tried.
-        if (phrase !== null) setError(t('admin.errors.ssh_key_passphrase'));
+        // A phrase that was already tried is wrong: the sentence goes in the dialog, under the field.
+        setPassphraseError(phrase !== null ? t('admin.errors.ssh_key_passphrase') : null);
         setModal('passphrase');
       } else {
         setModal(null);
@@ -259,7 +263,7 @@ export function AccessArea() {
           </>
         }
       >
-        <Field label={t('apeople.access.passphrase')}>
+        <Field label={t('apeople.access.passphrase')} error={passphraseError ?? undefined}>
           <Input type="password" autoComplete="off" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
         </Field>
       </Dialog>

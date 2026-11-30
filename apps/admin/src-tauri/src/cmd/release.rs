@@ -32,7 +32,7 @@ pub fn manifest_url(base: &str, channel: Channel) -> String {
 
 /// On `stable` only stable releases count; on `beta` any later one does.
 pub fn is_update(current: &str, remote: &str, channel: Channel) -> bool {
-    if channel == Channel::Stable && remote.contains('-') {
+    if channel == Channel::Stable && release::is_prerelease(remote) {
         return false;
     }
     release::is_newer(remote, current)
@@ -144,5 +144,12 @@ mod tests {
         assert!(!is_update("2.5.0", "2.6.0-beta.1", Channel::Stable));
         assert!(is_update("2.5.0", "2.6.0-beta.1", Channel::Beta));
         assert!(is_update("2.6.0-beta.1", "2.6.0", Channel::Stable));
+    }
+
+    #[test]
+    fn build_metadata_is_not_a_prerelease() {
+        assert!(is_update("2.5.0", "2.6.0+build-5", Channel::Stable));
+        assert!(is_update("2.5.0", "2.6.0-1+x", Channel::Beta));
+        assert!(!is_update("2.5.0", "2.6.0-rc.1", Channel::Stable));
     }
 }

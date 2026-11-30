@@ -8,7 +8,7 @@
       "name": "Google Books",
       "keyEnd": "chiave …{last4}",
       "phrase": {
-        "invalid": "Google risponde “chiave non valida”. Le ricerche usano le altre fonti, ma trovano meno copertine.",
+        "invalid": "Google risponde «chiave non valida». Le ricerche usano le altre fonti, ma trovano meno copertine.",
         "quota": "Le ricerche usano le altre fonti. La quota torna domani.",
         "active": "Google Books risponde.",
         "none": "Senza chiave, Bookeeper usa le altre fonti."
@@ -22,6 +22,8 @@
       "forceSave": "Salva lo stesso",
       "remove": "Togli la chiave",
       "result": {
+        "forced": "Salvata senza prova: Google non rispondeva.",
+        "removeFailed": "Non sono riuscito a togliere la chiave.",
         "ok": "Provata e salvata.",
         "quota": "Salvata. Google ha finito la quota di oggi: la chiave è giusta.",
         "invalid_key": "Google dice che non vale: non l’ho salvata.",
@@ -45,6 +47,13 @@
         "bnf": "BnF, Biblioteca nazionale francese",
         "bne": "BNE, Biblioteca nazionale spagnola"
       },
+      "short": {
+        "loc": "Library of Congress",
+        "dnb": "DNB",
+        "bnf": "BnF",
+        "bne": "BNE"
+      },
+      "answerPlural": "rispondono",
       "answers": "risponde",
       "answersIn": "risponde · {time}",
       "noAnswer": "non risponde",

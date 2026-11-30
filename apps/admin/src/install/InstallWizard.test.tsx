@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { AdminError } from '../bridge/errors';
 import { createMockBridge, emptyMockData, SCENARIOS, type MockData } from '../bridge/mock';
 import type { Checks, MockScript } from '../bridge';
-import { LOCAL_ORDER, VPS, VPS_ORDER, halfInstalled, vpsData } from './fixtures';
+import { LOCAL_ORDER, VPS, VPS_ORDER, allGood, halfInstalled, vpsData } from './fixtures';
 import { renderWizard } from './harness';
 
 const calls = (h: { bridge: { calls: Array<{ method: string; args: unknown[] }> } }, method: string) =>
@@ -474,5 +475,42 @@ describe('InstallWizard', () => {
   it('says the server is not there when the route names an unknown one', async () => {
     renderWizard('/add/nessuno');
     expect(await screen.findByText('Non trovo questo server')).toBeInTheDocument();
+  });
+
+  it('install_steps_show_their_facts', async () => {
+    renderWizard('/add/vps-1', SCENARIOS.installing!.data);
+    expect(await screen.findByText('31 di 41 MB')).toBeInTheDocument();
+    expect(screen.getByText('/opt/bookeeper')).toBeInTheDocument();
+  });
+
+  it('the_reminder_hides_once_the_invite_is_used', async () => {
+    const open = renderWizard('/add/vps-1', vpsData('done'));
+    expect(await screen.findByText(/Il primo invito non è ancora stato usato/)).toBeInTheDocument();
+    expect(calls(open, 'ownerInvite')[0]?.args).toEqual(['vps-1', false]);
+    open.unmount();
+    const data = vpsData('done');
+    data.errors = { ownerInvite: 'setup_closed' };
+    const h = renderWizard('/add/vps-1', data);
+    await screen.findByText('Vai al server');
+    await waitFor(() => expect(calls(h, 'ownerInvite')).toHaveLength(1));
+    expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument();
+  });
+
+  it('the_dialog_says_the_library_exists_on_setup_closed', async () => {
+    const user = userEvent.setup();
+    const bridge = createMockBridge({ ...emptyMockData(), ...vpsData('done') });
+    const invite = bridge.ownerInvite;
+    let first = true;
+    bridge.ownerInvite = async (...a) => {
+      if (first) {
+        first = false;
+        return invite(...a);
+      }
+      throw new AdminError('setup_closed');
+    };
+    renderWizard('/add/vps-1', {}, bridge);
+    await user.click(await screen.findByRole('button', { name: /Mostra/ }));
+    expect(await screen.findByText(/La libreria è già stata creata/)).toBeInTheDocument();
+    expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument();
   });
 });

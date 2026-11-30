@@ -13,8 +13,9 @@ use std::sync::{Arc, Mutex};
 pub struct HostPool {
     /// One connection per VPS.
     connections: Mutex<HashMap<ServerId, Arc<SshHost>>>,
-    /// One connection is opened at a time: two commands that need it do not make two.
-    opening: tokio::sync::Mutex<()>,
+    /// One connection is opened at a time per server: two commands that need it do not make
+    /// two, and a VPS that is off does not hold the others.
+    opening: Mutex<HashMap<ServerId, Arc<tokio::sync::Mutex<()>>>>,
 }
 
 /// Whether commands on this host need `sudo -n`: no for root, yes for a user that has it
@@ -81,7 +82,14 @@ impl HostPool {
                 if let Some(h) = self.cached(id) {
                     return Ok(h);
                 }
-                let _opening = self.opening.lock().await;
+                let gate = self
+                    .opening
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .entry(id.clone())
+                    .or_default()
+                    .clone();
+                let _opening = gate.lock().await;
                 if let Some(h) = self.cached(id) {
                     return Ok(h);
                 }

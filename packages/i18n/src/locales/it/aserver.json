@@ -115,8 +115,7 @@
       "reasonTimeout": "Il server nuovo non ha risposto entro 90 secondi."
     },
     "rollbackFailed": {
-      "text": "Il server è spento. La copia del database è in snapshots/pre-{to}.sqlite.",
-      "textNoCopy": "Il server è spento. La copia del database è al sicuro."
+      "text": "Il server è spento. La copia del database è al sicuro sul server, nella cartella snapshots."
     },
     "failed": {
       "title": "L’aggiornamento non è partito"

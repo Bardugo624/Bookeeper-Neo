@@ -207,6 +207,9 @@
       "certificate": "Waiting for the certificate for {domain}",
       "health": "Checking that it answers"
     },
+    "dir": {
+      "vps": "/opt/bookeeper"
+    },
     "megabytes": "{done} of {total} MB",
     "failed": "It didn’t work",
     "retry": "Try again",
@@ -216,6 +219,7 @@
   "invite": {
     "title": "The first invitation",
     "sentence": "Whoever opens it creates the library and becomes its owner: they can invite the others and decide who does what.",
+    "libraryExists": "The library has already been created: the invitation was used.",
     "loading": "Preparing the invitation…",
     "qr": "QR code of the owner’s invitation",
     "heading": "Owner’s invitation",
