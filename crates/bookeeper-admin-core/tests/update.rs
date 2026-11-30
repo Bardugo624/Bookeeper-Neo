@@ -313,6 +313,25 @@ async fn a_health_timeout_rolls_back_and_restores_the_snapshot() {
 }
 
 #[tokio::test]
+async fn a_retry_after_a_rollback_uses_a_new_snapshot_name() {
+    let rig = Rig::new(layout(false), vec![Ok("2.5.0")]);
+    rig.script();
+    let first = run(&rig.ctx(), "2.6.0").await;
+    assert!(!first.ok && first.rolled_back);
+    let before = rig.host.commands().len();
+    let _ = run(&rig.ctx(), "2.6.0").await;
+    let cmds = rig.host.commands();
+    let snap = cmds[before..]
+        .iter()
+        .find(|c| c.contains(" snapshot --to "))
+        .expect("snapshot again");
+    assert!(
+        snap.contains("/data/snapshots/pre-2.6.0-1.sqlite"),
+        "{snap}"
+    );
+}
+
+#[tokio::test]
 async fn a_failed_rollback_is_reported_and_retryable() {
     let rig = Rig::new(layout(false), vec![Ok("2.5.0")]);
     let c = rig.compose();

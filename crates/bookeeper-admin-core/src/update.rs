@@ -110,8 +110,21 @@ fn same_version(a: &str, b: &str) -> bool {
     a.trim().trim_start_matches('v') == b.trim().trim_start_matches('v')
 }
 
-fn snapshot_path(version: &str) -> String {
-    format!("/data/snapshots/pre-{version}.sqlite")
+/// The copy of this attempt. The server refuses a file that is there (and its image has no
+/// `rm`), so an update tried again after a way back, which leaves the first copy, gets a
+/// number: `pre-<v>.sqlite`, then `pre-<v>-1.sqlite`, and so on.
+fn snapshot_path(ctx: &UpdateCtx<'_>, version: &str) -> String {
+    let before = ctx.store.get(&ctx.id).map_or(0, |rec| {
+        rec.history
+            .iter()
+            .filter(|h| same_version(&h.to, version))
+            .count()
+    });
+    if before == 0 {
+        format!("/data/snapshots/pre-{version}.sqlite")
+    } else {
+        format!("/data/snapshots/pre-{version}-{before}.sqlite")
+    }
 }
 
 fn version_tag(version: &str) -> String {
@@ -263,7 +276,7 @@ pub async fn run(ctx: &UpdateCtx<'_>, version: &str) -> OpOutcome {
 async fn run_inner(ctx: &UpdateCtx<'_>, version: &str) -> Result<OpOutcome, Fail> {
     let rec = record(ctx).map_err(Fail::none)?;
     let layout = layout_of(&rec).map_err(Fail::none)?;
-    let version = version.trim();
+    let version = version.trim().trim_start_matches('v');
 
     let resume = rec
         .operation
@@ -417,14 +430,9 @@ async fn run_inner(ctx: &UpdateCtx<'_>, version: &str) -> Result<OpOutcome, Fail
             }
         }
 
-        let snapshot = snapshot_path(version);
+        let snapshot = snapshot_path(ctx, version);
         step!(StepId::Snapshot, {
             async {
-                // The server refuses a file that is there: a resumed step starts clean.
-                if resume.is_some() {
-                    let rm = compose.cmd(&["exec", "-T", &layout.service, "rm", "-f", &snapshot]);
-                    let _ = run_logged(ctx.host, ctx.sink, &ctx.id, op, &rm).await;
-                }
                 let cmd = compose.cmd(&[
                     "exec",
                     "-T",
@@ -436,37 +444,51 @@ async fn run_inner(ctx: &UpdateCtx<'_>, version: &str) -> Result<OpOutcome, Fail
                     "--keep",
                     "3",
                 ]);
-                ctx.logged(op, &cmd.timeout(LONG)).await.map(|_| ())
+                match ctx.logged(op, &cmd.timeout(LONG)).await {
+                    Ok(_) => Ok(()),
+                    // A resumed step finds the copy it made before Admin closed.
+                    Err(e)
+                        if resume.is_some()
+                            && e.detail().is_some_and(|d| d.contains("esiste già")) =>
+                    {
+                        Ok(())
+                    }
+                    Err(e) => Err(e),
+                }
             }
             .await
             .map_err(|e| Fail::plain(e, StepId::Snapshot))
         });
 
-        step!(StepId::Switch, {
-            async {
-                let inspect = Cmd::new("docker")
-                    .args(&["image", "inspect", "-f", "{{.Id}}", &layout.image_ref])
-                    .sudo(sudo);
-                let out = ctx
-                    .logged(op, &inspect)
-                    .await
-                    .map_err(|e| Fail::plain(e, StepId::Switch))?;
+        // The old image gets its label before the switch is written down: a failure here
+        // leaves the step at the snapshot, so a retry does it again instead of going back.
+        {
+            let inspect = Cmd::new("docker")
+                .args(&["image", "inspect", "-f", "{{.Id}}", &layout.image_ref])
+                .sudo(sudo);
+            let prepared: Result<(), AdminError> = async {
+                let out = ctx.logged(op, &inspect).await?;
                 let image_id = out.stdout.trim().to_string();
                 if image_id.is_empty() {
-                    return Err(Fail::plain(
-                        AdminError::new(
-                            ErrorCode::CommandFailed,
-                            Some("docker did not say the id of the image".into()),
-                        ),
-                        StepId::Switch,
+                    return Err(AdminError::new(
+                        ErrorCode::CommandFailed,
+                        Some("docker did not say the id of the image".into()),
                     ));
                 }
                 let keep = Cmd::new("docker")
                     .args(&["tag", &image_id, PREVIOUS])
                     .sudo(sudo);
-                ctx.logged(op, &keep)
-                    .await
-                    .map_err(|e| Fail::plain(e, StepId::Switch))?;
+                ctx.logged(op, &keep).await.map(|_| ())
+            }
+            .await;
+            if let Err(e) = prepared {
+                ctx.event(op, StepId::Switch, StepState::Failed);
+                return Err(Fail::plain(e, StepId::Switch));
+            }
+        }
+
+        step!(StepId::Switch, {
+            async {
                 // From here on the old image is safe: a failure goes back.
                 let to_fail = |e| Fail {
                     error: e,
@@ -648,7 +670,7 @@ async fn rollback(
     let compose = Compose { layout };
     let sudo = layout.sudo;
     let start = rank(&ROLLBACK_ORDER, first);
-    let snapshot = snapshot_path(&job.to);
+    let snapshot = snapshot_path(ctx, &job.to);
 
     for (i, step) in ROLLBACK_ORDER.iter().copied().enumerate() {
         if i < start {
@@ -696,7 +718,7 @@ async fn rollback(
             Err(e) => {
                 ctx.event(op, step, StepState::Failed);
                 tracing::warn!(code = ?e.code(), ?step, "rollback stopped");
-                ctx.refresh_status(None, None, None, Some(job.to.clone()));
+                ctx.refresh_status(None, None, None, job.from.clone());
                 return OpOutcome::failed(e.code(), Some(step), false, e.detail());
             }
         }
