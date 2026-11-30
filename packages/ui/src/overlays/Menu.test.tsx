@@ -1,6 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+const seen: Array<Record<string, unknown>> = [];
+vi.mock('radix-ui', async (orig) => {
+  const mod = await orig<typeof import('radix-ui')>();
+  const Content = mod.DropdownMenu.Content;
+  const Spy = (props: Record<string, unknown>) => {
+    seen.push(props);
+    return <Content {...(props as object)} />;
+  };
+  return { ...mod, DropdownMenu: { ...mod.DropdownMenu, Content: Spy } };
+});
 import './polyfills';
 import { Menu } from './Menu';
 
@@ -105,4 +115,20 @@ it('shows a secondary text after the label and keeps the indent of an item with 
   expect(a.querySelector('svg')).not.toBeNull();
   expect(b.querySelector('svg')).toBeNull();
   expect(b.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+});
+
+it('collision_boundary_is_passed_to_the_content', async () => {
+  const user = userEvent.setup();
+  const boundary = document.createElement('div');
+  seen.length = 0;
+  const { unmount } = render(<Menu trigger={<button>Actions</button>} collisionBoundary={boundary} items={[{ id: 'a', label: 'A', onSelect: vi.fn() }]} />);
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  await screen.findByRole('menu');
+  expect(seen.at(-1)?.collisionBoundary).toBe(boundary);
+  unmount();
+  seen.length = 0;
+  render(<Menu trigger={<button>Actions</button>} items={[{ id: 'a', label: 'A', onSelect: vi.fn() }]} />);
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  await screen.findByRole('menu');
+  expect('collisionBoundary' in (seen.at(-1) ?? {})).toBe(false);
 });
