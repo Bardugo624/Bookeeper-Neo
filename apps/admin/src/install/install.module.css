@@ -1,0 +1,619 @@
+/* The wizard: the steps on the left (232 px), the panel of the step on the right. */
+.wizard {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100%;
+  border-top: 1px solid var(--bk-border);
+}
+
+.side {
+  padding: 28px 24px;
+  border-right: 1px solid var(--bk-border);
+  overflow: auto;
+}
+
+.sideTitle {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--bk-text-strong);
+}
+
+.sideSub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--bk-text-faint);
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  font-size: 14px;
+  color: var(--bk-text-muted);
+}
+
+.stepItem[aria-current='step'] {
+  color: var(--bk-text-strong);
+  font-weight: 600;
+}
+
+.num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--bk-border-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.num[data-state='done'] {
+  box-shadow: none;
+  background: var(--bk-ok-bg);
+  color: var(--bk-ok-strong);
+}
+
+.num[data-state='current'] {
+  box-shadow: none;
+  background: var(--bk-primary-fill);
+  color: var(--bk-on-primary);
+  font-weight: 600;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 36px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* Room for the focus ring of the controls the scroll area would clip. */
+  margin: 0 -4px;
+  padding: 4px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--bk-text-strong);
+}
+
+.sentence {
+  margin: 6px 0 20px;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bk-text-muted);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.md {
+  max-width: 620px;
+}
+
+.lg {
+  max-width: 660px;
+}
+
+.xl {
+  max-width: 816px;
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.footRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.footNote {
+  font-size: 13px;
+  color: var(--bk-text-faint);
+}
+
+/* Choice cards. */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.card {
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius);
+  background: var(--bk-surface);
+}
+
+.card[data-checked='true'] {
+  border-color: var(--bk-accent-control);
+  background: var(--bk-accent-surface);
+  box-shadow: 0 0 0 1px var(--bk-accent-control);
+}
+
+.card:has(:focus-visible) {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 2px;
+}
+
+.card[data-disabled='true'] {
+  background: var(--bk-inset);
+  color: var(--bk-text-faint);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.card[data-disabled='true'] .cardHead {
+  cursor: not-allowed;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--bk-border-strong);
+  background: var(--bk-surface);
+}
+
+.radio:checked + .dot {
+  box-shadow: inset 0 0 0 5px var(--bk-accent-control);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.card[data-disabled='true'] .cardTitle {
+  color: var(--bk-text-muted);
+}
+
+.cardDesc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bk-text-muted);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px 44px;
+}
+
+/* The two big cards of «Dove». */
+.places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.places .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.places .cardHead {
+  flex: 1;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.fieldsTwo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bk-text-muted);
+}
+
+/* A line under a field: a tick or a warning. */
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.verdict[data-tone='ok'] {
+  color: var(--bk-ok-strong);
+}
+
+.verdict[data-tone='warn'] {
+  color: var(--bk-warn-strong);
+}
+
+.verdict[data-tone='quiet'] {
+  color: var(--bk-text-muted);
+}
+
+.verdictIcon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+}
+
+.mono {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--bk-radius-sm);
+  background: var(--bk-inset);
+  color: var(--bk-text-strong);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* The rows of the checks, and of the installation. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card whose rows run edge to edge: doubled class to win over the card's own padding. */
+.panelRows.panelRows {
+  padding: 4px 20px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--bk-border);
+  font-size: 14px;
+  color: var(--bk-text);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowIcon {
+  flex: none;
+  display: inline-flex;
+}
+
+.rowIcon[data-state='ok'] {
+  color: var(--bk-ok-strong);
+}
+
+.rowIcon[data-state='problem'],
+.rowIcon[data-state='unknown'] {
+  color: var(--bk-warn-strong);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowValue {
+  color: var(--bk-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The amber box of the problem that matters most. */
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--bk-radius);
+  background: var(--bk-warn-bg);
+  color: var(--bk-text);
+}
+
+.problemTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bk-warn-strong);
+}
+
+.problemText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* The soft note: «Il proprietario sei tu?» and the invitation reminder. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--bk-radius);
+  background: var(--bk-accent-surface);
+  color: var(--bk-on-accent-surface);
+  font-size: 14px;
+}
+
+.noteText {
+  flex: 1;
+  min-width: 0;
+}
+
+.noteIcon {
+  flex: none;
+  display: inline-flex;
+}
+
+.linkButton {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--bk-accent-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+/* The invitation. */
+.invite {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+}
+
+.qr {
+  flex: none;
+  padding: 8px;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius);
+  /* A QR needs a light ground in both themes; --bk-on-primary is white in both. */
+  background: var(--bk-on-primary);
+}
+
+.qr svg {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+
+.inviteText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.inviteText > :first-child {
+  align-self: stretch;
+}
+
+.inviteHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bk-text-strong);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-warn-strong);
+}
+
+.below {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionGap {
+  margin-top: 4px;
+}
+
+/* «Fatto» and the end of the connection: one column, no steps. */
+.finish {
+  height: 100%;
+  overflow: auto;
+  border-top: 1px solid var(--bk-border);
+}
+
+.finishInner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 44px 24px;
+}
+
+.finishMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bk-ok-bg);
+  color: var(--bk-ok-strong);
+}
+
+.finishTitle {
+  margin: 8px 0 0;
+  font-family: var(--bk-font-serif);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--bk-text-strong);
+}
+
+.finishSentence {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--bk-text-muted);
+}
+
+.finishActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.card2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bk-text-strong);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.facts dt {
+  color: var(--bk-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--bk-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--bk-text-muted);
+}
+
+@media (max-width: 960px) {
+  .panel {
+    padding: 24px 28px;
+  }
+
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
