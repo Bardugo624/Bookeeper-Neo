@@ -126,9 +126,11 @@ interface OpState {
   lines: TechLine[];
   /** How many lines had arrived when the last run finished: later ones belong to the next run. */
   mark: number;
+  /** The operation this run replaced: its late lines are not this run's. */
+  prev: OpKind | null;
 }
 
-const EMPTY_OP: OpState = { op: null, steps: [], lines: [], mark: 0 };
+const EMPTY_OP: OpState = { op: null, steps: [], lines: [], mark: 0, prev: null };
 
 /** The events of the operation running on server `id`: other servers' events are ignored. */
 export function useLiveOp(id: ServerId): LiveOp {
@@ -153,12 +155,12 @@ export function useLiveOp(id: ServerId): LiveOp {
           const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
           const again = finished && s.steps.some((x) => x.step === e.step);
           const fresh = (s.op !== null && s.op !== e.op) || again;
-          const base: OpState = fresh ? { ...EMPTY_OP, op: e.op, lines: finished ? s.lines.slice(s.mark) : [] } : s;
+          const base: OpState = fresh ? { ...EMPTY_OP, op: e.op, prev: s.op !== null && s.op !== e.op ? s.op : s.prev, lines: finished ? s.lines.slice(s.mark).filter((l) => l.op === e.op) : [] } : s;
           const steps = base.steps.some((x) => x.step === e.step)
             ? base.steps.map((x) => (x.step === e.step ? e : x))
             : [...base.steps, e];
           const done = steps.every((x) => x.state !== 'running');
-          return { op: e.op, steps, lines: base.lines, mark: done ? base.lines.length : base.mark };
+          return { op: e.op, steps, lines: base.lines, mark: done ? base.lines.length : base.mark, prev: base.prev };
         });
       }),
     );
@@ -166,9 +168,11 @@ export function useLiveOp(id: ServerId): LiveOp {
       bridge.onTech((l) => {
         if (l.serverId !== id) return;
         setState((s) => {
-          // A line of another operation belongs to a new run: start afresh with it.
+          // A late line of the operation this run replaced goes nowhere; a line of any other
+          // operation starts a new run.
+          if (l.op !== s.op && l.op === s.prev) return s;
           const base = s.op !== null && s.op !== l.op ? EMPTY_OP : s;
-          return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark };
+          return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark, prev: s.op !== null && s.op !== l.op ? s.op : base.prev };
         });
       }),
     );
