@@ -132,13 +132,19 @@ fn clean(text: &str) -> String {
             {
                 i += 1;
             }
-        } else if rest.len() >= 14 && rest[..14].eq_ignore_ascii_case("authorization:") {
+        } else if bytes[i..]
+            .get(..14)
+            .is_some_and(|b| b.eq_ignore_ascii_case(b"authorization:"))
+        {
             out.push_str("Authorization: ‹segreto›");
             i += 14;
             while i < bytes.len() && !matches!(bytes[i], b'\n' | b'\r') {
                 i += 1;
             }
-        } else if rest.len() >= 7 && rest[..7].eq_ignore_ascii_case("bearer ") {
+        } else if bytes[i..]
+            .get(..7)
+            .is_some_and(|b| b.eq_ignore_ascii_case(b"bearer "))
+        {
             out.push_str("Bearer ‹segreto›");
             i += 7;
             while i < bytes.len() && !matches!(bytes[i], b' ' | b'\'' | b'"' | b'\n' | b'\r') {
@@ -151,4 +157,15 @@ fn clean(text: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod clean_tests {
+    use super::clean;
+
+    #[test]
+    fn non_ascii_text_does_not_panic() {
+        assert_eq!(clean("abcdefghijklm… done ✔"), "abcdefghijklm… done ✔");
+        assert_eq!(clean("Authorization: x è"), "Authorization: ‹segreto›");
+    }
 }

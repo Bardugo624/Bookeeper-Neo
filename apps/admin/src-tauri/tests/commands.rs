@@ -139,7 +139,7 @@ fn forget_removes_the_record_and_every_secret() {
         secrets.accounts(),
         vec![account(&other, SecretKind::Access)]
     );
-    assert!(!images.exists());
+    assert!(images.exists(), "the server folder stays");
     assert_eq!(
         servers::server_forget_impl(&s, &id).unwrap_err().code(),
         ErrorCode::NotFound

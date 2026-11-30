@@ -47,7 +47,7 @@ pub fn server_set_channel_impl(
     state.store.update(id, |r| r.channel = channel).map(|_| ())
 }
 
-/// Removes the record, all its secrets and what Admin downloaded for it.
+/// Removes the record and all its secrets; the server and its folder stay as they are.
 pub fn server_forget_impl(state: &AppState, id: &ServerId) -> Result<(), AdminError> {
     if state.store.get(id).is_none() {
         return Err(not_found());
@@ -55,10 +55,9 @@ pub fn server_forget_impl(state: &AppState, id: &ServerId) -> Result<(), AdminEr
     if state.ops.current(id).is_some() {
         return Err(AdminError::new(ErrorCode::Busy, None));
     }
+    secrets::forget_all(state.secrets.as_ref(), id)?;
     state.store.remove(id)?;
-    let forgotten = secrets::forget_all(state.secrets.as_ref(), id);
-    let _ = std::fs::remove_dir_all(state.data_dir.join("servers").join(id));
-    forgotten
+    Ok(())
 }
 
 /// The private IPv4 addresses of this computer, sorted.
