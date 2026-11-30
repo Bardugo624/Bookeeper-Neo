@@ -1,0 +1,89 @@
+.page {
+  width: 100%;
+  max-width: calc(720px + 48px);
+  margin: 0 auto;
+  padding: 72px 24px 40px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--bk-text-strong);
+}
+
+.intro {
+  max-width: 500px;
+  margin: 12px auto 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--bk-text-muted);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+  text-align: left;
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-lg);
+  background: var(--bk-surface);
+  box-shadow: var(--bk-shadow-1);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bk-accent-surface);
+  color: var(--bk-accent-text);
+}
+
+.wayTitle {
+  margin: 16px 0 0;
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.wayText {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--bk-text-muted);
+}
+
+.wayAction {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.connect {
+  margin: 28px 0 0;
+  font-size: 13.5px;
+  color: var(--bk-text-muted);
+}
+
+.connect a {
+  font-weight: 600;
+  color: var(--bk-accent-text);
+  text-decoration: none;
+}
+
+.connect a:hover {
+  text-decoration: underline;
+}
