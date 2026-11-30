@@ -74,6 +74,7 @@ const ICONS = {
   minimize: Minus,
   maximize: Square,
   restore: Copy,
+  copy: Copy,
   check: Check,
   pencil: Pencil,
   trash: Trash2,

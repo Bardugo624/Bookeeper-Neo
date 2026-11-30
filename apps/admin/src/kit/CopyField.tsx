@@ -40,7 +40,7 @@ export function CopyField({ value, label, size = 'md' }: CopyFieldProps) {
         <code className={styles.value} aria-label={label} title={value}>
           {value}
         </code>
-        <Button variant="ghost" size="sm" icon={copied ? 'check' : 'file'} onClick={() => void copy()} aria-live="polite">
+        <Button variant="ghost" size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()} aria-live="polite">
           {copied ? t('admin.common.copied') : t('admin.common.copy')}
         </Button>
       </div>
