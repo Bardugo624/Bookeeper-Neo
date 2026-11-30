@@ -7,11 +7,12 @@ Leggi prima `docs/forge/fase-14b/CONTRATTO.md` e `docs/forge/fase-14/CONTRATTO.m
 1. **`src/list/format.ts:33`:** con 0 minuti, «Controllato ora» / «Checked just now». Oggi dice «Controllato questo minuto».
 2. **`src/list/summary.ts:15`:** il riassunto conta gli avvisi e gli aggiornamenti anche da uno stato più vecchio di 15 minuti, mentre la scheda dice «Controllo…». Uno stato vecchio non conta, come nella scheda.
 3. **`src/list/ServerCard.tsx:90`:** se `installAbandon` fallisce, l'errore viene rilanciato dentro `void abandon()`. L'errore si mostra sulla scheda (`admin.errors.<code>`) e non si rilancia.
-4. **`src/install/DoneStep.tsx:58`:** il promemoria «Il primo invito non è ancora stato usato» dipende solo dall'account di Admin. Deve guardare se la libreria c'è:
-   - `ownerInvite(id, false)` che risponde `setup_closed` vuol dire che l'invito è stato usato;
-   - oppure `facts.people > 0` dopo `serverCheck`.
+4. **`src/install/DoneStep.tsx:58`:** il promemoria «Il primo invito non è ancora stato usato» dipende solo dall'account di Admin. Deve guardare se la libreria c'è, e lo fa con `ownerInvite(id, false)`:
+   - un rifiuto `setup_closed` vuol dire che la libreria esiste: il promemoria non compare;
+   - una risposta vuol dire che l'invito aspetta ancora.
+   - Non usare `facts.people`: il nucleo lo riempie solo quando Admin ha un account. Non serve toccare il nucleo.
 5. **L'installazione** passa a `StepList` il fatto di ogni passo, come `05`: «/opt/bookeeper» (o la cartella in casa) per `prepare`, «31 di 41 MB» per `download`. Lo stesso vale nella scheda del server che lavora, dove serve.
-6. **Le icone del primo invito** (`06`): «Invia per email» ha l'icona `mail`, e la nota «Il proprietario sei tu?» ha `user-plus`. Oggi c'è l'icona di condivisione e quella dell'utente.
+6. **Le icone del primo invito** (`06`): «Invia per email» ha l'icona `mail`, e la nota «Il proprietario sei tu?» ha `user-plus`. Oggi c'è l'icona di condivisione e quella dell'utente. Il kit non le ha: aggiungi `mail` (`Mail` di Lucide) e `userPlus` (`UserPlus`) alla mappa di `packages/ui/src/base/Icon.tsx`, con il tratto delle altre, e al suo test se elenca i nomi.
 
 ## Test
 
