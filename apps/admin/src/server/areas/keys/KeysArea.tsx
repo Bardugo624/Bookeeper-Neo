@@ -21,7 +21,7 @@ const TAG_TONE: Record<GoogleState, 'primary' | 'warn' | 'neutral'> = {
   unknown: 'neutral',
 };
 
-type Outcome = { kind: 'ok' | 'quota' | 'invalid_key' | 'unreachable' | 'failed' } | null;
+type Outcome = { kind: 'ok' | 'forced' | 'quota' | 'invalid_key' | 'unreachable' | 'failed' | 'removeFailed' } | null;
 
 function useKeysData(id: ServerId, hasAccount: boolean) {
   const bridge = useBridge();
@@ -78,7 +78,7 @@ export function KeysArea() {
     try {
       const res = await bridge.googleKeySave(id, value, force);
       if (res.saved) {
-        setOutcome({ kind: res.status === 'quota' ? 'quota' : 'ok' });
+        setOutcome({ kind: res.status === 'quota' ? 'quota' : res.status === 'unreachable' ? 'forced' : 'ok' });
         setKey('');
         await reload();
       } else if (res.status === 'unreachable') {
@@ -99,7 +99,7 @@ export function KeysArea() {
     try {
       await bridge.googleKeyRemove(id);
     } catch {
-      setOutcome({ kind: 'failed' });
+      setOutcome({ kind: 'removeFailed' });
     }
     await reload();
   };
@@ -118,6 +118,26 @@ export function KeysArea() {
     }
     return { text: t('akeys.keys.sources.answers'), warn: false };
   };
+
+  // SBN and Open Library have a row each. The others share one («rispondono») while they answer; one that is paused or failing stands out.
+  const rows: Array<{ key: string; name: string; state: { text: string; warn: boolean } | null }> = [];
+  const grouped: string[] = [];
+  for (const source of KEYLESS_SOURCES) {
+    const st = sourceState(stats?.find((x) => x.id === source));
+    const own = source === 'sbn' || source === 'open-library';
+    if (!own && st && !st.warn && stats) {
+      grouped.push(source);
+    } else {
+      rows.push({ key: source, name: t(`akeys.keys.sources.names.${source}`), state: st });
+    }
+  }
+  if (grouped.length > 0) {
+    rows.splice(2, 0, {
+      key: 'group',
+      name: grouped.map((source) => t(`akeys.keys.sources.short.${source}`)).join(', '),
+      state: { text: t('akeys.keys.sources.answerPlural'), warn: false },
+    });
+  }
 
   const state: GoogleState = info?.status ?? 'unknown';
   const phraseKey = state === 'unknown' ? 'none' : state;
@@ -159,7 +179,11 @@ export function KeysArea() {
                       placeholder={t('akeys.keys.google.placeholder')}
                       autoComplete="off"
                       spellCheck={false}
-                      onChange={(e) => setKey(e.target.value)}
+                      onChange={(e) => {
+                        setKey(e.target.value);
+                        // The question was about the key that was tried: a new text is a new key.
+                        setOutcome((o) => (o?.kind === 'unreachable' ? null : o));
+                      }}
                     />
                     <Button type="submit" variant="primary" disabled={key.trim() === ''} loading={busy} loadingLabel={t('akeys.keys.google.saving')}>
                       {t('akeys.keys.google.save')}
@@ -180,7 +204,7 @@ export function KeysArea() {
                     </Button>
                   </div>
                 ) : outcome ? (
-                  <p className={styles.result} role="status" data-tone={outcome.kind === 'invalid_key' || outcome.kind === 'failed' ? 'warn' : undefined}>
+                  <p className={styles.result} role="status" data-tone={outcome.kind === 'invalid_key' || outcome.kind === 'failed' || outcome.kind === 'removeFailed' ? 'warn' : undefined}>
                     {t(`akeys.keys.google.result.${outcome.kind}`)}
                   </p>
                 ) : null}
@@ -202,24 +226,21 @@ export function KeysArea() {
           <SectionTitle>{t('akeys.keys.sources.title')}</SectionTitle>
           <Panel as="div">
             <ul className={styles.rows}>
-              {KEYLESS_SOURCES.map((source) => {
-                const s = sourceState(stats?.find((x) => x.id === source));
-                return (
-                  <li key={source} className={styles.source}>
-                    {s ? (
-                      <span className={styles.mark} data-state={s.warn ? 'warn' : 'ok'}>
-                        <Icon name={s.warn ? 'alert' : 'check'} size={16} />
-                      </span>
-                    ) : null}
-                    <span>{t(`akeys.keys.sources.names.${source}`)}</span>
-                    {s ? (
-                      <span className={styles.state} data-state={s.warn ? 'warn' : 'ok'}>
-                        {s.text}
-                      </span>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {rows.map((row) => (
+                <li key={row.key} className={styles.source}>
+                  {row.state ? (
+                    <span className={styles.mark} data-state={row.state.warn ? 'warn' : 'ok'}>
+                      <Icon name={row.state.warn ? 'alert' : 'check'} size={16} />
+                    </span>
+                  ) : null}
+                  <span>{row.name}</span>
+                  {row.state ? (
+                    <span className={styles.state} data-state={row.state.warn ? 'warn' : 'ok'}>
+                      {row.state.text}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
             </ul>
           </Panel>
         </section>

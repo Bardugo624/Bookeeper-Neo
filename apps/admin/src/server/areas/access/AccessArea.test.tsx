@@ -87,6 +87,21 @@ describe('AccessArea', () => {
     await waitFor(() => expect(attempts).toBe(2));
   });
 
+  it('a_wrong_passphrase_shows_in_the_dialog', async () => {
+    const bridge = createMockBridge({ ...emptyMockData(), servers: [{ ...rossi(), account: me }], access: info({ refused: true }) });
+    bridge.pickKeyFile = async () => '/k';
+    bridge.sshUseKeyFile = async () => {
+      throw { code: 'ssh_key_passphrase', detail: null };
+    };
+    renderWithBridge(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/server/rossi/access'] })} />, { bridge });
+    await userEvent.click(await screen.findByRole('button', { name: 'Usa un’altra chiave' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Frase della chiave' });
+    expect(within(dialog).queryByText(/quella che hai scritto non è giusta/)).not.toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('Frase della chiave'), 'sbagliata');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Usa la chiave' }));
+    expect(await within(dialog).findByText(/quella che hai scritto non è giusta/)).toBeInTheDocument();
+  });
+
   it('rotate_key_shows_the_steps', async () => {
     const at = (step: 'generate' | 'addKey' | 'testKey' | 'removeKey', state: 'running' | 'done') => ({
       type: 'progress' as const,
