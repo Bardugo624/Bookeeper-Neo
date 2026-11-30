@@ -13,3 +13,6 @@ I P3 rimasti dopo la 14C, per la build di correzioni dopo la 2.6.1.
 
 ## Dalla prova del proprietario sulla VPS
 - `apps/admin/src/install/InstallWizard.tsx:60` — la scelta «Uso il mio server web» fatta nei «Controlli» vive solo nella pagina: se chiudi e riprendi l'installazione, «Indirizzo» torna su «Con il mio dominio». Va salvata con il passo.
+
+## Dal CI della 2.6.2 (difetto reale, non solo P3)
+- `packages/reader/vendor/foliate-js/view.js:530` — `#searchBook` fa tutto un capitolo in un solo compito: crea il documento, cerca, calcola un CFI per ogni risultato. Poi `search()` aggiunge tutti i segni. Sul telefono con una CPU lenta, un capitolo con molti risultati blocca la pagina fino a 238 ms (e2e del lettore, Chromium 390x844, «lento»: p95 262 ms contro un limite di 100 ms; prima 105 ms). Il ciclo in `packages/reader/src/frame/search.ts` divide solo il lavoro dopo. Serve lo stesso respiro a fette di 8 ms dentro il capitolo, con un test che lo provi.
