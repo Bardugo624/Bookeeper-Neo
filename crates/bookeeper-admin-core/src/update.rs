@@ -110,21 +110,35 @@ fn same_version(a: &str, b: &str) -> bool {
     a.trim().trim_start_matches('v') == b.trim().trim_start_matches('v')
 }
 
-/// The copy of this attempt. The server refuses a file that is there (and its image has no
-/// `rm`), so an update tried again after a way back, which leaves the first copy, gets a
-/// number: `pre-<v>.sqlite`, then `pre-<v>-1.sqlite`, and so on.
-fn snapshot_path(ctx: &UpdateCtx<'_>, version: &str) -> String {
-    let before = ctx.store.get(&ctx.id).map_or(0, |rec| {
-        rec.history
-            .iter()
-            .filter(|h| same_version(&h.to, version))
-            .count()
-    });
-    if before == 0 {
-        format!("/data/snapshots/pre-{version}.sqlite")
-    } else {
-        format!("/data/snapshots/pre-{version}-{before}.sqlite")
+/// The copy of this attempt, named after the `started_at` the snapshot step wrote:
+/// `pre-<v>-AAAAMMGGThhmmssZ.sqlite`. Each start of the step gets a new `started_at`, so an
+/// old or half-written copy is never taken for this one; the way back reads the same name.
+fn snapshot_path(version: &str, started_at: &str) -> String {
+    let stamp: String = started_at
+        .chars()
+        .filter(|c| *c != '-' && *c != ':')
+        .collect();
+    format!("/data/snapshots/pre-{version}-{stamp}.sqlite")
+}
+
+/// A new start for the snapshot step: now, or a second after `prev` when now is not later
+/// (the stamp has whole seconds, and two tries must not share a name). An empty `prev` is now.
+fn fresh_start(prev: &str) -> String {
+    use time::format_description::well_known::Rfc3339;
+    let now = now_iso();
+    let (Ok(n), Ok(p)) = (
+        time::OffsetDateTime::parse(&now, &Rfc3339),
+        time::OffsetDateTime::parse(prev, &Rfc3339),
+    ) else {
+        return now;
+    };
+    if n > p {
+        return now;
     }
+    let next = p.replace_nanosecond(0).unwrap_or(p) + time::Duration::seconds(1);
+    next.to_offset(time::UtcOffset::UTC)
+        .format(&Rfc3339)
+        .unwrap_or(now)
 }
 
 fn version_tag(version: &str) -> String {
@@ -294,7 +308,7 @@ async fn run_inner(ctx: &UpdateCtx<'_>, version: &str) -> Result<OpOutcome, Fail
         return Ok(rollback(ctx, &layout, &job, op.step, None).await);
     }
 
-    let job = match &resume {
+    let mut job = match &resume {
         Some(op) => Job {
             from: op.from.clone(),
             to: version.to_string(),
@@ -430,34 +444,35 @@ async fn run_inner(ctx: &UpdateCtx<'_>, version: &str) -> Result<OpOutcome, Fail
             }
         }
 
-        let snapshot = snapshot_path(ctx, version);
+        // A new name for every start of the step, written down before the command. It is later
+        // than the try being resumed and than the last one in the history (a way back is
+        // written after the snapshot it restored), so no try finds a copy under its name.
+        let floor = record(ctx)
+            .map(|r| r.history.iter().map(|h| h.at.clone()).max())
+            .ok()
+            .flatten()
+            .into_iter()
+            .chain(resume.as_ref().map(|o| o.started_at.clone()))
+            .max()
+            .unwrap_or_default();
+        job.started_at = fresh_start(&floor);
+        let snapshot = snapshot_path(version, &job.started_at);
         step!(StepId::Snapshot, {
-            async {
-                let cmd = compose.cmd(&[
-                    "exec",
-                    "-T",
-                    &layout.service,
-                    "bookeeper-server",
-                    "snapshot",
-                    "--to",
-                    &snapshot,
-                    "--keep",
-                    "3",
-                ]);
-                match ctx.logged(op, &cmd.timeout(LONG)).await {
-                    Ok(_) => Ok(()),
-                    // A resumed step finds the copy it made before Admin closed.
-                    Err(e)
-                        if resume.is_some()
-                            && e.detail().is_some_and(|d| d.contains("esiste già")) =>
-                    {
-                        Ok(())
-                    }
-                    Err(e) => Err(e),
-                }
-            }
-            .await
-            .map_err(|e| Fail::plain(e, StepId::Snapshot))
+            let cmd = compose.cmd(&[
+                "exec",
+                "-T",
+                &layout.service,
+                "bookeeper-server",
+                "snapshot",
+                "--to",
+                &snapshot,
+                "--keep",
+                "3",
+            ]);
+            ctx.logged(op, &cmd.timeout(LONG))
+                .await
+                .map(|_| ())
+                .map_err(|e| Fail::plain(e, StepId::Snapshot))
         });
 
         // The old image gets its label before the switch is written down: a failure here
@@ -670,7 +685,7 @@ async fn rollback(
     let compose = Compose { layout };
     let sudo = layout.sudo;
     let start = rank(&ROLLBACK_ORDER, first);
-    let snapshot = snapshot_path(ctx, &job.to);
+    let snapshot = snapshot_path(&job.to, &job.started_at);
 
     for (i, step) in ROLLBACK_ORDER.iter().copied().enumerate() {
         if i < start {

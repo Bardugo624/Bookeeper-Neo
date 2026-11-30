@@ -15,7 +15,6 @@ use std::time::Duration;
 
 const BASE: &str = "https://u.test/v2";
 const IMAGE: &[u8] = b"the image of the server";
-const SNAP: &str = "/data/snapshots/pre-2.6.0.sqlite";
 const FILE: &str = "/opt/bookeeper/images/bookeeper-server-2.6.0-linux-amd64.tar.gz";
 
 fn b64(s: &str) -> String {
@@ -196,6 +195,32 @@ impl Rig {
     }
 }
 
+/// The copies the commands asked for, in order; each named `pre-2.6.0-AAAAMMGGThhmmssZ.sqlite`.
+fn snaps(cmds: &[String]) -> Vec<String> {
+    let names: Vec<String> = cmds
+        .iter()
+        .filter_map(|c| c.split(" snapshot --to ").nth(1))
+        .map(|rest| rest.split(' ').next().unwrap_or_default().to_string())
+        .collect();
+    for n in &names {
+        let stamp = n
+            .strip_prefix("/data/snapshots/pre-2.6.0-")
+            .and_then(|r| r.strip_suffix(".sqlite"))
+            .unwrap_or_else(|| panic!("bad name {n}"));
+        let b = stamp.as_bytes();
+        assert!(
+            b.len() == 16
+                && b[8] == b'T'
+                && b[15] == b'Z'
+                && b.iter()
+                    .enumerate()
+                    .all(|(i, c)| i == 8 || i == 15 || c.is_ascii_digit()),
+            "bad stamp {stamp}"
+        );
+    }
+    names
+}
+
 fn steps(sink: &VecSink, op: OpKind) -> Vec<(StepId, StepState)> {
     sink.progress_events()
         .iter()
@@ -217,6 +242,7 @@ async fn update_runs_snapshot_switch_and_health() {
         .into_iter()
         .filter(|c| !c.starts_with("ls ") && !c.contains("image ls"))
         .collect();
+    let snap = snaps(&cmds).pop().expect("a snapshot");
     assert_eq!(
         cmds,
         vec![
@@ -228,7 +254,7 @@ async fn update_runs_snapshot_switch_and_health() {
             format!("sudo -n mv {FILE}.part {FILE}"),
             format!("sudo -n sha256sum {FILE}"),
             format!("docker load -i {FILE}"),
-            format!("{c} exec -T server bookeeper-server snapshot --to {SNAP} --keep 3"),
+            format!("{c} exec -T server bookeeper-server snapshot --to {snap} --keep 3"),
             "docker image inspect -f '{{.Id}}' bookeeper-server:current".to_string(),
             "docker tag sha256:oldimage bookeeper-server:previous".to_string(),
             "docker tag bookeeper-server:2.6.0 bookeeper-server:current".to_string(),
@@ -288,6 +314,7 @@ async fn a_health_timeout_rolls_back_and_restores_the_snapshot() {
     );
     let c = rig.compose();
     let cmds = rig.host.commands();
+    let snap = snaps(&cmds).pop().expect("a snapshot");
     let from = cmds
         .iter()
         .position(|x| x == &format!("{c} stop server"))
@@ -297,7 +324,7 @@ async fn a_health_timeout_rolls_back_and_restores_the_snapshot() {
         [
             format!("{c} stop server"),
             "docker tag bookeeper-server:previous bookeeper-server:current".to_string(),
-            format!("{c} run --rm --no-deps -T server restore-snapshot --from {SNAP}"),
+            format!("{c} run --rm --no-deps -T server restore-snapshot --from {snap}"),
             format!("{c} up -d server"),
         ]
     );
@@ -318,16 +345,76 @@ async fn a_retry_after_a_rollback_uses_a_new_snapshot_name() {
     rig.script();
     let first = run(&rig.ctx(), "2.6.0").await;
     assert!(!first.ok && first.rolled_back);
-    let before = rig.host.commands().len();
     let _ = run(&rig.ctx(), "2.6.0").await;
+    let names = snaps(&rig.host.commands());
+    assert_eq!(names.len(), 2, "{names:?}");
+    assert_ne!(names[0], names[1]);
+}
+
+#[tokio::test]
+async fn a_resumed_snapshot_takes_a_fresh_name_and_the_rollback_restores_it() {
+    let rig = Rig::new(layout(false), vec![Ok("2.5.0")]);
+    let c = rig.compose();
+    // The server refuses a name that is there: such a refusal is never taken as done.
+    rig.host.fail(
+        &format!("{c} exec -T server bookeeper-server snapshot --to /data/snapshots/pre-2.6.0-20261101T100000Z.sqlite"),
+        1,
+        "esiste già",
+    );
+    rig.script();
+    // An earlier try stopped at the snapshot (a copy may be there, old or half written).
+    rig.store
+        .update(&rig.id, |r| {
+            r.operation = Some(OperationJournal {
+                op: OpKind::Update,
+                step: StepId::Snapshot,
+                from: Some("2.5.0".into()),
+                to: Some("2.6.0".into()),
+                started_at: "2026-11-01T10:00:00Z".into(),
+            })
+        })
+        .unwrap();
+    let out = run(&rig.ctx(), "2.6.0").await;
+    assert!(out.rolled_back, "{out:?}");
     let cmds = rig.host.commands();
-    let snap = cmds[before..]
-        .iter()
-        .find(|c| c.contains(" snapshot --to "))
-        .expect("snapshot again");
+    let names = snaps(&cmds);
+    assert_eq!(names.len(), 1);
+    assert!(!names[0].contains("20261101T100000Z"), "{}", names[0]);
     assert!(
-        snap.contains("/data/snapshots/pre-2.6.0-1.sqlite"),
-        "{snap}"
+        cmds.contains(&format!(
+            "{c} run --rm --no-deps -T server restore-snapshot --from {}",
+            names[0]
+        )),
+        "{cmds:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_failed_snapshot_is_not_resumed_as_done() {
+    let rig = Rig::new(layout(false), vec![Ok("2.5.0")]);
+    let c = rig.compose();
+    rig.host.fail(
+        &format!("{c} exec -T server bookeeper-server snapshot"),
+        1,
+        "esiste già",
+    );
+    rig.script();
+    rig.leave(OpKind::Update, StepId::Snapshot);
+    let out = run(&rig.ctx(), "2.6.0").await;
+    assert!(!out.ok && !out.rolled_back);
+    assert_eq!(out.step, Some(StepId::Snapshot));
+    assert!(!rig.host.commands().iter().any(|c| c.contains("docker tag")));
+    // The record holds the start of that try, which names its copy.
+    let op = rig.record().operation.unwrap();
+    assert_eq!(op.step, StepId::Snapshot);
+    let stamp: String = op
+        .started_at
+        .chars()
+        .filter(|c| *c != '-' && *c != ':')
+        .collect();
+    assert_eq!(
+        snaps(&rig.host.commands()),
+        vec![format!("/data/snapshots/pre-2.6.0-{stamp}.sqlite")]
     );
 }
 
