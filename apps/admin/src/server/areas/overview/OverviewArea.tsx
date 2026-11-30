@@ -68,10 +68,23 @@ interface RestRow {
   value: string;
 }
 
+/** The row of «Il resto va bene» that a problem takes over: it is in «Da sistemare», not here. */
+const PROBLEM_ROW: Partial<Record<ProblemId, string>> = {
+  certExpiring: 'https',
+  googleInvalid: 'google',
+  googleQuota: 'google',
+  serverStopped: 'server',
+  vpsDown: 'server',
+  keyRefused: 'ssh',
+  hostKeyChanged: 'ssh',
+  diskLow: 'disk',
+};
+
 function restRows(server: ServerSummary, t: Translate, locale: string, now: number): RestRow[] {
   const f = server.status?.facts;
   if (!f) return [];
   const rows: RestRow[] = [];
+  const taken = new Set(server.status?.problems.map((p) => PROBLEM_ROW[p.id]));
   if (f.runningSince && f.version) {
     const since = Date.parse(f.runningSince);
     const days = Math.max(0, Math.floor((now - (Number.isNaN(since) ? now : since)) / 86_400_000));
@@ -110,7 +123,7 @@ function restRows(server: ServerSummary, t: Translate, locale: string, now: numb
     const invites = f.pendingInvites ? t(`aserver.overview.${'invitesPending'}`, { count: f.pendingInvites }) : null;
     rows.push({ key: 'people', icon: 'users', label: t('admin.facts.people'), value: invites ? `${people} · ${invites}` : people });
   }
-  return rows;
+  return rows.filter((row) => !taken.has(row.key));
 }
 
 /** One line of the journal: the sentence for its kind, with the version when the entry has one. */

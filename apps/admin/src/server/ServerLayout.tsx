@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useParams } from 'react-router';
 import { useServers, type ServerSummary } from '../bridge';
 import { StatusDot } from '../kit';
 import { useLocale, useT } from '../shell/i18n';
+import { WindowControls } from '../shell/WindowControls';
 import { ServerGlyph, type GlyphName } from './areas/overview/glyphs';
 import { AREAS, marks, type Area } from './marks';
 import styles from './ServerLayout.module.css';
@@ -71,7 +72,7 @@ export function ServerLayout() {
 
   return (
     <div className={styles.layout}>
-      <aside className={styles.sidebar}>
+      <aside className={styles.sidebar} data-tauri-drag-region>
         <Link to="/" className={styles.back}>
           <ServerGlyph name="arrowLeft" />
           {t('aserver.nav.back')}
@@ -91,8 +92,13 @@ export function ServerLayout() {
           <p className={styles.checked}>{time ? t('aserver.nav.checked', { time }) : t('aserver.nav.notChecked')}</p>
         </div>
       </aside>
-      <div className={styles.main}>
-        <Outlet />
+      <div className={styles.column}>
+        <div className={styles.bar} data-tauri-drag-region>
+          <WindowControls />
+        </div>
+        <div className={styles.main}>
+          <Outlet />
+        </div>
       </div>
     </div>
   );

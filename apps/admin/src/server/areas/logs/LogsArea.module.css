@@ -83,3 +83,30 @@
   font-size: 13.5px;
   color: var(--bk-warn-strong);
 }
+
+.sources {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--bk-radius-sm);
+  background: var(--bk-inset);
+}
+
+.source {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--bk-radius-sm) - 2px);
+  background: transparent;
+  color: var(--bk-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.source[aria-pressed='true'] {
+  background: var(--bk-surface);
+  box-shadow: var(--bk-shadow-1);
+  color: var(--bk-text-strong);
+  font-weight: 500;
+}

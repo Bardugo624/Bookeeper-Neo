@@ -50,6 +50,14 @@ describe('ServerLayout', () => {
     expect(screen.getByRole('link', { name: 'Chiavi delle fonti' })).toHaveAttribute('href', '/server/rossi/keys');
   });
 
+  it('has no Settings of Admin inside a server, and the bar carries the window controls', async () => {
+    renderRoutes(routes, '/server/rossi/overview', { data: { servers: [rossiServer()] } });
+    await screen.findByText('Libreria Rossi');
+    expect(screen.queryByRole('button', { name: 'Impostazioni' })).not.toBeInTheDocument();
+    for (const name of ['Riduci', 'Ingrandisci', 'Chiudi']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(document.querySelector('[data-tauri-drag-region]:not(aside)')).toBeInTheDocument();
+  });
+
   it('marks the item of the page the person is on, and moves the mark when they go elsewhere', async () => {
     renderRoutes(routes, '/server/rossi/overview', { data: { servers: [rossiServer()] } });
     expect(await screen.findByRole('link', { name: 'Panoramica' })).toHaveAttribute('aria-current', 'page');
