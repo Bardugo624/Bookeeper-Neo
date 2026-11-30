@@ -22,6 +22,8 @@
       "forceSave": "Save it anyway",
       "remove": "Remove the key",
       "result": {
+        "forced": "Saved without a test: Google wasn’t answering.",
+        "removeFailed": "I couldn’t remove the key.",
         "ok": "Tried and saved.",
         "quota": "Saved. Google is out of quota for today: the key is right.",
         "invalid_key": "Google says it isn’t valid: I haven’t saved it.",
@@ -45,6 +47,13 @@
         "bnf": "BnF, French national library",
         "bne": "BNE, Spanish national library"
       },
+      "short": {
+        "loc": "Library of Congress",
+        "dnb": "DNB",
+        "bnf": "BnF",
+        "bne": "BNE"
+      },
+      "answerPlural": "answering",
       "answers": "answering",
       "answersIn": "answering · {time}",
       "noAnswer": "not answering",

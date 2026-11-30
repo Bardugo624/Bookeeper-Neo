@@ -243,4 +243,11 @@ describe('PeopleArea', () => {
     expect(await screen.findByRole('heading', { name: 'Per vedere le persone entra con il tuo account' })).toBeInTheDocument();
     expect(screen.getByText('L’accesso è scaduto. Entra di nuovo con la password.')).toBeInTheDocument();
   });
+
+  it('yesterday_reads_ieri', async () => {
+    render(data());
+    expect(await screen.findByText('ieri')).toBeInTheDocument();
+    expect(screen.getByText('oggi')).toBeInTheDocument();
+    expect(screen.queryByText('1 giorno fa')).not.toBeInTheDocument();
+  });
 });

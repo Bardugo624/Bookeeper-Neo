@@ -33,7 +33,7 @@ describe('KeysArea', () => {
     open();
     expect(await screen.findByText('Non vale più')).toBeInTheDocument();
     expect(screen.getByText('chiave …k3Qa')).toBeInTheDocument();
-    expect(screen.getByText(/Google risponde “chiave non valida”/)).toBeInTheDocument();
+    expect(screen.getByText(/Google risponde «chiave non valida»/)).toBeInTheDocument();
     expect(screen.getByText('Le chiavi restano sul server. Qui vedi solo le ultime quattro lettere.')).toBeInTheDocument();
   });
 
@@ -94,5 +94,51 @@ describe('KeysArea', () => {
     expect(screen.getByText('Library of Congress')).toBeInTheDocument();
     expect(screen.queryByText(/^risponde/)).not.toBeInTheDocument();
     expect(bridge.calls.some((c) => c.method === 'sourceStats')).toBe(false);
+  });
+
+  const ALL = ['sbn', 'open-library', 'loc', 'dnb', 'bnf', 'bne'].map((id) => ({ id, configured: true, calls: 10, found: 8, failed: 0, avgMs: 900, pausedUntil: null }));
+
+  it('responding_sources_are_grouped', async () => {
+    open({ sourceStats: ALL });
+    expect(await screen.findByText('Library of Congress, DNB, BnF, BNE')).toBeInTheDocument();
+    expect(screen.getByText('rispondono')).toBeInTheDocument();
+    expect(screen.getByText('SBN, Biblioteca nazionale')).toBeInTheDocument();
+    expect(screen.queryByText('DNB, Biblioteca nazionale tedesca')).not.toBeInTheDocument();
+  });
+
+  it('a_paused_source_has_its_own_row', async () => {
+    const until = new Date(Date.now() + 3_600_000).toISOString();
+    open({ sourceStats: ALL.map((s) => (s.id === 'dnb' ? { ...s, pausedUntil: until } : s)) });
+    expect(await screen.findByText('DNB, Biblioteca nazionale tedesca')).toBeInTheDocument();
+    expect(screen.getByText(/^in pausa fino alle/)).toBeInTheDocument();
+    expect(screen.getByText('Library of Congress, BnF, BNE')).toBeInTheDocument();
+  });
+
+  it('a_forced_save_says_it_was_not_tested', async () => {
+    const { bridge } = open({ googleKeySave: { status: 'unreachable', saved: false } });
+    await typeKey();
+    await screen.findByText('Google non risponde. La salvo lo stesso?');
+    bridge.googleKeySave = async (_id, _key, force) => ({ status: 'unreachable', saved: force });
+    await userEvent.click(screen.getByRole('button', { name: 'Salva lo stesso' }));
+    expect(await screen.findByText('Salvata senza prova: Google non rispondeva.')).toBeInTheDocument();
+    expect(screen.queryByText('Provata e salvata.')).not.toBeInTheDocument();
+  });
+
+  it('a_failed_remove_has_its_own_message', async () => {
+    open({ errors: { googleKeyRemove: 'api_unreachable' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Togli la chiave' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Togli la chiave' }));
+    expect(await screen.findByText('Non sono riuscito a togliere la chiave.')).toBeInTheDocument();
+    expect(screen.queryByText('Non sono riuscito a salvare la chiave.')).not.toBeInTheDocument();
+  });
+
+  it('editing_the_key_clears_the_force_question', async () => {
+    const { bridge } = open({ googleKeySave: { status: 'unreachable', saved: false } });
+    await typeKey();
+    await screen.findByText('Google non risponde. La salvo lo stesso?');
+    await userEvent.type(screen.getByLabelText('Nuova chiave'), 'x');
+    expect(screen.queryByText('Google non risponde. La salvo lo stesso?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salva lo stesso' })).not.toBeInTheDocument();
+    expect(bridge.calls.filter((c) => c.method === 'googleKeySave')).toHaveLength(1);
   });
 });

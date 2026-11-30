@@ -23,11 +23,13 @@ type Pending =
 const plural = (t: Translate, name: string, count: number, vars: Record<string, string | number> = {}) =>
   t(`apeople.people.${name}`, { ...vars, count });
 
-function seenText(t: Translate, iso: string | null, now: number): string {
+function seenText(t: Translate, locale: string, iso: string | null, now: number): string {
   if (!iso) return t('apeople.people.never');
   const { unit, count } = seenAgo(iso, now);
-  if (unit === 'today') return t('apeople.people.seenToday');
-  return plural(t, `seen${unit === 'days' ? 'Days' : unit === 'weeks' ? 'Weeks' : 'Months'}`, count);
+  // «oggi», «ieri», «3 giorni fa»: the words of the language, not a count in a template.
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  if (unit === 'today') return rtf.format(0, 'day');
+  return rtf.format(-count, unit === 'days' ? 'day' : unit === 'weeks' ? 'week' : 'month');
 }
 
 /** Persone e inviti: the people of the library and its pending invites, or the way to sign in to see them. */
@@ -212,7 +214,7 @@ function PeopleBody({ id, name, role, onExpired }: { id: string; name: string; r
                       <Tag tone={person.role === 'owner' ? 'primary' : 'neutral'} data-role={person.role}>
                         {t(`admin.roles.${person.role}`)}
                       </Tag>
-                      <span className={styles.seen}>{seenText(t, person.lastSeen, now)}</span>
+                      <span className={styles.seen}>{seenText(t, locale, person.lastSeen, now)}</span>
                       <span className={styles.menu}>
                         {items.length > 0 ? (
                           <Menu
