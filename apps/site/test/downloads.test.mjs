@@ -149,3 +149,21 @@ test('with GitHub refusing, the manifest gives version, notes and the installer 
 test('a beta manifest never becomes the download source', () => {
   assert.throws(() => fromManifest({ version: '2.2.0-beta.1' }));
 });
+
+test('in a release that also carries Bookeeper Admin, the app files stay the app', () => {
+  const v260 = [
+    'Bookeeper-Admin_2.6.0_aarch64.dmg', 'Bookeeper-Admin_2.6.0_amd64.AppImage', 'Bookeeper-Admin_2.6.0_amd64.deb',
+    'Bookeeper-Admin_2.6.0_x64-setup.exe', 'Bookeeper-Admin_2.6.0_x64.dmg',
+    'bookeeper-server-2.6.0-linux-amd64.tar.gz', 'Bookeeper-Setup-2.6.0.exe',
+    'Bookeeper_2.6.0_aarch64.dmg', 'Bookeeper_2.6.0_amd64.AppImage', 'Bookeeper_2.6.0_amd64.deb',
+    'Bookeeper_2.6.0_x64-setup.exe', 'Bookeeper_2.6.0_x64.dmg', 'SHA256SUMS',
+  ];
+  const r = fromGithub({ tag_name: 'v2.6.0', assets: v260.map((name) => ({ name, size: 1, browser_download_url: `https://example.test/${name}` })) });
+  const byId = Object.fromEntries(r.files.map((f) => [f.id, f.name]));
+  assert.equal(byId.windows, 'Bookeeper-Setup-2.6.0.exe');
+  assert.equal(byId['mac-arm'], 'Bookeeper_2.6.0_aarch64.dmg');
+  assert.equal(byId['mac-intel'], 'Bookeeper_2.6.0_x64.dmg');
+  assert.equal(byId.appimage, 'Bookeeper_2.6.0_amd64.AppImage');
+  assert.equal(byId.deb, 'Bookeeper_2.6.0_amd64.deb');
+  assert.equal(byId['admin-appimage'], 'Bookeeper-Admin_2.6.0_amd64.AppImage');
+});

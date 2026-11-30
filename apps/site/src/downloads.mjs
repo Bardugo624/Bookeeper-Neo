@@ -18,11 +18,17 @@ export const MANIFESTS = [R2_MANIFEST, VPS_MANIFEST];
 // stands in only for the releases made before the Setup.
 export const FILE_PATTERNS = [
   ['windows', /^Bookeeper-Setup-.+\.exe$/i],
-  ['windows', /_x64-setup\.exe$/i],
-  ['mac-arm', /_aarch64\.dmg$/i],
-  ['mac-intel', /_x64\.dmg$/i],
-  ['appimage', /_amd64\.AppImage$/i],
-  ['deb', /_amd64\.deb$/i],
+  ['windows', /^Bookeeper_.+_x64-setup\.exe$/i],
+  ['mac-arm', /^Bookeeper_.+_aarch64\.dmg$/i],
+  ['mac-intel', /^Bookeeper_.+_x64\.dmg$/i],
+  ['appimage', /^Bookeeper_.+_amd64\.AppImage$/i],
+  ['deb', /^Bookeeper_.+_amd64\.deb$/i],
+  // Bookeeper Admin ships in the same release: its names must never pass for the app's.
+  ['admin-windows', /^Bookeeper-Admin_.+_x64-setup\.exe$/i],
+  ['admin-mac-arm', /^Bookeeper-Admin_.+_aarch64\.dmg$/i],
+  ['admin-mac-intel', /^Bookeeper-Admin_.+_x64\.dmg$/i],
+  ['admin-appimage', /^Bookeeper-Admin_.+_amd64\.AppImage$/i],
+  ['admin-deb', /^Bookeeper-Admin_.+_amd64\.deb$/i],
   ['server-linux-amd64', /^bookeeper-server-.+-linux-amd64\.tar\.gz$/i],
   ['server-linux-arm64', /^bookeeper-server-.+-linux-arm64\.tar\.gz$/i],
   ['server-macos-arm64', /^bookeeper-server-.+-macos-arm64\.tar\.gz$/i],

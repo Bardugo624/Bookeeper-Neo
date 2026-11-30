@@ -158,7 +158,7 @@ let system = sys;
     $('#rev').textContent = `${T.footRev} ${rel.version}`;
     $('#foot-rev').textContent = `${T.dlVersion} ${rel.version}${rel.date ? `, ${T.dlPublished} ${fmtDate(rel.date)}` : ''}`;
     $('#dl-release').textContent = `${T.dlVersion} ${rel.version}${rel.date ? `, ${T.dlPublished} ${fmtDate(rel.date)}.` : '.'}`;
-    fillTable($('#files-app'), rel.files.filter((f) => !f.id.startsWith('server') && f.id !== 'checksums'));
+    fillTable($('#files-app'), rel.files.filter((f) => !/^(server|admin)/.test(f.id) && f.id !== 'checksums'));
     fillTable($('#files-server'), rel.files.filter((f) => f.id.startsWith('server')));
     if (byId.checksums) $('#dl-sums').href = byId.checksums.url;
     $('#dl-notes').href = rel.notesUrl;
