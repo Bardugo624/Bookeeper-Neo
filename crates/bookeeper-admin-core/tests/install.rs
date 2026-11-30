@@ -162,6 +162,7 @@ impl Rig {
         h.ok("uname -m", "x86_64\n");
         h.fail("ls -A", 2, "ls: cannot access: No such file or directory");
         h.ok("install -d", "");
+        h.ok("sudo -n install -d", "");
         h.ok("sudo -n curl -fL", "");
         h.ok("sudo -n mv ", "");
         h.ok("sudo -n sha256sum ", &format!("{}  file\n", sha()));
@@ -556,6 +557,7 @@ async fn caddy_install_runs_every_step_in_order() {
             "ls -A /opt/bookeeper".to_string(),
             "install -d -m 0750 /opt/bookeeper /opt/bookeeper/data /opt/bookeeper/images"
                 .to_string(),
+            format!("sudo -n install -d -m 0750 {images}"),
             format!("sudo -n curl -fL --retry 3 '-#' -o {images}/{file}.part {url}"),
             format!("sudo -n mv {images}/{file}.part {images}/{file}"),
             format!("sudo -n sha256sum {images}/{file}"),

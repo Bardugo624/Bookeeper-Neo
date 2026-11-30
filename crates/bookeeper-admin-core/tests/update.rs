@@ -158,6 +158,7 @@ impl Rig {
         let c = self.compose();
         let sudo = if self.layout.sudo { "sudo -n " } else { "" };
         h.ok("uname -m", "x86_64\n");
+        h.ok("sudo -n install -d", "");
         h.ok("sudo -n curl -fL", "");
         h.ok("sudo -n mv ", "");
         h.ok("sudo -n sha256sum ", &format!("{}  file\n", sha()));
@@ -247,6 +248,7 @@ async fn update_runs_snapshot_switch_and_health() {
         cmds,
         vec![
             "uname -m".to_string(),
+            "sudo -n install -d -m 0750 /opt/bookeeper/images".to_string(),
             format!(
                 "sudo -n curl -fL --retry 3 '-#' -o {FILE}.part {}",
                 image_url(BASE, "2.6.0", "bookeeper-server-2.6.0-linux-amd64.tar.gz")
