@@ -1,0 +1,15 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--bk-bg);
+  color: var(--bk-text);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  user-select: text;
+}
