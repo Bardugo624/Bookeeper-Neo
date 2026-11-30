@@ -21,6 +21,7 @@ clap = { version = "4", features = ["derive", "env"] }
 futures-util = { version = "0.3", default-features = false }
 gethostname = "1"
 mime_guess = "2"
+rusqlite = { version = "0.37", features = ["bundled"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-acme = { version = "0.15", default-features = false, features = ["axum", "ring", "webpki-roots"] }
 rust-embed = { version = "8", features = ["debug-embed"] }

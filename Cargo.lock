@@ -758,6 +758,7 @@ dependencies = [
  "gethostname",
  "mime_guess",
  "reqwest 0.12.28",
+ "rusqlite",
  "rust-embed",
  "rustls",
  "rustls-acme",
