@@ -1014,3 +1014,22 @@ async fn the_setup_code_never_reaches_tech_lines() {
     );
     assert!(lines.iter().any(|l| l.text.contains("‹codice›")));
 }
+
+#[tokio::test]
+async fn installed_is_written_once() {
+    let mut r = Rig::caddy();
+    r.script_domain();
+    r.script_vps();
+    let outcome = run(&r.ctx()).await;
+    assert!(outcome.ok, "{outcome:?}");
+    let journal = r.record().journal;
+    let installed: Vec<_> = journal
+        .iter()
+        .filter(|j| j.kind == JournalKind::Installed)
+        .collect();
+    assert_eq!(installed.len(), 1);
+    assert!(installed[0]
+        .params
+        .iter()
+        .any(|(k, v)| k == "version" && *v == Param::Text("2.6.0".into())));
+}

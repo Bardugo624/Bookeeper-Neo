@@ -233,10 +233,30 @@ async fn latest(ctx: &ProbeCtx<'_>, channel: Channel) -> Option<String> {
 
 /// Whether the version changed without Admin having done it: Admin's own updates, its
 /// rollbacks and the operation that was cut leave a trace of their own.
-fn is_outside_update(rec: &ServerRecord, prev: Option<&str>, version: &str, running: bool) -> bool {
+fn is_outside_update(
+    rec: &ServerRecord,
+    prev: Option<&str>,
+    prev_check: Option<&str>,
+    version: &str,
+    running: bool,
+) -> bool {
     let Some(prev) = prev else { return false };
     if running || prev == version || rec.operation.is_some() {
         return false;
+    }
+    // An Admin entry (done, undone or failed) newer than the last check explains the change.
+    let parse = |s: &str| OffsetDateTime::parse(s, &Rfc3339).ok();
+    match prev_check.and_then(parse) {
+        Some(t) => {
+            if rec
+                .history
+                .iter()
+                .any(|h| h.result != HistoryResult::External && parse(&h.at).is_none_or(|a| a > t))
+            {
+                return false;
+            }
+        }
+        None => return false,
     }
     !rec.history.first().is_some_and(|h| {
         h.to == version
@@ -347,7 +367,9 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
             && matches!(rec.address, Some(AddressChoice::Caddy { .. }));
         if let (Some(host), Some(_)) = (ctx.host, &layout.caddy_service) {
             if let Some(raw) = within(SSH_TIMEOUT, logs::fetch_caddy_raw(host, layout)).await {
-                p.cert_renew_error = logs::last_acme_error(&raw, layout).is_some();
+                let error = logs::last_acme_error(&raw, layout);
+                p.cert_renew_error = error.is_some();
+                p.cert_reason = error.as_deref().map(cert_reason_of).map(String::from);
             }
         }
     }
@@ -461,19 +483,15 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
         .filter(|v| {
             is_outside_update(
                 &rec,
-                prev.as_ref()
-                    .and_then(|f| f.version.as_deref())
-                    .or_else(|| rec.history.first().map(|h| h.to.as_str())),
+                prev.as_ref().and_then(|f| f.version.as_deref()),
+                prev.as_ref().and_then(|f| f.last_answer.as_deref()),
                 v,
                 ctx.running_op.is_some(),
             )
         })
         .map(|v| HistoryEntry {
             at: now.clone(),
-            from: prev
-                .as_ref()
-                .and_then(|f| f.version.clone())
-                .or_else(|| rec.history.first().map(|h| h.to.clone())),
+            from: prev.as_ref().and_then(|f| f.version.clone()),
             to: v.to_string(),
             result: HistoryResult::External,
             seconds: None,
@@ -501,6 +519,29 @@ pub async fn probe(ctx: &ProbeCtx<'_>) -> StatusSnapshot {
     snapshot
 }
 
+/// Why Caddy cannot renew, from the text of its last ACME error.
+fn cert_reason_of(error: &str) -> &'static str {
+    let e = error.to_ascii_lowercase();
+    if ["nxdomain", "no such host", "dns problem"]
+        .iter()
+        .any(|k| e.contains(k))
+    {
+        "dns"
+    } else if [
+        "port 80",
+        "connection refused",
+        "timeout during connect",
+        "http-01",
+    ]
+    .iter()
+    .any(|k| e.contains(k))
+    {
+        "port80"
+    } else {
+        "other"
+    }
+}
+
 fn is_success(r: HistoryResult) -> bool {
     matches!(r, HistoryResult::Ok | HistoryResult::External)
 }
@@ -517,6 +558,7 @@ fn blank(now: &str, running_op: Option<OpKind>) -> Probe {
         rollback_failed: None,
         cert_not_after: None,
         cert_renew_error: false,
+        cert_reason: None,
         cert_managed_by_admin: false,
         google: GoogleState::Unknown,
         disk: None,

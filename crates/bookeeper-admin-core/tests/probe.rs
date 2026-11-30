@@ -548,3 +548,89 @@ async fn an_operation_in_progress_is_working() {
     assert_eq!(s.headline.key, HeadlineKey::Working);
     assert_eq!(s.tone, Tone::Work);
 }
+
+#[tokio::test]
+async fn a_failed_update_is_not_an_outside_update() {
+    let rig = Rig::vps();
+    probe(&rig.ctx(&healthy_net("2.5.0"), true)).await;
+    // The update to 2.6.0 failed: the server is still on 2.5.0.
+    rig.update(|r| {
+        r.history
+            .insert(0, history(HistoryResult::Failed, iso(-60)))
+    });
+    probe(&rig.ctx(&healthy_net("2.5.0"), true)).await;
+    assert_eq!(rig.record().history.len(), 1);
+
+    // Nothing known before: no «outside» either.
+    let rig = Rig::vps();
+    rig.update(|r| {
+        r.history
+            .insert(0, history(HistoryResult::Failed, iso(-60)))
+    });
+    probe(&rig.ctx(&healthy_net("2.5.0"), true)).await;
+    assert_eq!(rig.record().history.len(), 1);
+
+    // A failure after the last check explains the new version too.
+    let rig = Rig::vps();
+    probe(&rig.ctx(&healthy_net("2.4.0"), true)).await;
+    rig.update(|r| r.history.insert(0, history(HistoryResult::Failed, iso(60))));
+    probe(&rig.ctx(&healthy_net("2.5.0"), true)).await;
+    assert_eq!(rig.record().history.len(), 1);
+}
+
+#[tokio::test]
+async fn cert_reason_from_caddy_errors() {
+    let line = |err: &str| {
+        format!(
+            "caddy-1  | 2026-11-30T09:00:00Z {{\"level\":\"error\",\"msg\":\"could not get certificate\",\"error\":\"acme: {err}\"}}\n"
+        )
+    };
+    let cases = [
+        (
+            "port80",
+            line("challenge failed: Timeout during connect (likely firewall problem)"),
+        ),
+        ("port80", line("http-01 challenge failed")),
+        (
+            "dns",
+            line("DNS problem: NXDOMAIN looking up A for libri.example.org"),
+        ),
+        ("other", line("rate limited")),
+    ];
+    for (want, logs) in &cases {
+        let rig = Rig::vps_with(Script {
+            logs,
+            ..Script::default()
+        });
+        let net = FakeNet::new()
+            .health_seq(vec![Ok("2.5.0")])
+            .cert_for(DOMAIN, cert(iso(5 * 86_400)));
+        let s = probe(&rig.ctx(&net, true)).await;
+        assert_eq!(
+            s.problems[0].params["reason"],
+            Param::Text((*want).into()),
+            "{logs}"
+        );
+    }
+    // No error: Caddy is renewing; not Admin's Caddy: external.
+    let rig = Rig::vps();
+    let net = FakeNet::new()
+        .health_seq(vec![Ok("2.5.0")])
+        .cert_for(DOMAIN, cert(iso(5 * 86_400)));
+    let s = probe(&rig.ctx(&net, true)).await;
+    assert_eq!(
+        s.problems[0].params["reason"],
+        Param::Text("renewing".into())
+    );
+    rig.update(|r| {
+        r.address = Some(AddressChoice::External {
+            public_url: format!("https://{DOMAIN}"),
+        });
+        r.layout.as_mut().unwrap().caddy_service = None;
+    });
+    let s = probe(&rig.ctx(&net, true)).await;
+    assert_eq!(
+        s.problems[0].params["reason"],
+        Param::Text("external".into())
+    );
+}
