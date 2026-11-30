@@ -22,6 +22,15 @@
     color: var(--bk-text-muted);
 }
 
+.box .retry:hover {
+    background: var(--bk-surface);
+}
+
+.box .retryTouch {
+    min-width: 44px;
+    min-height: 44px;
+}
+
 .list {
     margin: 0;
     padding: 0;

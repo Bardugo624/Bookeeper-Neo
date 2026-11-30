@@ -50,6 +50,7 @@ function Sources({ providers, onRetry }: { providers: Providers; onRetry: () => 
   if (providers.length === 0) return null;
   return (
     <SourceList
+      touch
       title={t('mscan.sources.title')}
       retryLabel={t('mscan.sources.retry')}
       retryName={t('mscan.sources.retryName')}

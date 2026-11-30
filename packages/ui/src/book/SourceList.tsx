@@ -20,6 +20,8 @@ export interface SourceListProps {
   /** Accessible name of the retry button; defaults to `retryLabel`. */
   retryName?: string;
   onRetry?: () => void;
+  /** Phone: the retry button is at least 44 px tall and wide. */
+  touch?: boolean;
 }
 
 const FAILED: readonly SourceStatus[] = ['error', 'timeout', 'rate_limited'];
@@ -31,14 +33,14 @@ function dotClass(status: SourceStatus): string {
   return styles.hollow ?? '';
 }
 
-export function SourceList({ title, sources, retryLabel, retryName, onRetry }: SourceListProps) {
+export function SourceList({ title, sources, retryLabel, retryName, onRetry, touch }: SourceListProps) {
   const canRetry = Boolean(onRetry && retryLabel) && sources.some((s) => FAILED.includes(s.status));
   return (
     <section className={styles.box}>
       <div className={styles.head}>
         <h3 className={styles.title}>{title}</h3>
         {canRetry ? (
-          <Button variant="ghost" size="sm" onClick={onRetry} aria-label={retryName ?? retryLabel}>
+          <Button variant="ghost" size="sm" className={cx(styles.retry, touch && styles.retryTouch)} onClick={onRetry} aria-label={retryName ?? retryLabel}>
             {retryLabel}
           </Button>
         ) : null}
