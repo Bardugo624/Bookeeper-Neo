@@ -265,7 +265,7 @@ function Updates({ server }: { server: ServerSummary }) {
 
     if (rollbackFailed) {
       const version = String(rollbackFailedProblem?.params.version ?? result?.from ?? current ?? '');
-      const attempted = result?.version ?? latest?.version ?? status?.update?.version ?? null;
+      const attempted = (result?.kind === 'update' ? result.version : null) ?? latest?.version ?? status?.update?.version ?? null;
       const title = t('admin.status.rollbackFailed', { version });
       const text = attempted
         ? t('aserver.updates.rollbackFailed.text', { to: attempted })
