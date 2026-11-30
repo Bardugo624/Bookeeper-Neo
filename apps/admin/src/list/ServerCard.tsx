@@ -4,6 +4,7 @@ import { Button, Icon } from '@bookeeper/ui/base';
 import { Dialog } from '@bookeeper/ui/overlays';
 import { FillBar } from '@bookeeper/ui/book';
 import { useBridge, useLiveOp, useServers, type ServerSummary } from '../bridge';
+import { asAdminError } from '../bridge/errors';
 import { actionTarget } from '../kit/actions';
 import { StatusDot } from '../kit';
 import { useLocale, useT } from '../shell/i18n';
@@ -36,6 +37,7 @@ export function ServerCard({ server, onWorkingChange }: ServerCardProps) {
   const now = useNow();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const model = cardModel(server, { t, locale, now, live });
   const phase = livePhase(live);
@@ -90,8 +92,11 @@ export function ServerCard({ server, onWorkingChange }: ServerCardProps) {
 
   async function abandon() {
     setConfirming(false);
+    setFailure(null);
     try {
       await bridge.installAbandon(server.id);
+    } catch (e) {
+      setFailure(t(`admin.errors.${asAdminError(e).code}`));
     } finally {
       await reload();
     }
@@ -144,6 +149,12 @@ export function ServerCard({ server, onWorkingChange }: ServerCardProps) {
             </div>
           ))}
         </dl>
+      ) : null}
+
+      {failure ? (
+        <p className={styles.phrase} data-warn role="alert">
+          {failure}
+        </p>
       ) : null}
 
       <footer className={styles.foot}>

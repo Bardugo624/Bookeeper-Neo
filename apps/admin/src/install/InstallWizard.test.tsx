@@ -475,4 +475,21 @@ describe('InstallWizard', () => {
     renderWizard('/add/nessuno');
     expect(await screen.findByText('Non trovo questo server')).toBeInTheDocument();
   });
+
+  it('install_steps_show_their_facts', async () => {
+    renderWizard('/add/vps-1', SCENARIOS.installing!.data);
+    expect(await screen.findByText('31 di 41 MB')).toBeInTheDocument();
+    expect(screen.getByText('/opt/bookeeper')).toBeInTheDocument();
+  });
+
+  it('the_reminder_hides_once_the_invite_is_used', async () => {
+    const open = renderWizard('/add/vps-1', vpsData('done'));
+    expect(await screen.findByText(/Il primo invito non è ancora stato usato/)).toBeInTheDocument();
+    open.unmount();
+    const data = vpsData('done');
+    data.errors = { ownerInvite: 'setup_closed' };
+    renderWizard('/add/vps-1', data);
+    await screen.findByText('Vai al server');
+    await waitFor(() => expect(screen.queryByText(/Il primo invito non è ancora stato usato/)).not.toBeInTheDocument());
+  });
 });

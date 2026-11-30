@@ -79,6 +79,8 @@ export function RunStep({ id, place, address, onDone }: RunStepProps) {
   const failed = outcome && !outcome.ok ? outcome : null;
   const items = liveItems(ids, live.steps, failedStep(outcome), ok ? new Set(ids) : doneBefore.current, (step, event) => {
     switch (step) {
+      case 'prepare':
+        return { label: t('ainstall.run.steps.prepare'), detail: t(`ainstall.run.dir.${place}`) };
       case 'download': {
         const label = version ? t('ainstall.run.steps.download', { version }) : t('ainstall.run.steps.downloadNoVersion');
         return event?.bytes && event.state === 'running'

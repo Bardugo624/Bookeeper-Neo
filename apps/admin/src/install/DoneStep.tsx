@@ -7,6 +7,7 @@ import { CopyField, Panel } from '../kit';
 import { useLocale, useT } from '../shell/i18n';
 import { InviteCard } from './InviteStep';
 import { Verdict } from './parts';
+import { asAdminError } from '../bridge/errors';
 import { addressUrl, errorText } from './record';
 import styles from './install.module.css';
 
@@ -29,6 +30,8 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
   const [dialog, setDialog] = useState<{ origin: HTMLElement | null } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Whether the library exists: the first invitation is used once the server says `setup_closed`, or knows people.
+  const [libraryExists, setLibraryExists] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -37,8 +40,16 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
       () => undefined,
     );
     bridge.serverCheck(id).then(
-      (s) => alive && s.facts.version && setVersion(s.facts.version),
+      (s) => {
+        if (!alive) return;
+        if (s.facts.version) setVersion(s.facts.version);
+        if ((s.facts.people ?? 0) > 0) setLibraryExists(true);
+      },
       () => undefined,
+    );
+    bridge.ownerInvite(id, false).then(
+      () => undefined,
+      (e: unknown) => alive && asAdminError(e).code === 'setup_closed' && setLibraryExists(true),
     );
     return () => {
       alive = false;
@@ -56,7 +67,7 @@ export function DoneStep({ id, server, account, onLeave }: DoneStepProps) {
     : t(`ainstall.done.sentenceNoVersion.${kind}`, { name, date: date ?? '', phrase: tls?.phrase ?? '' });
 
   const url = addressUrl(server);
-  const inviteUnused = !account && !server?.account;
+  const inviteUnused = !account && !server?.account && !libraryExists;
 
   const leave = async (to: 'server' | 'all') => {
     setLeaving(true);

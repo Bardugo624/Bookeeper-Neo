@@ -21,6 +21,7 @@ describe('ainstall keys built at run time', () => {
       `ainstall.checks.sentence.${p}`,
       `ainstall.address.sentence.${p}`,
       `ainstall.run.title.${p}`,
+      `ainstall.run.dir.${p}`,
       `ainstall.connect.where.${p}`,
     ]),
     ...['webpki', 'self', 'none'].flatMap((k) => [`ainstall.done.sentence.${k}`, `ainstall.done.sentenceNoVersion.${k}`]),

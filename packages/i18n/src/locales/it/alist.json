@@ -39,6 +39,7 @@
     "thisComputer": "Questo computer",
     "checking": "Controllo…",
     "checked": "Controllato {when}",
+    "checkedNow": "Controllato ora",
     "link": "{name}, {state}",
     "updateTo": "Aggiorna alla {version}",
     "news": "Novità",

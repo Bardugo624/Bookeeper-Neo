@@ -52,4 +52,10 @@ describe('summaryLine', () => {
     const servers = [server('a', 'ok', true), server('b', 'warn'), server('c', 'warn'), server('d', 'work')];
     expect(summaryLine(servers, none, tr('en'))).toBe('4 servers · two need attention · one is updating · one has an update');
   });
+
+  it('stale_statuses_are_not_counted', () => {
+    const old = server('a', 'warn', true);
+    old.status = { ...old.status!, checkedAt: new Date(Date.now() - 20 * 60_000).toISOString() };
+    expect(summaryLine([old, server('b', 'ok')], none, tr('it'))).toBe('2 server · va tutto bene');
+  });
 });

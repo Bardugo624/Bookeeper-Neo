@@ -207,6 +207,10 @@
       "certificate": "Waiting for the certificate for {domain}",
       "health": "Checking that it answers"
     },
+    "dir": {
+      "vps": "/opt/bookeeper",
+      "local": "~/Bookeeper"
+    },
     "megabytes": "{done} of {total} MB",
     "failed": "It didn’t work",
     "retry": "Try again",
