@@ -416,3 +416,78 @@ async fn access_info_reports_fingerprints() {
         .unwrap_err();
     assert_eq!(e.code(), ErrorCode::NotFound);
 }
+
+#[tokio::test]
+async fn rotate_key_records_the_journal_when_remove_fails() {
+    let r = rig().await;
+    r.connected().await;
+    let old = r.stored_key();
+    // The key is added (one write); taking the old one out fails.
+    r.server.fail_writes_after(1);
+    let out = ssh::ssh_rotate_key_impl(&r.state, r.id.clone())
+        .await
+        .unwrap();
+    assert!(!out.ok);
+    assert_eq!(out.step, Some(StepId::RemoveKey));
+    assert_ne!(r.stored_key(), old);
+    let rec = r.state.store.get(&r.id).unwrap();
+    assert_eq!(rec.journal[0].kind, JournalKind::SshKeyRotated);
+    assert_eq!(
+        rec.journal[0].params.get("oldKeyLeft"),
+        Some(&Param::Text("1".into()))
+    );
+    let last = r.sink.progress_events().pop().unwrap();
+    assert_eq!(
+        (last.step, last.state),
+        (StepId::RemoveKey, StepState::Failed)
+    );
+}
+
+#[tokio::test]
+async fn an_offline_vps_does_not_block_another() {
+    let r = rig().await;
+    r.connected().await;
+    // A second server whose port answers nothing: the connection hangs.
+    let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = silent.local_addr().unwrap().port();
+    let _hold = tokio::spawn(async move {
+        let mut socks = Vec::new();
+        while let Ok(s) = silent.accept().await {
+            socks.push(s);
+        }
+    });
+    let off = servers::install_start_impl(
+        &r.state,
+        Place::Vps,
+        "Spenta",
+        Some(Vps {
+            host: "127.0.0.1".into(),
+            port,
+            user: "root".into(),
+        }),
+    )
+    .unwrap();
+    r.secrets
+        .set(&account(&off, SecretKind::SshKey), &r.stored_key())
+        .unwrap();
+    r.state.hosts.drop_conn(&r.id);
+    let slow = async {
+        // Gives up on its own: the silent port would keep it waiting for 20 s.
+        tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            r.state.hosts.get(&r.state, &off),
+        )
+        .await
+        .is_err()
+    };
+    let fast = async {
+        // The first one is already waiting on its own port; this one answers at once.
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        let started = std::time::Instant::now();
+        r.state.hosts.get(&r.state, &r.id).await.unwrap();
+        started.elapsed()
+    };
+    let (still_waiting, took) = tokio::join!(slow, fast);
+    assert!(still_waiting);
+    assert!(took < std::time::Duration::from_secs(2), "{took:?}");
+}

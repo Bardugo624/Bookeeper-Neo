@@ -376,17 +376,25 @@ pub async fn ssh_rotate_key_impl(state: &AppState, id: ServerId) -> Result<OpOut
     }
     let new_host = Arc::new(new_host);
     state.hosts.put(&id, new_host.clone());
+    let mut remove_failed = None;
     if let Some(old) = old_line.filter(|l| l != &new.public_line) {
         if let Err(e) = remove_public_key(new_host.as_ref(), &old).await {
-            return Ok(stop(state, &id, StepId::RemoveKey, &e, false));
+            remove_failed = Some(e);
         }
     }
+    // The new key is saved either way: the journal says so, and when the old line is
+    // still on the server, `oldKeyLeft` tells.
+    let mut params = vec![("fingerprint", new.fingerprint.clone())];
+    if remove_failed.is_some() {
+        params.push(("oldKeyLeft", "1".to_string()));
+    }
+    state
+        .store
+        .journal(&id, JournalKind::SshKeyRotated, params)?;
+    if let Some(e) = remove_failed {
+        return Ok(stop(state, &id, StepId::RemoveKey, &e, false));
+    }
     emit(state, &id, StepId::RemoveKey, StepState::Done);
-    state.store.journal(
-        &id,
-        JournalKind::SshKeyRotated,
-        vec![("fingerprint", new.fingerprint.clone())],
-    )?;
     Ok(OpOutcome::done())
 }
 
