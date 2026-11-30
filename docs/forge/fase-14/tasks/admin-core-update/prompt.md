@@ -18,6 +18,11 @@ Leggi prima `docs/forge/fase-14/CONTRATTO.md` (§6.5, §6.6, §7, §12) e la spe
 4. `switch`: l'id dell'immagine di `R` (`docker image inspect`), che prende l'etichetta `bookeeper-server:previous`; poi `docker tag bookeeper-server:<v> R` e `up -d S`.
 5. `health`: fino a `timeouts.health`, la risposta deve avere la versione `<v>`.
 
+**Il nome della copia del database** è unico per ogni tentativo: `/data/snapshots/pre-<v>-<started_at>.sqlite`, con `started_at` di `operation` in forma compatta (`AAAAMMGGThhmmssZ`).
+- Ogni volta che il passo `snapshot` comincia, anche ripreso, `started_at` si rinnova e si scrive nel record **prima** del comando: una copia vecchia o scritta a metà non si riusa mai.
+- Il ritorno indietro ricava il nome dallo stesso `started_at`.
+- Le copie vecchie le toglie `--keep 3`.
+
 **Se `health` non arriva,** si torna indietro (`op: rollback`):
 - `stop`: `stop S`;
 - `restore`: `docker tag bookeeper-server:previous R`, poi `run --rm --no-deps -T S restore-snapshot --from /data/snapshots/pre-<v>.sqlite`;
