@@ -28,6 +28,13 @@ describe('CopyField', () => {
     }
   });
 
+  it('is one line with the whole value in title, and «Copia» inside the field', () => {
+    renderWithBridge(<CopyField value="https://esempio.it/molto/lungo" />);
+    const code = screen.getByText('https://esempio.it/molto/lungo');
+    expect(code).toHaveAttribute('title', 'https://esempio.it/molto/lungo');
+    expect(code.parentElement).toContainElement(screen.getByRole('button', { name: 'Copia' }));
+  });
+
   it('marks the large size', () => {
     const { container } = renderWithBridge(<CopyField value="x" size="lg" />);
     expect(container.querySelector('[data-size="lg"]')).not.toBeNull();

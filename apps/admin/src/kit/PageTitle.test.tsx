@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PageTitle } from './PageTitle';
@@ -14,5 +16,13 @@ describe('PageTitle', () => {
     const { container } = render(<PageTitle title="Log" />);
     expect(container.querySelector('p')).toBeNull();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('keeps the actions in the block of the title, aligned to its bottom', () => {
+    render(<PageTitle title="Persone" actions={<button type="button">Invita</button>} />);
+    const head = screen.getByRole('banner');
+    expect(head).toContainElement(screen.getByRole('button', { name: 'Invita' }));
+    const css = readFileSync(resolve(__dirname, 'PageTitle.module.css'), 'utf8');
+    expect(css).toMatch(/\.head\s*\{[^}]*align-items:\s*flex-end/);
   });
 });

@@ -147,6 +147,25 @@ describe('useLiveOp', () => {
     expect(result.current.lines.map((l) => l.text)).toEqual(['nuova']);
   });
 
+  it('the_first_tech_lines_of_a_new_run_are_kept', async () => {
+    const { bridge, wrapper } = setup();
+    const handlers = spy(bridge);
+    const { result } = renderHook(() => useLiveOp('s1'), { wrapper });
+    await waitFor(() => expect(handlers.tech).toHaveLength(1));
+    act(() => {
+      handlers.progress[0]!(progress('s1', 'download', 'running', 'update'));
+      handlers.tech[0]!({ ...line('s1', 'vecchia'), op: 'update' });
+      handlers.progress[0]!(progress('s1', 'download', 'failed', 'update'));
+      // The retry's first lines come before its first progress event.
+      handlers.tech[0]!({ ...line('s1', 'nuova 1'), op: 'update' });
+      handlers.tech[0]!({ ...line('s1', 'nuova 2'), op: 'update' });
+      handlers.progress[0]!(progress('s1', 'download', 'running', 'update'));
+      handlers.tech[0]!({ ...line('s1', 'nuova 3'), op: 'update' });
+    });
+    expect(result.current.steps.map((s) => `${s.step}:${s.state}`)).toEqual(['download:running']);
+    expect(result.current.lines.map((l) => l.text)).toEqual(['nuova 1', 'nuova 2', 'nuova 3']);
+  });
+
   it('stops listening when it unmounts', async () => {
     const off = vi.fn();
     const { bridge, wrapper } = setup();

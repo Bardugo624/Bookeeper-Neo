@@ -120,12 +120,20 @@ export interface LiveOp {
   reset(): void;
 }
 
-const EMPTY_OP = { op: null, steps: [], lines: [] };
+interface OpState {
+  op: OpKind | null;
+  steps: ProgressEvent[];
+  lines: TechLine[];
+  /** How many lines had arrived when the last run finished: later ones belong to the next run. */
+  mark: number;
+}
+
+const EMPTY_OP: OpState = { op: null, steps: [], lines: [], mark: 0 };
 
 /** The events of the operation running on server `id`: other servers' events are ignored. */
 export function useLiveOp(id: ServerId): LiveOp {
   const bridge = useBridge();
-  const [state, setState] = useState<{ op: OpKind | null; steps: ProgressEvent[]; lines: TechLine[] }>(EMPTY_OP);
+  const [state, setState] = useState<OpState>(EMPTY_OP);
 
   useEffect(() => {
     let alive = true;
@@ -140,14 +148,17 @@ export function useLiveOp(id: ServerId): LiveOp {
         if (e.serverId !== id) return;
         setState((s) => {
           // A new run starts when the operation changes, or when a step already seen comes back
-          // after the previous run has finished (a retry): the old run's events go.
+          // after the previous run has finished (a retry): the old run's events go. The technical
+          // lines that arrived after it finished are the new run's first ones, and stay.
           const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
           const again = finished && s.steps.some((x) => x.step === e.step);
-          const base = (s.op !== null && s.op !== e.op) || again ? EMPTY_OP : s;
+          const fresh = (s.op !== null && s.op !== e.op) || again;
+          const base: OpState = fresh ? { ...EMPTY_OP, op: e.op, lines: finished ? s.lines.slice(s.mark) : [] } : s;
           const steps = base.steps.some((x) => x.step === e.step)
             ? base.steps.map((x) => (x.step === e.step ? e : x))
             : [...base.steps, e];
-          return { op: e.op, steps, lines: base.lines };
+          const done = steps.every((x) => x.state !== 'running');
+          return { op: e.op, steps, lines: base.lines, mark: done ? base.lines.length : base.mark };
         });
       }),
     );
@@ -157,7 +168,7 @@ export function useLiveOp(id: ServerId): LiveOp {
         setState((s) => {
           // A line of another operation belongs to a new run: start afresh with it.
           const base = s.op !== null && s.op !== l.op ? EMPTY_OP : s;
-          return { op: l.op, steps: base.steps, lines: [...base.lines, l] };
+          return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark };
         });
       }),
     );
