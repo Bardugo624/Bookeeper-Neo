@@ -2,10 +2,11 @@
   "section": "Import and export",
   "import": {
     "title": "Import books",
-    "description": "Add the books of a file exported from Goodreads, Calibre or LibraryThing to the library. Books already there are skipped.",
+    "description": "Add the books of a file exported from Bookeeper, Goodreads, Calibre or LibraryThing to the library. Books already there are skipped.",
     "format": {
       "label": "File format",
       "auto": "Detect automatically",
+      "bookeeper": "Bookeeper",
       "goodreads": "Goodreads",
       "calibre": "Calibre",
       "librarything": "LibraryThing"

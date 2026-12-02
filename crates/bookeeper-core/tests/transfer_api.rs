@@ -11,6 +11,7 @@ use tower::ServiceExt;
 const GOODREADS: &str = include_str!("fixtures/import/goodreads.csv");
 const CALIBRE: &str = include_str!("fixtures/import/calibre.csv");
 const LIBRARYTHING: &str = include_str!("fixtures/import/librarything.tsv");
+const BOOKEEPER: &str = include_str!("fixtures/import/bookeeper.csv");
 
 const DUNE13: &str = "9780441172719";
 const DUNE10: &str = "0441172717";
@@ -168,6 +169,7 @@ async fn auto_detects_each_format() {
         (GOODREADS, "goodreads"),
         (CALIBRE, "calibre"),
         (LIBRARYTHING, "librarything"),
+        (BOOKEEPER, "bookeeper"),
     ] {
         let rep = ok_import(&s, "auto", content, true).await;
         assert_eq!(rep["format"], expected);
@@ -534,7 +536,7 @@ async fn export_csv_has_the_header_and_escapes_formulas() {
     let header: Vec<String> = rd.headers().unwrap().iter().map(str::to_string).collect();
     assert_eq!(
         header.join(","),
-        "title,subtitle,authors,isbn_13,isbn_10,publisher,published_year,language,page_count,genre,format,progressive_number,condition,acquired_at,price_cents,notes,shelf,row,slot"
+        "title,subtitle,authors,isbn_13,isbn_10,publisher,published_year,language,page_count,genre,format,progressive_number,condition,acquired_at,price_cents,notes,shelf,row,slot,tags"
     );
     let rows: Vec<csv::StringRecord> = rd.records().map(Result::unwrap).collect();
     assert_eq!(rows.len(), 2);
@@ -690,5 +692,163 @@ async fn rows_without_isbn_are_never_duplicates() {
     assert_eq!(
         (rep["new"].as_i64(), rep["duplicates"].as_i64()),
         (Some(2), Some(0))
+    );
+}
+
+async fn tag_names(s: &Seeded) -> Vec<String> {
+    s.state
+        .db
+        .run(|c| {
+            let mut stmt = c.prepare("SELECT name FROM tags ORDER BY name COLLATE NOCASE")?;
+            let names = stmt.query_map([], |r| r.get(0))?;
+            names.collect::<rusqlite::Result<Vec<String>>>()
+        })
+        .await
+        .unwrap()
+}
+
+async fn count(s: &Seeded, sql: &'static str) -> i64 {
+    s.state
+        .db
+        .run(move |c| c.query_row(sql, [], |r| r.get(0)))
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn bookeeper_is_parsed() {
+    let s = admin().await;
+    let rep = ok_import(&s, "auto", BOOKEEPER, true).await;
+    assert_eq!(rep["format"], "bookeeper");
+    assert_eq!(
+        (rep["total"].as_i64(), rep["new"].as_i64()),
+        (Some(4), Some(4))
+    );
+    let p = rep["preview"].as_array().unwrap();
+    assert_eq!(p[0]["title"], "FERRARI ANNUARI 1956");
+    assert_eq!(p[0]["authors"], json!(["Ferrari"]));
+    assert_eq!(p[0]["published_year"], 1956);
+    assert_eq!(p[0]["genre"], "FERRARI");
+    assert_eq!(p[0]["format"], "paperback");
+    assert_eq!(p[0]["progressive_number"], 199);
+    assert_eq!(p[0]["tags"], json!(["Scaffale a-4"]));
+    assert_eq!(p[1]["subtitle"], "Storia");
+    assert_eq!(
+        p[1]["authors"],
+        json!(["A. Zagato", "P. Di Taranto", "A. M. Seno"])
+    );
+    assert_eq!(p[1]["publisher"], "Nada");
+    assert_eq!(p[1]["language"], "ita");
+    assert_eq!(p[1]["page_count"], 320);
+    assert_eq!(p[1]["price_cents"], 2500);
+    assert_eq!(p[1]["notes"], "Prima edizione");
+    assert_eq!(p[1]["tags"], json!(["Scaffale e-2", "Carrozzieri"]));
+    // The export's apostrophe before a formula-like cell is undone.
+    assert_eq!(p[2]["title"], "-Meno uno");
+    assert_eq!(p[2]["isbn_13"], DUNE13);
+    assert_eq!(p[3]["progressive_number"], Value::Null);
+    assert_eq!(p[3]["tags"], json!([]));
+}
+
+#[tokio::test]
+async fn bookeeper_import_makes_and_reuses_tags() {
+    let s = admin().await;
+    let lib = s.library_id.clone();
+    s.state
+        .db
+        .run(move |c| {
+            c.execute(
+                "INSERT INTO tags (id, library_id, name, color) VALUES ('t-old', ?1, 'scaffale a-4', 'plum')",
+                [lib],
+            )
+        })
+        .await
+        .unwrap();
+    let rep = ok_import(&s, "bookeeper", BOOKEEPER, false).await;
+    assert_eq!(rep["new"], 4);
+    // The tag that was there, whatever its case, is reused; the two new ones are made.
+    assert_eq!(
+        tag_names(&s).await,
+        ["Carrozzieri", "scaffale a-4", "Scaffale e-2"]
+    );
+    assert_eq!(count(&s, "SELECT count(*) FROM book_tags").await, 3);
+    assert_eq!(
+        count(&s, "SELECT count(*) FROM book_tags WHERE tag_id = 't-old'").await,
+        1
+    );
+    assert_eq!(
+        count(
+            &s,
+            "SELECT count(*) FROM books WHERE progressive_number = 119 AND genre = 'CARROZZIERI'"
+        )
+        .await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn a_progressive_number_already_used_is_a_duplicate() {
+    let s = admin().await;
+    ok_import(&s, "bookeeper", BOOKEEPER, false).await;
+    // Again: the numbered rows and the one with an ISBN are there; the last row has neither.
+    let rep = ok_import(&s, "bookeeper", BOOKEEPER, false).await;
+    assert_eq!(
+        (rep["duplicates"].as_i64(), rep["new"].as_i64()),
+        (Some(3), Some(1))
+    );
+    let twice = "title,progressive_number\nUno,7\nDue,7\n";
+    let rep = ok_import(&s, "bookeeper", twice, true).await;
+    assert_eq!(
+        (rep["new"].as_i64(), rep["duplicates"].as_i64()),
+        (Some(1), Some(1))
+    );
+}
+
+#[tokio::test]
+async fn a_tag_too_long_is_an_invalid_row() {
+    let s = admin().await;
+    let content = format!(
+        "title,progressive_number,tags\nUno,1,{}\nDue,2,Breve\n",
+        "x".repeat(41)
+    );
+    let rep = ok_import(&s, "bookeeper", &content, true).await;
+    assert_eq!(
+        (rep["new"].as_i64(), rep["invalid"].as_i64()),
+        (Some(1), Some(1))
+    );
+    assert_eq!(rep["errors"][0]["row"], 2);
+    assert!(rep["errors"][0]["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("tag "));
+}
+
+#[tokio::test]
+async fn the_csv_export_imports_back() {
+    let from = admin().await;
+    ok_import(&from, "bookeeper", BOOKEEPER, false).await;
+    let (st, _, body) = export(&from, "csv").await;
+    assert_eq!(st, 200);
+    let to = admin().await;
+    let rep = ok_import(&to, "auto", std::str::from_utf8(&body).unwrap(), false).await;
+    assert_eq!(
+        (rep["format"].as_str(), rep["new"].as_i64()),
+        (Some("bookeeper"), Some(4))
+    );
+    assert_eq!(
+        tag_names(&to).await,
+        ["Carrozzieri", "Scaffale a-4", "Scaffale e-2"]
+    );
+    assert_eq!(
+        count(&to, "SELECT count(*) FROM books WHERE title = '-Meno uno'").await,
+        1
+    );
+    assert_eq!(
+        count(
+            &to,
+            "SELECT count(*) FROM books WHERE progressive_number = 199 AND genre = 'FERRARI'"
+        )
+        .await,
+        1
     );
 }

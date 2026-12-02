@@ -99,7 +99,7 @@ pub struct PutBookTags {
     pub tag_ids: Vec<String>,
 }
 
-fn check_name(raw: &str) -> ApiResult<String> {
+pub(crate) fn check_name(raw: &str) -> ApiResult<String> {
     let n = raw.trim();
     if !(1..=MAX_NAME).contains(&n.chars().count()) {
         return Err(ApiError::validation(format!(

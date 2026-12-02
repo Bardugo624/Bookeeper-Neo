@@ -6,7 +6,7 @@ export const IMPORT_LIMIT_MB = IMPORT_LIMIT_BYTES / (1024 * 1024);
 /** Rows of the error table shown at once. */
 export const MAX_VISIBLE_ERRORS = 100;
 
-export const IMPORT_FORMATS: readonly ImportFormat[] = ['auto', 'goodreads', 'calibre', 'librarything'];
+export const IMPORT_FORMATS: readonly ImportFormat[] = ['auto', 'bookeeper', 'goodreads', 'calibre', 'librarything'];
 export type ExportFormat = 'json' | 'csv';
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['json', 'csv'];
 
