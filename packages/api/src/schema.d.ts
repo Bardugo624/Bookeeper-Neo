@@ -1738,6 +1738,8 @@ export interface components {
             /** Format: int64 */
             slot_index?: number | null;
             subtitle?: string | null;
+            /** @description Tag names, in alphabetical order. */
+            tags: string[];
             title: string;
             /** Format: int64 */
             updated_at: number;
@@ -1824,9 +1826,13 @@ export interface components {
         };
         /** @description A normalized record read from an import file. */
         ImportedBook: {
+            /** Format: int64 */
+            acquired_at?: number | null;
             authors: string[];
+            condition?: string | null;
             /** @description `hardcover`, `paperback`, `ebook` or `audiobook`. */
             format?: string | null;
+            genre?: string | null;
             isbn_10?: string | null;
             isbn_13?: string | null;
             language?: string | null;
@@ -1834,8 +1840,15 @@ export interface components {
             /** Format: int64 */
             page_count?: number | null;
             /** Format: int64 */
+            price_cents?: number | null;
+            /** Format: int64 */
+            progressive_number?: number | null;
+            /** Format: int64 */
             published_year?: number | null;
             publisher?: string | null;
+            subtitle?: string | null;
+            /** @description Tag names; the import creates the missing ones. */
+            tags: string[];
             title: string;
         };
         InspectRequest: {
@@ -2615,7 +2628,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        RequestFormat: "auto" | "goodreads" | "calibre" | "librarything";
+        RequestFormat: "auto" | "goodreads" | "calibre" | "librarything" | "bookeeper";
         ResolvedCode: {
             book_id: string;
             /** @enum {string} */

@@ -62,6 +62,15 @@ describe('import', () => {
     expect(importCalls(platform)[0]?.body).toEqual({ format: 'calibre', content: 'Title,Author\nDune,Herbert', dry_run: false });
   });
 
+  it('offers the Bookeeper format, the one the export writes', async () => {
+    const { platform } = renderTransfer();
+    await pick(csv());
+    await userEvent.click(screen.getByRole('tab', { name: 'Bookeeper' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    await screen.findByRole('group', { name: "Rapporto dell'importazione" });
+    expect((importCalls(platform)[0]?.body as { format: string }).format).toBe('bookeeper');
+  });
+
   it('sends "auto" by default', async () => {
     const { platform } = renderTransfer();
     await pick(csv());

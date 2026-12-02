@@ -9025,7 +9025,8 @@
           "title",
           "authors",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "tags"
         ],
         "properties": {
           "acquired_at": {
@@ -9161,6 +9162,13 @@
               "string",
               "null"
             ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tag names, in alphabetical order."
           },
           "title": {
             "type": "string"
@@ -9444,14 +9452,28 @@
         "description": "A normalized record read from an import file.",
         "required": [
           "title",
-          "authors"
+          "authors",
+          "tags"
         ],
         "properties": {
+          "acquired_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "authors": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "format": {
             "type": [
@@ -9459,6 +9481,12 @@
               "null"
             ],
             "description": "`hardcover`, `paperback`, `ebook` or `audiobook`."
+          },
+          "genre": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "isbn_10": {
             "type": [
@@ -9491,6 +9519,20 @@
             ],
             "format": "int64"
           },
+          "price_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "progressive_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
           "published_year": {
             "type": [
               "integer",
@@ -9503,6 +9545,19 @@
               "string",
               "null"
             ]
+          },
+          "subtitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tag names; the import creates the missing ones."
           },
           "title": {
             "type": "string"
@@ -11959,7 +12014,8 @@
           "auto",
           "goodreads",
           "calibre",
-          "librarything"
+          "librarything",
+          "bookeeper"
         ]
       },
       "ResolvedCode": {

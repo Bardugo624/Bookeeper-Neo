@@ -13,7 +13,8 @@ use utoipa::ToSchema;
 use crate::{
     api::{
         books::{insert_in_tx_unaudited, map_book, validate_new, CreateBook, SELECT_BOOK},
-        util::{download, now_secs, ApiQuery},
+        tags::check_name,
+        util::{download, new_id, now_secs, ApiQuery},
     },
     audit,
     auth::{guard::AuthUser, Role},
@@ -88,7 +89,7 @@ pub struct ImportReport {
     pub errors: Vec<ImportRowError>,
 }
 
-fn imported_from(b: &crate::api::books::NewBook) -> ImportedBook {
+fn imported_from(b: &crate::api::books::NewBook, tags: &[String]) -> ImportedBook {
     ImportedBook {
         title: b.title.clone(),
         authors: b.authors.clone(),
@@ -100,6 +101,13 @@ fn imported_from(b: &crate::api::books::NewBook) -> ImportedBook {
         language: b.language.clone(),
         format: b.format.clone(),
         notes: b.notes.clone(),
+        subtitle: b.subtitle.clone(),
+        genre: b.genre.clone(),
+        progressive_number: b.progressive_number,
+        condition: b.condition.clone(),
+        acquired_at: b.acquired_at,
+        price_cents: b.price_cents,
+        tags: tags.to_vec(),
     }
 }
 
@@ -135,6 +143,7 @@ pub async fn import_books(
                 RequestFormat::Goodreads => Format::Goodreads,
                 RequestFormat::Calibre => Format::Calibre,
                 RequestFormat::Librarything => Format::LibraryThing,
+                RequestFormat::Bookeeper => Format::Bookeeper,
                 RequestFormat::Auto => match import::detect(&body.content) {
                     Some(f) => f,
                     None => {
@@ -166,6 +175,15 @@ pub async fn import_books(
                     known.extend(a.into_iter().chain(b).filter(|s| !s.is_empty()));
                 }
             }
+            // A progressive number names one book of the library: a row that reuses it is already there.
+            let mut numbers: HashSet<i64> = {
+                let mut stmt = conn.prepare(
+                    "SELECT progressive_number FROM books \
+                     WHERE library_id = ?1 AND progressive_number IS NOT NULL",
+                )?;
+                let found = stmt.query_map([&who.library_id], |r| r.get::<_, i64>(0))?;
+                found.collect::<rusqlite::Result<_>>()?
+            };
 
             let mut report = ImportReport {
                 format: format.as_str().to_string(),
@@ -179,6 +197,19 @@ pub async fn import_books(
             let mut to_insert = Vec::new();
             for r in rows {
                 let b = r.book;
+                let tags = match b.tags.iter().map(|t| check_name(t)).collect::<ApiResult<Vec<_>>>() {
+                    Ok(t) => t,
+                    Err(e) => {
+                        report.invalid += 1;
+                        if report.errors.len() < MAX_ERRORS {
+                            report.errors.push(ImportRowError {
+                                row: r.row,
+                                message: format!("tag {}", e.message),
+                            });
+                        }
+                        continue;
+                    }
+                };
                 let create = CreateBook {
                     isbn_13: b.isbn_13,
                     isbn_10: b.isbn_10,
@@ -190,6 +221,12 @@ pub async fn import_books(
                     language: b.language,
                     format: b.format,
                     notes: b.notes,
+                    subtitle: b.subtitle,
+                    genre: b.genre,
+                    progressive_number: b.progressive_number,
+                    condition: b.condition,
+                    acquired_at: b.acquired_at,
+                    price_cents: b.price_cents,
                     ..CreateBook::default()
                 };
                 let book = match validate_new(create) {
@@ -207,24 +244,54 @@ pub async fn import_books(
                 };
                 // `known` also grows with this file's rows: duplicates within the file.
                 let keys: Vec<&String> = book.isbn_13.iter().chain(book.isbn_10.iter()).collect();
-                if keys.iter().any(|k| known.contains(*k)) {
+                let number_taken = book.progressive_number.is_some_and(|n| numbers.contains(&n));
+                if number_taken || keys.iter().any(|k| known.contains(*k)) {
                     report.duplicates += 1;
                     continue;
                 }
                 known.extend(keys.into_iter().cloned());
+                numbers.extend(book.progressive_number);
                 report.new += 1;
                 if report.preview.len() < MAX_PREVIEW {
-                    report.preview.push(imported_from(&book));
+                    report.preview.push(imported_from(&book, &tags));
                 }
-                to_insert.push(book);
+                to_insert.push((book, tags));
             }
 
             if !dry_run {
                 let now = now_secs();
                 let tx = conn.transaction()?;
-                for book in &to_insert {
-                    if let Err(e) = insert_in_tx_unaudited(&tx, &who.library_id, book, now)? {
-                        return Ok(Err(e));
+                // Tags are matched by name without regard to case, as the tag API does.
+                let mut tag_ids: HashMap<String, String> = {
+                    let mut stmt = tx.prepare("SELECT id, name FROM tags WHERE library_id = ?1")?;
+                    let found = stmt.query_map([&who.library_id], |r| {
+                        Ok((r.get::<_, String>(1)?.trim().to_lowercase(), r.get::<_, String>(0)?))
+                    })?;
+                    found.collect::<rusqlite::Result<_>>()?
+                };
+                for (book, tags) in &to_insert {
+                    let book_id = match insert_in_tx_unaudited(&tx, &who.library_id, book, now)? {
+                        Ok(id) => id,
+                        Err(e) => return Ok(Err(e)),
+                    };
+                    for name in tags {
+                        let key = name.to_lowercase();
+                        let tag_id = match tag_ids.get(&key) {
+                            Some(id) => id.clone(),
+                            None => {
+                                let id = new_id();
+                                tx.execute(
+                                    "INSERT INTO tags (id, library_id, name, color) VALUES (?1, ?2, ?3, 'sage')",
+                                    params![id, who.library_id, name],
+                                )?;
+                                tag_ids.insert(key, id.clone());
+                                id
+                            }
+                        };
+                        tx.execute(
+                            "INSERT OR IGNORE INTO book_tags (book_id, tag_id) VALUES (?1, ?2)",
+                            params![book_id, tag_id],
+                        )?;
                     }
                 }
                 audit::record(
@@ -288,6 +355,8 @@ pub struct ExportBook {
     pub shelf_name: Option<String>,
     pub row_index: Option<i64>,
     pub slot_index: Option<i64>,
+    /// Tag names, in alphabetical order.
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -297,7 +366,7 @@ pub struct ExportJson {
     pub books: Vec<ExportBook>,
 }
 
-const CSV_HEADER: [&str; 19] = [
+const CSV_HEADER: [&str; 20] = [
     "title",
     "subtitle",
     "authors",
@@ -317,6 +386,7 @@ const CSV_HEADER: [&str; 19] = [
     "shelf",
     "row",
     "slot",
+    "tags",
 ];
 
 /// Prefixes cells a spreadsheet would run as formulas with an apostrophe.
@@ -357,6 +427,7 @@ fn to_csv(books: &[ExportBook]) -> Result<Vec<u8>, csv::Error> {
             text(&b.shelf_name),
             num(b.row_index),
             num(b.slot_index),
+            safe_cell(&b.tags.join("; ")),
         ])?;
     }
     w.into_inner().map_err(|e| e.into_error().into())
@@ -402,6 +473,20 @@ pub async fn export_books(
                 let rows = stmt.query_map([&library_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
                 rows.collect::<rusqlite::Result<_>>()?
             };
+            let mut tags: HashMap<String, Vec<String>> = HashMap::new();
+            {
+                let mut stmt = conn.prepare(
+                    "SELECT bt.book_id, t.name FROM book_tags bt JOIN tags t ON t.id = bt.tag_id \
+                     WHERE t.library_id = ?1 ORDER BY t.name COLLATE NOCASE",
+                )?;
+                let rows = stmt.query_map([&library_id], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?;
+                for row in rows {
+                    let (book, name) = row?;
+                    tags.entry(book).or_default().push(name);
+                }
+            }
             let mut stmt = conn.prepare(&format!(
                 "{SELECT_BOOK} WHERE b.library_id = ?1 \
                  ORDER BY COALESCE(b.progressive_number, 9223372036854775807), b.created_at, b.id"
@@ -419,6 +504,7 @@ pub async fn export_books(
                             None => (None, None, None),
                         };
                         ExportBook {
+                            tags: tags.remove(&b.id).unwrap_or_default(),
                             id: b.id,
                             isbn_13: b.isbn_13,
                             isbn_10: b.isbn_10,

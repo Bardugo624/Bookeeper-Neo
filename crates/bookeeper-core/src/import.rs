@@ -20,6 +20,7 @@ pub enum RequestFormat {
     Goodreads,
     Calibre,
     Librarything,
+    Bookeeper,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +28,8 @@ pub enum Format {
     Goodreads,
     Calibre,
     LibraryThing,
+    /// The CSV of Bookeeper's own export, plus an optional `tags` column.
+    Bookeeper,
 }
 
 impl Format {
@@ -35,6 +38,7 @@ impl Format {
             Format::Goodreads => "goodreads",
             Format::Calibre => "calibre",
             Format::LibraryThing => "librarything",
+            Format::Bookeeper => "bookeeper",
         }
     }
 
@@ -60,6 +64,14 @@ pub struct ImportedBook {
     /// `hardcover`, `paperback`, `ebook` or `audiobook`.
     pub format: Option<String>,
     pub notes: Option<String>,
+    pub subtitle: Option<String>,
+    pub genre: Option<String>,
+    pub progressive_number: Option<i64>,
+    pub condition: Option<String>,
+    pub acquired_at: Option<i64>,
+    pub price_cents: Option<i64>,
+    /// Tag names; the import creates the missing ones.
+    pub tags: Vec<String>,
 }
 
 /// A parsed data row; `row` is the line of the file where the record starts.
@@ -108,6 +120,10 @@ pub fn detect(content: &str) -> Option<Format> {
     if has("title") && has("author") && (has("isbn13") || has("exclusive shelf") || has("book id"))
     {
         return Some(Format::Goodreads);
+    }
+    // Bookeeper's own columns; Calibre has `title` and `authors` too, but none of these.
+    if has("title") && (has("progressive_number") || has("published_year") || has("isbn_13")) {
+        return Some(Format::Bookeeper);
     }
     if tab_separated && tab.iter().any(|h| h == "primary author" || h == "title") {
         return Some(Format::LibraryThing);
@@ -224,6 +240,7 @@ fn goodreads(r: &Row) -> ImportedBook {
         language: None,
         format: map_binding(r.get("binding")),
         notes: opt(&notes),
+        ..ImportedBook::default()
     }
 }
 
@@ -247,6 +264,7 @@ fn calibre(r: &Row) -> ImportedBook {
         language,
         format: None,
         notes: None,
+        ..ImportedBook::default()
     }
 }
 
@@ -277,6 +295,53 @@ fn librarything(r: &Row) -> ImportedBook {
         language,
         format: None,
         notes: None,
+        ..ImportedBook::default()
+    }
+}
+
+/// Undoes the apostrophe the export puts before a cell a spreadsheet would run as a formula.
+fn unescape(s: &str) -> &str {
+    match s.strip_prefix('\'') {
+        Some(rest) if rest.starts_with(['=', '+', '-', '@']) => rest,
+        _ => s,
+    }
+}
+
+/// A non-negative integer; garbage gives `None`.
+fn non_negative(s: &str) -> Option<i64> {
+    s.trim().parse::<i64>().ok().filter(|n| *n >= 0)
+}
+
+fn bookeeper(r: &Row) -> ImportedBook {
+    let text = |col: &str| opt(unescape(r.get(col)));
+    let list = |col: &str| {
+        let mut out: Vec<String> = Vec::new();
+        for item in unescape(r.get(col)).split(';').filter_map(opt) {
+            if !out.contains(&item) {
+                out.push(item);
+            }
+        }
+        out
+    };
+    let (i13, i10) = isbns(&[r.get("isbn_13"), r.get("isbn_10")]);
+    ImportedBook {
+        title: unescape(r.get("title")).to_string(),
+        authors: list("authors"),
+        isbn_13: i13,
+        isbn_10: i10,
+        publisher: text("publisher"),
+        published_year: positive(r.get("published_year")),
+        page_count: positive(r.get("page_count")),
+        language: text("language"),
+        format: map_binding(r.get("format")),
+        notes: text("notes"),
+        subtitle: text("subtitle"),
+        genre: text("genre"),
+        progressive_number: positive(r.get("progressive_number")),
+        condition: text("condition"),
+        acquired_at: non_negative(r.get("acquired_at")),
+        price_cents: non_negative(r.get("price_cents")),
+        tags: list("tags"),
     }
 }
 
@@ -325,6 +390,7 @@ pub fn parse(format: Format, content: &str) -> ApiResult<Vec<ParsedRow>> {
             Format::Goodreads => goodreads(&row),
             Format::Calibre => calibre(&row),
             Format::LibraryThing => librarything(&row),
+            Format::Bookeeper => bookeeper(&row),
         };
         rows.push(ParsedRow { row: line, book });
     }
