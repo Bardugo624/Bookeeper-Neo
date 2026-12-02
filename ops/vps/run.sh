@@ -1,24 +1,22 @@
 #!/usr/bin/env bash
-# Executed on the VPS by .github/workflows/vps-ops.yml. Makes a new setup code: the public log shows it only encrypted.
-set -euo pipefail
+# Executed on the VPS by .github/workflows/vps-ops.yml. Read-only: writes nothing.
+set -u
 
-pub=$(mktemp)
-trap 'rm -f "$pub"' EXIT
-cat > "$pub" <<'PEM'
------BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvR7ceOa+cS2T9TVRFyRx
-rOv48loyLUdcKiGr9Ar/SNw10eXj5Hqj7X4C8Rj8b0gAgVgf/EiTCtuPzImhOhDq
-Jmf4skfLZx/AU8CuEwK493zQMB22+q0KgFk0ziz8pZfM/C59kng1H2loeNYlMjlX
-TW9NA2BAeGVd1LoNzKFkz13li91DTCWjuLjDHUu9v7OMKAkq97x4MJVo4FcwhiLN
-UBHU9BzahWYutwCURoIgxyAYXIcP0TMka0OBBOZ6uF9IP2HGhMHrvHf1r9piXAUx
-ZmuSulJf5gO57uLBsF57I3iysxKgOUbxtHceMp5zvNpZSLHf2FHNiKmIz3VQSIBZ
-ptvXQ3aNmwSljQXzYu3khnPTng166j0RQoqhIEm50+rsw8++nUVFgnBlWrc3OIaX
-QBa04fmoFno/tunx3xdsdGAijYxcsYSZQ746dBb8bW2iqUpdo8eToz2R/9jLRdSe
-JMB4DvQCBSPoMYIzwl53CfiQ/yDXSOhC+lMCTb+1mRnhAgMBAAE=
------END PUBLIC KEY-----
-PEM
+docker ps -a
+free -m
+df -h /
+curl -sS -o /dev/null -w 'updates redirect: %{http_code} -> %{redirect_url}\n' https://app.neokeeper.dev/updates/stable/latest.json
 
-code=$(docker exec bookeeper bookeeper-server setup-code | sed -n 's/^Codice di setup: //p')
-[ -n "$code" ] || { echo "setup code: none"; exit 1; }
-printf '%s' "$code" | openssl pkeyutl -encrypt -pubin -inkey "$pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0 | sed 's/^/setup code (encrypted): /'
-echo
+# The ISBN sources as the server reaches them (its user agent), for a Mondadori ISBN: status, final address, first bytes.
+isbn=9788804739494
+for url in \
+  "https://www.googleapis.com/books/v1/volumes?q=isbn:$isbn" \
+  "https://openlibrary.org/api/books?bibkeys=ISBN:$isbn&jscmd=data&format=json" \
+  "https://opac.sbn.it/opacmobilegw/search.json?isbn=$isbn" \
+  "https://annas-archive.gl/isbn/$isbn" \
+  "https://annas-archive.li/isbn/$isbn"; do
+  out=$(curl -sS -L --max-redirs 3 --max-time 15 -A 'Bookeeper/2.2.0' -w '\n__%{http_code} %{url_effective}' "$url" 2>&1)
+  echo "isbn source: ${out##*__}"
+  printf '%s' "${out%__*}" | tr -s '\n\t ' ' ' | head -c 300
+  echo
+done
