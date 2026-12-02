@@ -73,32 +73,29 @@ export function useSetup(code: string) {
       running.current = true;
       setLoading(true);
       try {
-        const status = await client.setupStatus();
-        if (!status.needs_setup) {
-          setError(t('msetup.errors.exists'));
-        } else {
-          const auth = await client.setup({
-            setup_code: code.trim(),
-            library_name: values.libraryName.trim(),
-            display_name: values.displayName.trim(),
-            email: values.email.trim(),
-            password: values.password,
-            device_name: platform.deviceName(),
-            device_kind: 'mobile',
-          });
-          try {
-            await signIn(auth);
-          } catch (e) {
-            // The device is registered: a hiccup while confirming the session must not keep the page.
-            if (useSession.getState().status !== 'ready') throw e;
-          }
-          navigate(AFTER_SETUP, { replace: true });
-          return; // signed in: the page is leaving
+        // The server decides with the code: a server that has libraries still makes a new one.
+        const auth = await client.setup({
+          setup_code: code.trim(),
+          library_name: values.libraryName.trim(),
+          display_name: values.displayName.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          device_name: platform.deviceName(),
+          device_kind: 'mobile',
+        });
+        try {
+          await signIn(auth);
+        } catch (e) {
+          // The device is registered: a hiccup while confirming the session must not keep the page.
+          if (useSession.getState().status !== 'ready') throw e;
         }
+        navigate(AFTER_SETUP, { replace: true });
+        return; // signed in: the page is leaving
       } catch (e) {
         setError(
           apiErrorMessage(t, e, {
             setup_code_invalid: t('msetup.errors.invalid'),
+            setup_closed: t('msetup.errors.exists'),
             rate_limited: t('msetup.errors.rateLimited'),
             network: t('msetup.errors.network'),
           }),

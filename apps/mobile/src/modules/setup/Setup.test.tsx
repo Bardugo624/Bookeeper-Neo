@@ -75,12 +75,19 @@ describe('setup', () => {
     expect(p.fake.calls.filter((c) => c.path === SETUP)).toHaveLength(0);
   });
 
-  it('an_existing_library_is_explained', async () => {
+  it('a_code_creates_another_library_on_a_server_that_has_one', async () => {
+    // The server decides with the code: one that has libraries still makes a new one.
     const p = platformWith(() => ok(AUTH), false);
     open(p, LINK);
     await fill();
+    expect(await screen.findByText('Cerca qui')).toBeInTheDocument();
+    expect(posts(p)).toHaveLength(1);
+  });
+
+  it('a_closed_setup_is_explained', async () => {
+    open(platformWith(() => err(409, 'setup_closed'), false), LINK);
+    await fill();
     expect(await screen.findByText('Questa libreria esiste già. Chiedi un invito a chi la gestisce.')).toBeInTheDocument();
-    expect(posts(p)).toHaveLength(0);
   });
 
   it('creates_the_library_and_signs_in', async () => {
