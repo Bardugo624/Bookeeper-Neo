@@ -91,7 +91,7 @@ fn rows4_to_8_reach() {
         (
             Reach::DockerOff,
             HeadlineKey::DockerOff,
-            ActionId::StartDocker,
+            ActionId::Recheck,
             false,
         ),
         (
@@ -243,6 +243,17 @@ fn update_available_keeps_ok_tone() {
         ..base()
     });
     assert!(s.update.is_none());
+}
+
+#[test]
+fn docker_off_at_home_offers_to_start_it() {
+    let s = compute(&Probe {
+        reach: Reach::DockerOff,
+        ssh: None,
+        ..base()
+    });
+    assert_eq!(s.problems[0].id, ProblemId::DockerOff);
+    assert_eq!(s.problems[0].action, Some(ActionId::StartDocker));
 }
 
 #[test]

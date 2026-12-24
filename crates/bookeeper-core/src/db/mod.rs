@@ -40,6 +40,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0006_annotations.sql"),
     include_str!("migrations/0007_label_prints.sql"),
     include_str!("migrations/0008_lookup_retries.sql"),
+    include_str!("migrations/0009_label_batches.sql"),
 ];
 
 /// Highest schema version this build understands.

@@ -5,6 +5,7 @@ export const DEVICE_KEY = 'bookeeper.labels.device';
 
 export interface LabelsDevice {
   format: FormatId;
+  /** Legacy: the started sheet used to live here. It is only read once, to hand it to the server (`useLabelSheets`). */
   nextCell: Record<FormatId, number>;
   /** Printer shift, mm. */
   offset: { x: number; y: number };
@@ -85,34 +86,29 @@ function subscribe(listener: () => void): () => void {
   return () => void listeners.delete(listener);
 }
 
+/** Forgets the started sheets this computer remembered: the server has them now. */
+export function clearLegacyCells(): void {
+  writeDevice({ ...current(), nextCell: DEFAULT_DEVICE.nextCell });
+}
+
 export interface UseLabelsDevice {
   format: FormatId;
-  nextCell: number;
   offset: { x: number; y: number };
   device: LabelsDevice;
   setFormat: (format: FormatId) => void;
-  /** Sets the next free cell of the current format (or of `format`). */
-  setNextCell: (cell: number, format?: FormatId) => void;
   setOffset: (offset: { x: number; y: number }) => void;
 }
 
-/** The computer's label preferences: shared by every component, kept in `localStorage`. */
+/** The computer's label preferences (format, printer shift): shared by every component, kept in `localStorage`. The sheet in hand is the library's: `useLabelSheets`. */
 export function useLabelsDevice(): UseLabelsDevice {
   const device = useSyncExternalStore(subscribe, snapshot, () => DEFAULT_DEVICE);
   const setFormat = useCallback((format: FormatId) => writeDevice({ ...current(), format }), []);
-  const setNextCell = useCallback((n: number, format?: FormatId) => {
-    const d = current();
-    const f = format ?? d.format;
-    writeDevice({ ...d, nextCell: { ...d.nextCell, [f]: cell(n, f) } });
-  }, []);
   const setOffset = useCallback((offset: { x: number; y: number }) => writeDevice({ ...current(), offset: { x: mm(offset.x), y: mm(offset.y) } }), []);
   return {
     format: device.format,
-    nextCell: device.nextCell[device.format],
     offset: device.offset,
     device,
     setFormat,
-    setNextCell,
     setOffset,
   };
 }

@@ -130,7 +130,12 @@ pub fn compute(p: &Probe) -> StatusSnapshot {
         Reach::DockerOff => problems.push(problem(
             ProblemId::DockerOff,
             Params::new(),
-            Some(ActionId::StartDocker),
+            // «Start Docker» starts it on this computer: a VPS is only checked again.
+            Some(if p.ssh.is_some() {
+                ActionId::Recheck
+            } else {
+                ActionId::StartDocker
+            }),
         )),
         Reach::KeyRefused => problems.push(problem(
             ProblemId::KeyRefused,

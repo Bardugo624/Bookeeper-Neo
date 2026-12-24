@@ -87,8 +87,8 @@ describe('app stylesheets', () => {
     expect(findLiteralColor('.a { color: var(--bk-text); background: transparent; }')).toBeNull();
   });
 
-  // The QR code must be true black on white to scan.
-  const literalOk = new Set(['modules/devices/QrCode.module.css', 'modules/labels/PreviewDialog.module.css']);
+  // The QR code must be true black on white to scan; the drawn label sheets are paper, light in both themes.
+  const literalOk = new Set(['modules/devices/QrCode.module.css', 'modules/labels/SheetGrid.module.css']);
   it.each(modules.map((f) => [f.slice(srcDir.length), f] as const).filter(([n]) => !literalOk.has(n)))('%s has no literal colors', (_n, file) => {
     expect(findLiteralColor(read(file))).toBeNull();
   });

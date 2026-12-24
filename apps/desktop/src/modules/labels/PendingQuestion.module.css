@@ -1,0 +1,101 @@
+.question {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+/* The focus lands on the whole question after a save: a ring that does not depend on the colour of the state. */
+.question:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 6px;
+  border-radius: var(--bk-radius-sm);
+}
+
+.fileTile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--bk-accent-text);
+  background: var(--bk-accent-surface);
+  border-radius: var(--bk-radius-sm);
+}
+
+.ask {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.text {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+  text-wrap: pretty;
+}
+
+.link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--bk-accent-text);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--bk-danger-strong);
+  overflow-wrap: anywhere;
+}
+
+.answers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Narrow bar (the bar decides, not the window): the text above, the answers below. */
+@container sheetbar (max-width: 760px) {
+  .question {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .answers {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -128,9 +128,11 @@ interface OpState {
   mark: number;
   /** The operation this run replaced: its late lines are not this run's. */
   prev: OpKind | null;
+  /** Lines of `prev` that came after this run finished: late ones, or the first of a new run. Its next event tells. */
+  held: TechLine[];
 }
 
-const EMPTY_OP: OpState = { op: null, steps: [], lines: [], mark: 0, prev: null };
+const EMPTY_OP: OpState = { op: null, steps: [], lines: [], mark: 0, prev: null, held: [] };
 
 /** The events of the operation running on server `id`: other servers' events are ignored. */
 export function useLiveOp(id: ServerId): LiveOp {
@@ -155,12 +157,12 @@ export function useLiveOp(id: ServerId): LiveOp {
           const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
           const again = finished && s.steps.some((x) => x.step === e.step);
           const fresh = (s.op !== null && s.op !== e.op) || again;
-          const base: OpState = fresh ? { ...EMPTY_OP, op: e.op, prev: s.op !== null && s.op !== e.op ? s.op : s.prev, lines: finished ? s.lines.slice(s.mark).filter((l) => l.op === e.op) : [] } : s;
+          const base: OpState = fresh ? { ...EMPTY_OP, op: e.op, prev: s.op !== null && s.op !== e.op ? s.op : s.prev, lines: finished ? [...s.lines.slice(s.mark), ...s.held].filter((l) => l.op === e.op) : [] } : s;
           const steps = base.steps.some((x) => x.step === e.step)
             ? base.steps.map((x) => (x.step === e.step ? e : x))
             : [...base.steps, e];
           const done = steps.every((x) => x.state !== 'running');
-          return { op: e.op, steps, lines: base.lines, mark: done ? base.lines.length : base.mark, prev: base.prev };
+          return { op: e.op, steps, lines: base.lines, mark: done ? base.lines.length : base.mark, prev: base.prev, held: base.held };
         });
       }),
     );
@@ -170,11 +172,12 @@ export function useLiveOp(id: ServerId): LiveOp {
         setState((s) => {
           // A late line of the operation this run replaced goes nowhere; a line of any other
           // operation starts a new run.
-          // Once the current run has finished, that operation starting again is a new run.
+          // Once the current run has finished, that operation may be starting again: its lines wait
+          // for the event that says so, and the finished run stays on screen.
           const finished = s.steps.length > 0 && s.steps.every((x) => x.state !== 'running');
-          if (l.op !== s.op && l.op === s.prev && !finished) return s;
+          if (l.op !== s.op && l.op === s.prev) return finished ? { ...s, held: [...s.held, l] } : s;
           const base = s.op !== null && s.op !== l.op ? EMPTY_OP : s;
-          return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark, prev: s.op !== null && s.op !== l.op ? s.op : base.prev };
+          return { op: l.op, steps: base.steps, lines: [...base.lines, l], mark: base.mark, prev: s.op !== null && s.op !== l.op ? s.op : base.prev, held: base.held };
         });
       }),
     );
@@ -184,7 +187,7 @@ export function useLiveOp(id: ServerId): LiveOp {
     };
   }, [bridge, id]);
 
-  return useMemo(() => ({ ...state, reset: () => setState(EMPTY_OP) }), [state]);
+  return useMemo(() => ({ op: state.op, steps: state.steps, lines: state.lines, reset: () => setState(EMPTY_OP) }), [state]);
 }
 
 /** The computer and app facts; null until they arrive. */

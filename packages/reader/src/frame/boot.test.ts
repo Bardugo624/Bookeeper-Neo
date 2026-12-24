@@ -24,7 +24,7 @@ class FakeView extends HTMLElement {
   async open(file: File) {
     if (file.name.endsWith('.txt')) throw new Error('File type not supported');
     this.book = {
-      sections: [{ size: 100 }, { size: 300 }, { size: 50, linear: 'no' }],
+      sections: [{ size: 100 }, { size: 300, createDocument: () => undefined }, { size: 50, linear: 'no' }],
       toc: [{ label: ' Uno ', href: 'a.xhtml', subitems: [{ label: 'Due', href: 'b.xhtml' }] }],
       metadata: { title: 'Il libro' },
     };
@@ -46,7 +46,7 @@ class FakeView extends HTMLElement {
   drawn?: (rects: Iterable<DOMRect>) => unknown;
   async *search(opts: { draw?: (rects: Iterable<DOMRect>) => unknown }) {
     this.drawn = opts.draw;
-    yield { subitems: [{ cfi: 'epubcfi(/6/2)', excerpt: { pre: '', match: 'x', post: '' } }] };
+    yield { cfi: 'epubcfi(/6/2)', excerpt: { pre: '', match: 'x', post: '' } };
     yield 'done' as const;
   }
   clearSearch() {}

@@ -1,4 +1,4 @@
-# Richiesta (da pianificare)
+# Richiesta (fatta a mano, nella 2.7.0)
 
 I P3 rimasti dopo la 14C, per la build di correzioni dopo la 2.6.1.
 

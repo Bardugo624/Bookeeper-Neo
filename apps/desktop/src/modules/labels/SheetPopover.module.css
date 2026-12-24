@@ -1,0 +1,93 @@
+.trigger {
+  /* A link in the bar: 24px tall at least, the focus ring is the kit's. */
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bk-accent-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trigger:hover {
+  text-decoration: underline;
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 2px;
+}
+
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  width: min(480px, calc(100vw - 48px));
+}
+
+/* The sheet in small: the A4 proportions, the cells drawn on it by SheetGrid. */
+.paper {
+  composes: paper from './SheetGrid.module.css';
+  position: relative;
+  flex: none;
+  width: 140px;
+  aspect-ratio: 210 / 297;
+  border: 1px solid var(--bk-border);
+  box-shadow: var(--bk-shadow-1);
+}
+
+.side {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--bk-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bk-text-strong);
+}
+
+.format {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-text-muted);
+}
+
+.caption {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bk-text-muted);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bk-text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bk-danger-strong);
+}
+
+/* The stepper keeps its own width instead of stretching across the column. */
+.side > [role='group'] {
+  justify-self: start;
+}
+
+.side > div {
+  justify-self: start;
+}

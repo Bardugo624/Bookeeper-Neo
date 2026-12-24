@@ -506,6 +506,15 @@ describe('Crea su un server', () => {
     expect(screen.getByRole('textbox', { name: 'Codice di setup' })).toHaveValue('K7Q2-AB12-CD34');
   });
 
+  it('a_code_makes_a_second_library_on_a_server_that_has_one', async () => {
+    const p = platformWith({ 'POST /api/v1/setup': { status: 201, body: AUTH } });
+    p.setProbe(probeOut({ setup: { needs_setup: false, code_required: true } }));
+    show(p);
+    await fill(user());
+    await ready();
+    expect(posts(p, '/setup')).toHaveLength(1);
+  });
+
   it('stays on the card and points to "Unisciti" when the server already has a library', async () => {
     const p = platformWith();
     p.setProbe(probeOut());

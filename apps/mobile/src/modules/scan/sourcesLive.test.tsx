@@ -45,6 +45,12 @@ describe('the sources fill in as they answer', () => {
     expect(reportCalls(platform)[0]?.path).toContain('partial=true');
   });
 
+  it('the_retry_button_is_a_finger_wide', async () => {
+    await start({ extra: (c) => (c.path.includes('/report') ? report(meta(), { 'google-books': 'found', 'open-library': 'error' }, true) : undefined) });
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('button', { name: /Riprova/ })).toHaveClass('retryTouch');
+  });
+
   it('identical_partial_answers_keep_the_polling_going', async () => {
     let n = 0;
     const platform = await start({

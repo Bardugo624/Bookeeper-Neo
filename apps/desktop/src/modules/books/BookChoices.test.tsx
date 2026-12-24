@@ -111,6 +111,19 @@ describe('other versions of a field', () => {
     expect(items[1].querySelector('svg')).toBeNull();
   });
 
+  it('a_comma_inside_a_name_is_not_two_authors', async () => {
+    const metadata = { ...withMeta({ authors: ['Eco', 'Umberto'], alternatives: [{ field: 'authors', value: 'Eco,Umberto', source: 'open-library' }] }) };
+    render(
+      <LocaleProvider locale="it">
+        <FieldChoices field="authors" metadata={metadata as never} value={['Eco', 'Umberto']} onPick={() => {}} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Altre versioni (1)' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0].querySelector('svg')).not.toBeNull();
+    expect(items[1].querySelector('svg')).toBeNull();
+  });
+
   it('the_versions_menu_gets_the_dialog_body_as_boundary', async () => {
     const metadata = withMeta({ alternatives: ALTERNATIVES });
     menuProps.length = 0;

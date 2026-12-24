@@ -1,5 +1,6 @@
 use bookeeper_desktop_lib::files::{
-    decode_base64, sanitize_name, save_to, write_atomic, SaveLock, SaveOutcome, MAX_NAME_LEN,
+    decode_base64, prune_old, sanitize_name, save_to, stage_pdf, write_atomic, SaveLock,
+    SaveOutcome, MAX_NAME_LEN,
 };
 
 #[test]
@@ -186,4 +187,80 @@ fn sanitizing_is_idempotent_over_generated_inputs() {
         assert_eq!(sanitize_name(&once), once, "input {input:?}");
         assert!(once.chars().count() <= MAX_NAME_LEN && !once.is_empty());
     }
+}
+
+fn b64(bytes: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+#[test]
+fn only_pdfs_are_opened() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("open");
+    let pdf = b64(b"%PDF-1.7\n...");
+
+    // wrong extension, wrong content, bad base64: refused, nothing created
+    assert!(stage_pdf(&dir, "a.txt", &pdf).is_err());
+    assert!(stage_pdf(&dir, "a", &pdf).is_err());
+    assert!(stage_pdf(&dir, "a.pdf", &b64(b"<html>")).is_err());
+    assert!(stage_pdf(&dir, "a.pdf", &b64(b"")).is_err());
+    assert!(stage_pdf(&dir, "a.pdf", "***").is_err());
+    assert!(!dir.exists());
+
+    let ok = stage_pdf(&dir, "Etichette.PDF", &pdf).unwrap();
+    assert_eq!(ok, dir.join("Etichette.PDF"));
+    assert_eq!(std::fs::read(&ok).unwrap(), b"%PDF-1.7\n...");
+
+    // names with `..` and separators stay inside the folder
+    for n in [
+        "../../evil.pdf",
+        "..\\x.pdf",
+        "a/b/c.pdf",
+        "/etc/passwd.pdf",
+    ] {
+        let p = stage_pdf(&dir, n, &pdf).unwrap();
+        assert_eq!(p.parent().unwrap(), dir, "{n}");
+        assert!(
+            !p.file_name().unwrap().to_string_lossy().contains(".."),
+            "{n}"
+        );
+    }
+    // a name that is only a separator trick and no `.pdf` is still refused
+    assert!(stage_pdf(&dir, "../pdf", &pdf).is_err());
+}
+
+#[test]
+fn old_opened_files_are_removed() {
+    use std::time::{Duration, SystemTime};
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let day = Duration::from_secs(24 * 60 * 60);
+    let old = dir.join("old.pdf");
+    let recent = dir.join("recent.pdf");
+    std::fs::write(&old, b"%PDF-").unwrap();
+    std::fs::write(&recent, b"%PDF-").unwrap();
+    let set = |p: &std::path::Path, t: SystemTime| {
+        std::fs::File::options()
+            .write(true)
+            .open(p)
+            .unwrap()
+            .set_modified(t)
+            .unwrap();
+    };
+    let now = SystemTime::now();
+    set(&old, now - day - Duration::from_secs(3600));
+    set(&recent, now - Duration::from_secs(3600));
+
+    assert_eq!(prune_old(dir, now, day), 1);
+    assert!(!old.exists());
+    assert!(recent.exists());
+    assert_eq!(prune_old(&dir.join("missing"), now, day), 0);
+
+    // staging a new file also sweeps the old ones
+    std::fs::write(&old, b"%PDF-").unwrap();
+    set(&old, now - day * 3);
+    stage_pdf(dir, "new.pdf", &b64(b"%PDF-1")).unwrap();
+    assert!(!old.exists());
+    assert!(recent.exists());
 }

@@ -201,6 +201,23 @@ describe('useLiveOp', () => {
     expect(result.current.lines.map((l) => l.text)).toEqual(['update 2 first', 'update 2 second']);
   });
 
+  it('a_late_line_does_not_clear_the_run_that_finished_after_it', async () => {
+    const { bridge, wrapper } = setup();
+    const handlers = spy(bridge);
+    const { result } = renderHook(() => useLiveOp('s1'), { wrapper });
+    await waitFor(() => expect(handlers.tech).toHaveLength(1));
+    act(() => {
+      handlers.progress[0]!(progress('s1', 'download', 'done', 'update'));
+      handlers.progress[0]!(progress('s1', 'stop', 'running', 'restart'));
+      handlers.tech[0]!({ ...line('s1', 'giusta'), op: 'restart' });
+      handlers.progress[0]!(progress('s1', 'stop', 'done', 'restart'));
+      handlers.tech[0]!({ ...line('s1', 'tardiva'), op: 'update' });
+    });
+    expect(result.current.op).toBe('restart');
+    expect(result.current.steps.map((s) => `${s.step}:${s.state}`)).toEqual(['stop:done']);
+    expect(result.current.lines.map((l) => l.text)).toEqual(['giusta']);
+  });
+
   it('stops listening when it unmounts', async () => {
     const off = vi.fn();
     const { bridge, wrapper } = setup();

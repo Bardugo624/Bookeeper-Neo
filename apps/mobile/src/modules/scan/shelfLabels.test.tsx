@@ -124,6 +124,15 @@ describe('labels in the session', () => {
     expect(puts(platform)).toHaveLength(0);
   });
 
+  it('a_cabinet_label_while_filling_is_refused', async () => {
+    const w = world();
+    const platform = open(w, '/scan/shelf?shelf=s1&row=1');
+    await screen.findByText('Libreria, ripiano 1');
+    read(platform, 'SH:12');
+    expect(await screen.findByText("È l'etichetta di un ripiano: finisci prima questo.")).toBeInTheDocument();
+    expect(puts(platform)).toHaveLength(0);
+  });
+
   it('undo_reverts_a_label_placement', async () => {
     const user = userEvent.setup();
     const w = withTwo();

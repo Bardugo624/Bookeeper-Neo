@@ -24,14 +24,19 @@ export function FirstUse({ units, shelves, selected, onPick }: FirstUseProps) {
   const t = useT();
   const locale = useLocale();
   const [expanded, setAll] = useState(false);
+  // One cabinet left over takes the place of its own «Altri N» card.
   // A cabinet picked in the filter that would fold into «Altri N» opens the list so its card shows.
-  const all = expanded || units.findIndex((u) => u.shelfId === selected) >= NAMED;
+  const all = expanded || units.length === NAMED + 1 || units.findIndex((u) => u.shelfId === selected) >= NAMED;
   const num = (n: number) => n.toLocaleString(locale);
   const named = all ? units : units.slice(0, NAMED);
   const rest = all ? [] : units.slice(NAMED);
   const sheets = (n: number) => t('labels.counts.sheets', { count: Math.ceil(n / CELLS_PER_SHEET), n: Math.ceil(n / CELLS_PER_SHEET) });
-  const counts = (books: number, rows: number) =>
-    t('labels.firstUse.counts', { books: t('labels.counts.books', { count: books, n: num(books) }), sheets: sheets(books + rows) });
+  const counts = (books: number, rows: number) => {
+    const b = t('labels.counts.books', { count: books, n: num(books) });
+    const r = t('labels.counts.rows', { count: rows, n: num(rows) });
+    const items = books === 0 ? r : rows === 0 ? b : t('labels.header.and', { a: b, b: r });
+    return t('labels.firstUse.counts', { books: items, sheets: sheets(books + rows) });
+  };
 
   const restBooks = rest.reduce((n, u) => n + u.books, 0);
   const restRows = rest.reduce((n, u) => n + u.rows, 0);

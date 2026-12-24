@@ -11,7 +11,8 @@ export const COLLAPSED_ROWS = 3;
 interface BoxProps {
   label: string;
   state: boolean | 'mixed';
-  onToggle(): void;
+  /** Absent when the row around it takes the click: the click then bubbles up and toggles once. */
+  onToggle?(): void;
 }
 
 /** The checkbox of the books list, with a third state for groups that are partly ticked. */
@@ -38,26 +39,56 @@ function Box({ label, state, onToggle }: BoxProps) {
 const place = (code: number, row: number) => `${code} · ${row}`;
 
 function entryTitle(e: Entry, t: Translate): string {
-  return e.kind === 'book' ? e.book.title : t('labels.row.title', { name: e.row.shelf_name, row: e.row.row });
+  if (e.kind === 'book') return e.book.title;
+  if (e.kind === 'shelf') return t('labels.row.shelfTitle', { name: e.shelf.shelf_name });
+  return t('labels.row.title', { name: e.row.shelf_name, row: e.row.row });
 }
 
 function Place({ e }: { e: Entry }) {
   const t = useT();
-  if (e.kind === 'row') return <span className={styles.place}>{place(e.row.label_code, e.row.row)}</span>;
-  const now = e.book.location ? place(e.book.location.label_code, e.book.location.row) : t('labels.row.unplaced');
+  if (e.kind === 'row') {
+    return (
+      <span className={styles.place}>
+        <span className={styles.cabinet}>{e.row.shelf_name}</span>
+        <span className={styles.code}>{place(e.row.label_code, e.row.row)}</span>
+      </span>
+    );
+  }
+  if (e.kind === 'shelf') {
+    return (
+      <span className={styles.place}>
+        <span className={styles.cabinet}>{e.shelf.shelf_name}</span>
+        <span className={styles.code}>{e.shelf.label_code}</span>
+      </span>
+    );
+  }
+  const loc = e.book.location;
+  const now = loc ? place(loc.label_code, loc.row) : t('labels.row.unplaced');
+  const name = loc ? (
+    <span className={styles.cabinet}>{loc.shelf_name}</span>
+  ) : null;
   const was = e.book.printed;
   if (e.book.reason !== 'moved' || !was) {
-    return <span className={cx(styles.place, !e.book.location && styles.unplaced)}>{now}</span>;
+    return (
+      <span className={cx(styles.place, !loc && styles.unplaced)}>
+        {name}
+        <span className={styles.code}>{now}</span>
+      </span>
+    );
   }
   const old = was.label_code != null && was.row != null ? place(was.label_code, was.row) : t('labels.row.unplaced');
+  // A moved row is read once: the screen reader gets the sentence, not the strike, the arrow and the code in pieces.
   return (
     <span className={styles.place}>
-      <s className={styles.old}>{old}</s>
-      <span className={styles.arrow} aria-hidden>
-        <Icon name="arrowRight" size={14} />
+      <span className={styles.sr}>{loc?.shelf_name ? t('labels.row.was', { old, now, name: loc.shelf_name }) : t('labels.row.wasBare', { old, now })}</span>
+      <span className={styles.visual} aria-hidden>
+        <s className={styles.old}>{old}</s>
+        <span className={styles.arrow}>
+          <Icon name="arrowRight" size={14} />
+        </span>
+        {name}
+        <span className={styles.code}>{now}</span>
       </span>
-      <span className={styles.sr}>{t('labels.row.was', { old, now })}</span>
-      <span aria-hidden>{now}</span>
     </span>
   );
 }
@@ -65,16 +96,23 @@ function Place({ e }: { e: Entry }) {
 function Row({ e, on, leaving, onToggle }: { e: Entry; on: boolean; leaving: boolean; onToggle(): void }) {
   const t = useT();
   const title = entryTitle(e, t);
-  const sub = e.kind === 'book' ? e.book.authors.join(', ') : (e.row.room_name ?? t('labels.row.sub'));
+  const sub =
+    e.kind === 'book'
+      ? e.book.authors.join(', ')
+      : e.kind === 'shelf'
+        ? t('labels.row.shelfSub')
+        : (e.row.room_name ?? t('labels.row.sub'));
   const number =
-    e.kind === 'row'
+    e.kind !== 'book'
       ? ''
       : e.book.progressive_number != null
         ? t('labels.row.number', { n: e.book.progressive_number })
         : t('labels.row.newNumber');
   return (
-    <li className={styles.row} data-leaving={leaving ? 'true' : undefined}>
-      <Box label={t('labels.row.select', { title })} state={on} onToggle={onToggle} />
+    // The whole row is the target; the one checkbox inside stays for keyboard and screen readers, and its click bubbles here.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <li className={styles.row} data-leaving={leaving ? 'true' : undefined} onClick={onToggle}>
+      <Box label={t('labels.row.select', { title })} state={on} />
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>
         {sub ? <span className={styles.sub}>{sub}</span> : null}
@@ -89,6 +127,8 @@ export interface QueueListProps {
   groups: Group[];
   /** Name of the cabinet picked in the filter; it leads the hint of «Senza etichetta». */
   unitName?: string | null;
+  /** The hint of the one group of a chosen set; «Nell'ordine in cui li hai scelti» when absent. */
+  chosenHint?: string;
   /** Keys of the entries that are not ticked. */
   off: ReadonlySet<string>;
   /** Keys of the printed entries that fade out before the list drops them. */
@@ -99,7 +139,7 @@ export interface QueueListProps {
   onToggleOpen(id: GroupId): void;
 }
 
-function GroupSection({ group, unitName, off, leaving, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
+function GroupSection({ group, unitName, chosenHint, off, leaving, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
   const t = useT();
   const headId = useId();
   const total = group.entries.length;
@@ -117,7 +157,7 @@ function GroupSection({ group, unitName, off, leaving, open, onToggleEntry, onTo
           {title}
         </h2>
         <span className={styles.headCount}>{total}</span>
-        <span className={styles.hint}>{group.id === 'new' && unitName ? t('labels.groups.newHintUnit', { unit: unitName }) : t(`labels.groups.${group.id}Hint`)}</span>
+        <span className={styles.hint}>{group.id === 'new' && unitName ? t('labels.groups.newHintUnit', { unit: unitName }) : group.id === 'books' && chosenHint ? chosenHint : t(`labels.groups.${group.id}Hint`)}</span>
       </div>
       <ul className={styles.list} aria-labelledby={headId}>
         {shown.map((e) => (

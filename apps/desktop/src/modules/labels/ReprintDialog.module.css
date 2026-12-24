@@ -1,0 +1,111 @@
+.body {
+  display: grid;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+}
+
+.caption {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bk-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--bk-text);
+  background: var(--bk-surface);
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-sm);
+  cursor: pointer;
+}
+
+.chipAll {
+  min-width: 48px;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--bk-accent-surface);
+  border-color: var(--bk-accent-control);
+  color: var(--bk-on-accent-surface);
+}
+
+.chip:focus-visible,
+.box:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 2px;
+}
+
+.whats {
+  display: grid;
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-sm);
+}
+
+.what {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.what + .what {
+  border-top: 1px solid var(--bk-border);
+}
+
+.box {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bk-accent-control);
+}
+
+.whatName {
+  font-weight: 500;
+}
+
+.whatCount {
+  font-variant-numeric: tabular-nums;
+  color: var(--bk-text-muted);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  text-wrap: pretty;
+  color: var(--bk-danger-strong);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.total {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}

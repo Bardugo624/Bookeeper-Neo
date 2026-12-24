@@ -7,7 +7,7 @@
 
 /*
  * Fixed colors on purpose: a phone must read the code, so it is dark on white in the dark theme too.
- * The ground carries a two-module quiet zone, which is the frame.
+ * The ground carries a four-module quiet zone the QR standard asks for, which is the frame.
  */
 .ground {
   fill: #ffffff;

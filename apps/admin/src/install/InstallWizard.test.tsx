@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AdminError } from '../bridge/errors';
 import { createMockBridge, emptyMockData, SCENARIOS, type MockData } from '../bridge/mock';
 import type { Checks, MockScript } from '../bridge';
@@ -31,6 +31,8 @@ const installScript: MockScript = {
   ],
   outcome: { ok: true },
 };
+
+beforeEach(() => localStorage.clear());
 
 describe('InstallWizard', () => {
   it('a_half_installed_local_server_turns_the_local_choice_off', async () => {
@@ -225,12 +227,20 @@ describe('InstallWizard', () => {
       canInstallDocker: false,
       items: [{ id: 'ports', state: 'problem', params: { busyBy: 'nginx' }, fix: 'useExternal' }],
     };
-    renderWizard('/add/vps-1', data);
+    const h = renderWizard('/add/vps-1', data);
     expect(await screen.findByText('usata da nginx')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Uso il mio server web' }));
     expect(await screen.findByRole('heading', { name: 'Come lo raggiungeranno le app' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Ho già un server web/ })).toBeChecked();
     expect(screen.getByLabelText('Indirizzo pubblico')).toBeInTheDocument();
+
+    // Closed and taken up again: the choice is still there, until an address is saved.
+    h.unmount();
+    renderWizard('/add/vps-1', vpsData('address', { address: null }));
+    expect(await screen.findByRole('radio', { name: /Ho già un server web/ })).toBeChecked();
+    await user.type(screen.getByLabelText('Indirizzo pubblico'), 'https://libri.famigliarossi.it');
+    await user.click(screen.getByRole('button', { name: 'Continua' }));
+    await waitFor(() => expect(localStorage.length).toBe(0));
   });
 
   it('proposes the other port when the app shares the 7842', async () => {

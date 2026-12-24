@@ -204,7 +204,106 @@ pub fn render_test_page(
             s.draw_path(&p);
         }
     }
+    draw_scale(&mut s, lang)?;
     s.finish();
     page.finish();
     doc.finish().map_err(err)
+}
+
+/// Length of the rulers on the test page.
+pub const SCALE_MM: f32 = 50.0;
+const SCALE_PT: f32 = 6.0;
+const TICK_W_MM: f32 = 0.1;
+
+fn white() -> Fill {
+    Fill {
+        paint: rgb::Color::new(255, 255, 255).into(),
+        ..Default::default()
+    }
+}
+
+fn fill_rect(s: &mut Surface, r: Rect, fill: Fill) {
+    let mut pb = PathBuilder::new();
+    pb.push_rect(r);
+    if let Some(p) = pb.finish() {
+        s.set_fill(Some(fill));
+        s.set_stroke(None);
+        s.draw_path(&p);
+    }
+}
+
+fn scale_caption(lang: Lang) -> &'static str {
+    match lang {
+        Lang::It => "50 mm: se misura meno, la stampa non \u{e8} al 100%",
+        Lang::En => "50 mm: if it measures less, the print is not at 100%",
+    }
+}
+
+/// Two 50 mm rulers crossing at the page centre, on a white ground: a tick every
+/// millimetre (longer every 5 and 10), the numbers 0..50 and, beside the horizontal one,
+/// what to do if it measures less. The ticks are filled bars, so the length is exact.
+fn draw_scale(s: &mut Surface, lang: Lang) -> Result<(), LabelError> {
+    let (cx, cy) = (PAGE_W_MM / 2.0, PAGE_H_MM / 2.0);
+    let (x0, y0) = (cx - SCALE_MM / 2.0, cy - SCALE_MM / 2.0);
+    let caption = scale_caption(lang);
+    let caption_w = text::width_pt(Weight::Regular, caption, SCALE_PT) / MM;
+    let cap_x = x0 + SCALE_MM + 3.0;
+    // White grounds, so the numbers and the lines read over the cell borders.
+    fill_rect(s, rect(x0 - 1.0, cy - 3.6, SCALE_MM + 2.0, 8.4)?, white());
+    fill_rect(s, rect(cx - 3.6, y0 - 1.0, 9.6, SCALE_MM + 2.0)?, white());
+    fill_rect(
+        s,
+        rect(cap_x - 1.0, cy - 1.8, caption_w + 2.0, 3.6)?,
+        white(),
+    );
+    let tick_len = |i: u32| {
+        if i.is_multiple_of(10) {
+            3.0
+        } else if i.is_multiple_of(5) {
+            2.0
+        } else {
+            1.0
+        }
+    };
+    let (mut h, mut v) = (PathBuilder::new(), PathBuilder::new());
+    // The axes, then one bar per millimetre: up from the horizontal one, left of the vertical one.
+    h.push_rect(rect(x0, cy - TICK_W_MM / 2.0, SCALE_MM, TICK_W_MM)?);
+    v.push_rect(rect(cx - TICK_W_MM / 2.0, y0, TICK_W_MM, SCALE_MM)?);
+    for i in 0..=SCALE_MM as u32 {
+        let (len, at) = (tick_len(i), i as f32);
+        h.push_rect(rect(x0 + at - TICK_W_MM / 2.0, cy - len, TICK_W_MM, len)?);
+        v.push_rect(rect(cx - len, y0 + at - TICK_W_MM / 2.0, len, TICK_W_MM)?);
+    }
+    s.set_fill(Some(black()));
+    s.set_stroke(None);
+    for pb in [h, v] {
+        if let Some(p) = pb.finish() {
+            s.draw_path(&p);
+        }
+    }
+    for k in 0..=5u32 {
+        let label = (k * 10).to_string();
+        let w = text::width_pt(Weight::Regular, &label, SCALE_PT) / MM;
+        let at = k as f32 * 10.0;
+        let run = |x_mm: f32, baseline_mm: f32| super::TextRun {
+            text: label.clone(),
+            x_mm,
+            baseline_mm,
+            size_pt: SCALE_PT,
+            weight: Weight::Regular,
+        };
+        draw_run(s, &run(x0 + at - w / 2.0, cy + 3.6));
+        draw_run(s, &run(cx + 1.5, y0 + at + 0.8));
+    }
+    draw_run(
+        s,
+        &super::TextRun {
+            text: caption.to_string(),
+            x_mm: cap_x,
+            baseline_mm: cy + 0.8,
+            size_pt: SCALE_PT,
+            weight: Weight::Regular,
+        },
+    );
+    Ok(())
 }

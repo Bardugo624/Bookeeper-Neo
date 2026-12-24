@@ -6,6 +6,7 @@
 ## Verify
 - NODE_PATH=$(npm root -g) node packages/reader/e2e/run.mjs --browsers chromium (needs `npm ci --offline` at the root first; browsers live in… [packages/reader/e2e/run.mjs]
 - cargo test --offline -p bookeeper-desktop && cargo clippy --offline -p bookeeper-desktop --all-targets -- -D warnings [apps/desktop/src-tauri/Cargo.toml]
+- cd apps/desktop && npx vitest run src/modules/labels src/kit && npm run typecheck (after `npm ci --offline` at the root) [apps/desktop/package.json]
 - cargo test --offline -p bookeeper-admin-core --test probe --test logs && cargo test --offline -p bookeeper-admin --test probe_commands [crates/bookeeper-admin-core/tests/probe.rs]
 - cargo test --offline -p bookeeper-admin-core --test update && cargo test --offline -p bookeeper-admin --test update_commands [crates/bookeeper-admin-core/tests/update.rs]
 - cargo test --offline -p bookeeper-admin-core --test templates --test docker --test install --test adopt && cargo test --offline -p… [crates/bookeeper-admin-core/Cargo.toml]
@@ -27,5 +28,4 @@
 - from apps/desktop, `npx vitest run src/modules/books src/modules/reading src/kit/styles.test.ts` runs in about 50 s; `npm run typecheck` can exceed the… [apps/desktop/package.json]
 - cd apps/mobile && npx vitest run src/modules/reader src/modules/search (after `npm ci --offline` at the root) [apps/mobile/package.json]
 - from packages/reader, `npx vitest run src/app && npx tsc --noEmit` runs the reader app tests and typecheck [packages/reader/package.json]
-- from packages/reader, `npx vitest run src/model src/styleCheck.test.ts` and `npx tsc --noEmit` run the model tests and the package typecheck in… [packages/reader/package.json]
 

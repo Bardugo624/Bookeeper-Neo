@@ -82,4 +82,9 @@ fn a_quoted_authorization_value_is_hidden() {
 fn an_unclosed_quoted_authorization_value_is_hidden() {
     let out = redact("Authorization: Bearer \"tok", &[]);
     assert!(!out.contains("tok"), "{out}");
+    // A quote further down is not its closing quote: the next lines stay readable.
+    assert_eq!(
+        redact("Authorization: \"tok\nerror: \"disk full\"\r\nend", &[]),
+        "Authorization: ‹segreto›\nerror: \"disk full\"\r\nend"
+    );
 }

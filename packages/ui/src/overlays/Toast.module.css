@@ -1,7 +1,8 @@
 .viewport {
     position: fixed;
     right: 20px;
-    bottom: 20px;
+    /* A page with a bar at the bottom raises the messages above it. */
+    bottom: var(--bk-toast-bottom, 20px);
     z-index: var(--bk-z-toast);
     display: flex;
     flex-direction: column;

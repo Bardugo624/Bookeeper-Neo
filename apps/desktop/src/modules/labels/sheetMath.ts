@@ -51,3 +51,64 @@ export function advanceNextCell(format: FormatId, firstCell: number, count: numb
   const per = FORMATS[format].perSheet;
   return ((((firstCell - 1 + count) % per) + per) % per) + 1;
 }
+
+/** One sheet's grid, mm, on A4 (the core's table, `crates/bookeeper-core/src/labels`). */
+export interface Grid {
+  cols: number;
+  w: number;
+  h: number;
+  left: number;
+  top: number;
+  pitchX: number;
+  pitchY: number;
+}
+
+export const A4 = { w: 210, h: 297 } as const;
+
+export const GRID: Record<FormatId, Grid> = {
+  dorso: { cols: 5, w: 38.1, h: 21.2, left: 4.75, top: 10.7, pitchX: 40.6, pitchY: 21.2 },
+  striscia: { cols: 4, w: 46, h: 11.1, left: 5.95, top: 15.95, pitchX: 50.7, pitchY: 12.7 },
+  grande: { cols: 4, w: 48, h: 25, left: 9, top: 11, pitchX: 48, pitchY: 25 },
+};
+
+/** Where cell `n` (1-based) sits on the A4 page, mm, shifted by `offset`. */
+export function cellBox(format: FormatId, n: number, offset = { x: 0, y: 0 }) {
+  const g = GRID[format];
+  const i = n - 1;
+  return {
+    x: g.left + (i % g.cols) * g.pitchX + offset.x,
+    y: g.top + Math.floor(i / g.cols) * g.pitchY + offset.y,
+    w: g.w,
+    h: g.h,
+    col: i % g.cols,
+    row: Math.floor(i / g.cols),
+  };
+}
+
+/** A text of the meter: the i18n key and its values (`count` picks the plural form). */
+export interface MeterWords {
+  key: string;
+  values: Record<string, number>;
+}
+
+/**
+ * The words of the meter for `count` labels from `nextCell`: the key under `labels.meter` and its values.
+ * «Started» means the print begins on a sheet already in hand (`nextCell` > 1).
+ */
+export function meterWords(format: FormatId, nextCell: number, count: number): MeterWords {
+  if (count <= 0) return { key: 'labels.meter.none', values: { count: 0 } };
+  const per = FORMATS[format].perSheet;
+  const plan = sheetPlan(format, nextCell, count);
+  const started = plan.used > 0;
+  if (plan.sheets === 1) {
+    return { key: 'labels.meter.one', values: { count, n: count, from: plan.from } };
+  }
+  if (!started) {
+    return { key: 'labels.meter.newSheets', values: { count: plan.sheets, sheets: plan.sheets, last: plan.lastSheetCells } };
+  }
+  if (plan.sheets === 2) {
+    return { key: 'labels.meter.two', values: { count: plan.sheets, from: plan.from, to: per, last: plan.lastSheetCells } };
+  }
+  const more = plan.sheets - 1;
+  return { key: 'labels.meter.many', values: { count: more, from: plan.from, to: per, sheets: more, last: plan.lastSheetCells } };
+}
