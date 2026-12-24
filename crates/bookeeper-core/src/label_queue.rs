@@ -75,6 +75,16 @@ pub struct ResolvedRow {
     pub book_count: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedShelf {
+    pub shelf_id: String,
+    pub shelf_name: String,
+    pub room_name: Option<String>,
+    pub label_code: i64,
+    pub rows: i64,
+    pub book_count: i64,
+}
+
 /// Columns shared by every book query; `reason` is 0 new, 1 moved, 2 current.
 const BOOK_SELECT: &str = "SELECT b.id, b.title, b.authors_json, b.progressive_number, \
      sb.shelf_id, s.name, r.name, s.label_code, sb.row_index + 1, sb.slot_index + 1, \
@@ -242,6 +252,20 @@ pub fn number_books(
     save: bool,
 ) -> rusqlite::Result<Vec<(String, i64)>> {
     let tx = conn.unchecked_transaction()?;
+    let out = number_books_in(&tx, library_id, book_ids, save)?;
+    if save {
+        tx.commit()?;
+    }
+    Ok(out)
+}
+
+/// The work of [`number_books`] inside a transaction the caller owns and commits.
+pub(crate) fn number_books_in(
+    tx: &Connection,
+    library_id: &str,
+    book_ids: &[String],
+    save: bool,
+) -> rusqlite::Result<Vec<(String, i64)>> {
     let mut next: i64 = tx.query_row(
         "SELECT COALESCE(MAX(progressive_number), 0) + 1 FROM books WHERE library_id = ?1",
         [library_id],
@@ -272,7 +296,6 @@ pub fn number_books(
                 params![n, id],
             )?;
         }
-        tx.commit()?;
     }
     Ok(out)
 }
@@ -343,6 +366,32 @@ pub fn resolve_row(
                 label_code: r.get(3)?,
                 row,
                 book_count: r.get(4)?,
+            })
+        },
+    )
+    .optional()
+}
+
+/// The shelf with this label code, with its rows and the number of books on it.
+pub fn resolve_shelf(
+    conn: &Connection,
+    library_id: &str,
+    label_code: i64,
+) -> rusqlite::Result<Option<ResolvedShelf>> {
+    conn.query_row(
+        "SELECT s.id, s.name, r.name, s.label_code, s.rows, \
+           (SELECT COUNT(*) FROM shelf_books sb WHERE sb.shelf_id = s.id) \
+         FROM shelves s LEFT JOIN rooms r ON r.id = s.room_id \
+         WHERE s.library_id = ?1 AND s.label_code = ?2",
+        params![library_id, label_code],
+        |r| {
+            Ok(ResolvedShelf {
+                shelf_id: r.get(0)?,
+                shelf_name: r.get(1)?,
+                room_name: r.get(2)?,
+                label_code: r.get(3)?,
+                rows: r.get(4)?,
+                book_count: r.get(5)?,
             })
         },
     )
