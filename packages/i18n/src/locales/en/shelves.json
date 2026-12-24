@@ -56,7 +56,8 @@
     "layoutSlots": {
       "one": "{count} place",
       "other": "{count} places"
-    }
+    },
+    "labels": "Labels"
   },
   "unshelved": {
     "title": "Unplaced",

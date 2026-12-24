@@ -79,6 +79,8 @@ interface World {
   afterPrint?: LabelQueue;
   /** What `POST /labels/entries` answers for a batch. */
   batchEntries?: { entries: LabelEntry[]; missing: number };
+  /** What `POST /labels/entries` answers for a cabinet. */
+  shelfEntries?: { entries: LabelEntry[]; missing: number; shelf_name: string };
   /** The batches the server holds, newest first. */
   batches?: LabelBatch[];
 }
@@ -118,7 +120,8 @@ function show(w: World, route = '/labels') {
         return ok({ books: q.books.length, rows: q.rows.length, total: q.books.length + q.rows.length });
       }
       if (p === '/api/v1/labels/entries') {
-        const body = r.body as { books?: string[]; batch?: string };
+        const body = r.body as { books?: string[]; batch?: string; shelf?: unknown };
+        if (body.shelf) return ok(w.shelfEntries ?? { entries: [], missing: 0, shelf_name: 'x' });
         if (body.batch) {
           if (!w.batchEntries) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
           return ok(w.batchEntries);
@@ -576,5 +579,61 @@ describe('history and reprint', () => {
     expect(router.state.location.search).toBe('');
     const question = await screen.findByTestId('pending-question');
     await waitFor(() => expect(question).toHaveFocus());
+  });
+});
+
+describe('reprinting a cabinet', () => {
+  const entries: LabelEntry[] = [
+    { kind: 'shelf', shelf: { shelf_id: 's2', shelf_name: 'Mobile 2', room_name: null, label_code: 2, rows: 3 } },
+    { kind: 'row', row: lrow(2, 1) },
+    { kind: 'book', book: lbook('z', {}, { unit: 2, row: 1, slot: 1 }) },
+    { kind: 'row', row: lrow(2, 2) },
+    { kind: 'book', book: lbook('a', {}, { unit: 2, row: 2, slot: 1 }) },
+  ];
+
+  it('a_cabinet_can_be_reprinted_in_shelf_order', async () => {
+    const user = userEvent.setup();
+    const { platform, router } = show({ queue: threeGroups, shelfEntries: { entries, missing: 0, shelf_name: 'Mobile 2' } }, '/labels?shelf=s2&rows=1,2&what=books,rows,shelf');
+    expect(await screen.findByText('Mobile 2, ripiani 1 e 2 · 5')).toBeInTheDocument();
+    expect(platform.calls.find((c) => c.path === '/api/v1/labels/entries')?.body).toEqual({
+      shelf: { shelf_id: 's2', rows: [1, 2], books: true, row_labels: true, shelf_label: true },
+    });
+    await user.click(screen.getByRole('button', { name: 'Altri 2' }));
+    expect(rowTitles()).toEqual([
+      'Seleziona Da stampare',
+      'Seleziona Mobile 2 · mobile',
+      'Seleziona Mobile 2 · ripiano 1',
+      'Seleziona Libro z',
+      'Seleziona Mobile 2 · ripiano 2',
+      'Seleziona Libro a',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Torna alla coda' }));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('every_row_is_the_default_and_the_title_says_so', async () => {
+    show({ queue: threeGroups, shelfEntries: { entries, missing: 0, shelf_name: 'Mobile 2' } }, '/labels?shelf=s2');
+    expect(await screen.findByText('Mobile 2 · 5')).toBeInTheDocument();
+  });
+
+  it('the_dialog_opens_from_the_address', async () => {
+    const user = userEvent.setup();
+    const { router } = show({ queue: threeGroups, shelfEntries: { entries, missing: 0, shelf_name: 'Mobile 2' } }, '/labels?reprint=s2');
+    const dialog = await screen.findByRole('dialog', { name: 'Ristampa un mobile' });
+    expect(within(dialog).getByRole('combobox', { name: 'Mobile' })).toHaveTextContent('2 · Mobile 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Annulla' }));
+    expect(router.state.location.search).toBe('');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The button of the page opens it again, and Continue goes to the labels.
+    await user.click(screen.getByRole('button', { name: 'Ristampa un mobile' }));
+    expect(router.state.location.search).toBe('?reprint=s1');
+    await user.click(await screen.findByRole('button', { name: 'Continua' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?shelf=s1&what=books,rows'));
+  });
+
+  it('a_library_without_cabinets_has_no_button', async () => {
+    show({ queue: threeGroups, shelves: [] });
+    await screen.findByRole('button', { name: 'Calibra la stampante' });
+    expect(screen.queryByRole('button', { name: 'Ristampa un mobile' })).not.toBeInTheDocument();
   });
 });
