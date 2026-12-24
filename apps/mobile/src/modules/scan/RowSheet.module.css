@@ -32,3 +32,15 @@
   justify-content: center;
   padding: 24px 0;
 }
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.numbers > button {
+  min-width: 44px;
+  min-height: 44px;
+}

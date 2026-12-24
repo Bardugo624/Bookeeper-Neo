@@ -205,6 +205,15 @@
     "see": "See the books",
     "noBook": "No book with number {number}",
     "noRow": "This shelf no longer exists",
+    "cabinet": "Cabinet",
+    "open": "Open the cabinet",
+    "fillRow": "Fill a shelf",
+    "fillN": "Fill shelf {row}",
+    "noCabinet": "No cabinet with this number.",
+    "rows": {
+      "one": "{count} shelf",
+      "other": "{count} shelves"
+    },
     "offline": "You need a connection to read labels."
   }
 }

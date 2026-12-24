@@ -43,6 +43,7 @@ export function RowSheet({ code, canWrite, onClose }: RowSheetProps) {
   }, [bookId, navigate, onClose]);
 
   const isBook = code?.startsWith('BK:') ?? false;
+  const isCabinet = code !== null && /^SH:\d+$/.test(code);
   let title = t('mscan.label.title');
   let body = (
     <div className={styles.loading} role="status" aria-label={t('mscan.label.looking')}>
@@ -56,10 +57,51 @@ export function RowSheet({ code, canWrite, onClose }: RowSheetProps) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     if (missing) {
       const number = code?.slice(3) ?? '';
-      body = <p className={styles.message}>{isBook ? t('mscan.label.noBook', { number }) : t('mscan.label.noRow')}</p>;
+      body = <p className={styles.message}>{isBook ? t('mscan.label.noBook', { number }) : isCabinet ? t('mscan.label.noCabinet') : t('mscan.label.noRow')}</p>;
     } else {
       body = <ErrorState message={apiErrorMessage(t, query.error)} onRetry={() => void query.refetch()} />;
     }
+  } else if (data?.kind === 'shelf') {
+    title = t('mscan.label.cabinet');
+    const shelfPath = encodeURIComponent(data.shelf_id);
+    const numbers = Array.from({ length: Math.max(0, Math.min(data.rows, 12)) }, (_, i) => i + 1);
+    body = (
+      <>
+        <p className={styles.code}>{data.label_code}</p>
+        <p className={styles.name}>{data.shelf_name}</p>
+        <p className={styles.room}>
+          {[
+            data.room_name,
+            t('mscan.label.rows', { count: data.rows }),
+            t('mscan.label.books', { count: data.book_count }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <div className={sheet.actions}>
+          <Button variant="primary" onClick={() => navigate(`/shelves/${shelfPath}`)}>
+            {t('mscan.label.open')}
+          </Button>
+        </div>
+        {canWrite && numbers.length > 0 ? (
+          <>
+            <p className={styles.room}>{t('mscan.label.fillRow')}</p>
+            <div className={styles.numbers}>
+              {numbers.map((n) => (
+                <Button
+                  key={n}
+                  variant="secondary"
+                  aria-label={t('mscan.label.fillN', { row: n })}
+                  onClick={() => navigate(`/scan/shelf?shelf=${shelfPath}&row=${n}`)}
+                >
+                  {n}
+                </Button>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </>
+    );
   } else if (data?.kind === 'row') {
     title = t('mscan.label.row');
     const shelfPath = encodeURIComponent(data.shelf_id);
