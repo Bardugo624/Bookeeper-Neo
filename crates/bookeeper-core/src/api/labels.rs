@@ -607,6 +607,8 @@ pub async fn labels_resolve(
                     label_queue::resolve_book(conn, &library_id, progressive)?
                         .map(|(book_id, title)| ResolvedCode::Book { book_id, title })
                 }
+                // `lab2-api` resolves the cabinet labels.
+                ParsedCode::Shelf { .. } => None,
                 ParsedCode::Row { label_code, row } => {
                     label_queue::resolve_row(conn, &library_id, label_code, row)?.map(|r| {
                         ResolvedCode::Row {
