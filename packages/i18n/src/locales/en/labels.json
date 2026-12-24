@@ -139,7 +139,6 @@
       "grande": "Large"
     },
     "meter": "Sheet cells",
-    "none": "No labels selected",
     "cells": "{n} of {total} cells",
     "lastSheet": "last sheet {n} of {total}",
     "legend": {

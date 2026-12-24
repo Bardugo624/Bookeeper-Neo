@@ -51,7 +51,8 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
   const t = useT();
   const locale = useLocale();
   const { format, setFormat } = useLabelsDevice();
-  const nextCell = useLabelSheets().sheet.next_cell;
+  const { sheet, error: sheetError, oldServer } = useLabelSheets();
+  const nextCell = sheet.next_cell;
   const num = (n: number) => n.toLocaleString(locale);
   const plan = sheetPlan(format, nextCell, count);
   const per = FORMATS[format].perSheet;
@@ -97,6 +98,11 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
           <span className={styles.mine} style={{ width: pct(mine) }} data-testid="seg-mine" />
           <span className={styles.free} style={{ width: pct(per - before - mine) }} data-testid="seg-free" />
         </div>
+        {sheetError && !oldServer ? (
+          <p role="alert" className={styles.sheetError}>
+            {apiErrorMessage(t, sheetError)}
+          </p>
+        ) : null}
         <div className={styles.line}>
           <ul className={styles.legend}>
             <li>

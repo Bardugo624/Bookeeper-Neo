@@ -4,6 +4,9 @@ import type { LabelSheet } from '@bookeeper/api';
 import { clearLegacyCells, readDevice, useLabelsDevice } from './labelsDevice';
 import { FORMATS, FORMAT_IDS, type FormatId } from './sheetMath';
 import { isOldServer, useLabelsKey } from './useLabelsQueue';
+import { useToast } from '@bookeeper/ui/overlays';
+import { useT } from '../../app';
+import { apiErrorMessage } from '../../kit';
 import { useClient } from '../../session';
 
 const empty = (format: FormatId): LabelSheet => ({ format, next_cell: 1, updated_at: null, updated_by: null });
@@ -33,6 +36,8 @@ export interface UseLabelSheets {
  */
 export function useLabelSheets(): UseLabelSheets {
   const client = useClient();
+  const t = useT();
+  const toast = useToast();
   const key = useLabelsKey();
   const queryClient = useQueryClient();
   const { format } = useLabelsDevice();
@@ -67,7 +72,11 @@ export function useLabelSheets(): UseLabelSheets {
       // Only the last save of a burst settles the cache: an earlier answer would flicker the value back.
       if (queryClient.isMutating({ mutationKey }) <= 1) patch(queryClient, queryKey, sheet);
     },
-    onError: (_error, { before }) => patch(queryClient, queryKey, before),
+    onError: (error, { before }) => {
+      patch(queryClient, queryKey, before);
+      // Said by a toast too: the component that asked (the print question) may be gone by now.
+      toast.show({ title: apiErrorMessage(t, error), tone: 'danger' });
+    },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) <= 1) void queryClient.invalidateQueries({ queryKey });
     },

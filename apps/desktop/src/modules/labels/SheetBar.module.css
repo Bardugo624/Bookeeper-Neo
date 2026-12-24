@@ -231,3 +231,10 @@
     flex-wrap: wrap;
   }
 }
+
+.sheetError {
+  margin: 0;
+  color: var(--bk-danger-strong);
+  font-size: var(--bk-text-sm, 0.875rem);
+  overflow-wrap: anywhere;
+}

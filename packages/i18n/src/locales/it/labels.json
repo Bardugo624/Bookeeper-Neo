@@ -139,7 +139,6 @@
       "grande": "Grande"
     },
     "meter": "Caselle del foglio",
-    "none": "Nessuna etichetta scelta",
     "cells": "{n} di {total} caselle",
     "lastSheet": "ultimo foglio {n} di {total}",
     "legend": {
