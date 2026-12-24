@@ -671,6 +671,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labels/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The batches made so far, the most recent first (the last 50 are kept). */
+        get: operations["list_label_batches"];
+        put?: never;
+        /**
+         * Makes a batch: the labels are photographed and the books without a number get one.
+         * @description The batch waits for its answer; only one can wait at a time. The sheet is not touched.
+         */
+        post: operations["create_label_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Throws away a batch that still waits for its answer. */
+        delete: operations["discard_label_batch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/batches/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Says what came out of the printer: the labels to redo and the pages that did not come out.
+         * @description The good labels are recorded as printed and the started sheet moves on.
+         */
+        post: operations["answer_label_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/batches/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a batch prints, in printing order. */
+        get: operations["label_batch_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/batches/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The PDF of a batch, drawn from the labels photographed when it was made.
+         * @description The books are not read again: the same batch and the same shift give the same bytes.
+         */
+        get: operations["label_batch_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/batches/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes back the answer of the latest batch; the batch waits again. */
+        post: operations["undo_label_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labels/books": {
         parameters: {
             query?: never;
@@ -702,6 +814,28 @@ export interface paths {
         get: operations["labels_count"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The labels chosen by books, by cabinet or by an earlier batch, in print order and
+         *     with the place of today.
+         * @description The request has exactly one of `books`, `shelf` and `batch`. Books that do not exist
+         *     are left out of `books` and counted in `missing` for a batch.
+         */
+        post: operations["label_entries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -779,7 +913,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Finds what a scanned label code points to: a book or a shelf row.
+         * Finds what a scanned label code points to: a book, a shelf row or a whole cabinet.
          * @description Open to every role. 404 when nothing has that code, 422 when the text is not a
          *     label code.
          */
@@ -810,6 +944,40 @@ export interface paths {
          *     how many items were skipped.
          */
         post: operations["labels_sheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The started sheet of every format. */
+        get: operations["label_sheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/sheets/{format}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the next free cell of a format's sheet. */
+        put: operations["set_label_sheet"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1358,6 +1526,12 @@ export interface components {
             /** Format: int64 */
             updated_at: number;
         };
+        AnswerRequest: {
+            /** @description Pages that did not come out. */
+            not_out?: number[];
+            /** @description Positions of the labels that came out badly. */
+            redo?: number[];
+        };
         /** @description JSON body of every API error response. */
         ApiErrorBody: {
             /** @description Stable, machine-readable `snake_case` code. */
@@ -1469,6 +1643,14 @@ export interface components {
             /** Format: int64 */
             skipped_no_space: number;
         };
+        BatchCreated: {
+            batch: components["schemas"]["LabelBatch"];
+            /**
+             * Format: int64
+             * @description Items that were left out because they do not exist.
+             */
+            skipped: number;
+        };
         BatchDelete: {
             ids: string[];
         };
@@ -1476,6 +1658,8 @@ export interface components {
             /** Format: int64 */
             deleted: number;
         };
+        /** @enum {string} */
+        BatchStatus: "pending" | "answered";
         BookFileOut: {
             book_id: string;
             /** Format: int64 */
@@ -1703,6 +1887,14 @@ export interface components {
             publisher?: string | null;
             title?: string | null;
         };
+        /** @description Exactly one of `books`, `shelf` and `batch`. */
+        EntriesRequest: {
+            /** @description The id of a batch. */
+            batch?: string | null;
+            /** @description 1 to 2000 book ids, in the order asked. */
+            books?: string[] | null;
+            shelf?: null | components["schemas"]["ShelfSelection"];
+        };
         /**
          * @description A book in the JSON export: `BookOut` without `placement` and `on_loan`,
          *     plus the shelf name and the 0-based row and slot.
@@ -1895,6 +2087,88 @@ export interface components {
             /** @description Opaque fingerprint (SHA-256, hex) of the entries. */
             version: string;
         };
+        /** @enum {string} */
+        ItemKindOut: "book" | "row" | "shelf";
+        LabelBatch: {
+            /** Format: int64 */
+            answered_at?: number | null;
+            answered_by?: string | null;
+            /** Format: int64 */
+            books: number;
+            /** @description True when `undo` would work. */
+            can_undo: boolean;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            created_at: number;
+            created_by?: string | null;
+            /** Format: int32 */
+            first_cell: number;
+            /** @example dorso */
+            format: string;
+            /** Format: int64 */
+            good: number;
+            id: string;
+            /** @example it */
+            lang: string;
+            /**
+             * Format: int32
+             * @description The last cell used on the last page.
+             */
+            last_cell: number;
+            /** Format: int64 */
+            not_out: number;
+            outlines: boolean;
+            /** Format: int64 */
+            redo: number;
+            /** Format: int64 */
+            rows: number;
+            /**
+             * Format: int32
+             * @description Pages of the PDF.
+             */
+            sheets: number;
+            /** @description The name of the cabinet, when every item belongs to the same one. */
+            shelf_name?: string | null;
+            /** Format: int64 */
+            shelves: number;
+            status: components["schemas"]["BatchStatus"];
+        };
+        /** @description One label of a batch, as it was when the batch was made. */
+        LabelBatchItem: {
+            book_id?: string | null;
+            /**
+             * Format: int32
+             * @description Cell on that page, from 1.
+             */
+            cell: number;
+            kind: components["schemas"]["ItemKindOut"];
+            /** Format: int64 */
+            label_code?: number | null;
+            outcome?: null | components["schemas"]["OutcomeOut"];
+            /**
+             * Format: int32
+             * @description Page of the PDF, from 0.
+             */
+            page: number;
+            /** Format: int64 */
+            pos: number;
+            /** Format: int64 */
+            progressive?: number | null;
+            room_name?: string | null;
+            shelf_id?: string | null;
+            shelf_name?: string | null;
+            /** Format: int64 */
+            shelf_row?: number | null;
+            title?: string | null;
+        };
+        LabelBatchItems: {
+            items: components["schemas"]["LabelBatchItem"][];
+        };
+        LabelBatches: {
+            /** @description The most recent first. */
+            batches: components["schemas"]["LabelBatch"][];
+        };
         LabelBook: {
             authors: string[];
             book_id: string;
@@ -1919,6 +2193,28 @@ export interface components {
             rows: number;
             /** Format: int64 */
             total: number;
+        };
+        LabelEntries: {
+            entries: components["schemas"]["LabelEntry"][];
+            /**
+             * Format: int64
+             * @description Books, rows and cabinets of a batch that do not exist any more.
+             */
+            missing: number;
+            shelf_name?: string | null;
+        };
+        LabelEntry: {
+            book: components["schemas"]["LabelBook"];
+            /** @enum {string} */
+            kind: "book";
+        } | {
+            /** @enum {string} */
+            kind: "row";
+            row: components["schemas"]["LabelRow"];
+        } | {
+            /** @enum {string} */
+            kind: "shelf";
+            shelf: components["schemas"]["LabelShelf"];
         };
         LabelLocation: {
             /** Format: int64 */
@@ -1965,6 +2261,36 @@ export interface components {
              * @description Row, counted from 1.
              */
             row: number;
+            shelf_id: string;
+            shelf_name: string;
+        };
+        /** @description The started sheet of one format: the next free cell. */
+        LabelSheet: {
+            /** @example dorso */
+            format: string;
+            /**
+             * Format: int32
+             * @description Counted from 1.
+             */
+            next_cell: number;
+            /**
+             * Format: int64
+             * @description Unix seconds; `null` while nobody has set the sheet.
+             */
+            updated_at?: number | null;
+            /** @description The name of the user who last changed it. */
+            updated_by?: string | null;
+        };
+        LabelSheets: {
+            /** @description Always three: dorso, striscia, grande. */
+            sheets: components["schemas"]["LabelSheet"][];
+        };
+        LabelShelf: {
+            /** Format: int64 */
+            label_code: number;
+            room_name?: string | null;
+            /** Format: int64 */
+            rows: number;
             shelf_id: string;
             shelf_name: string;
         };
@@ -2164,6 +2490,23 @@ export interface components {
             id: string;
             name: string;
         };
+        NewBatchRequest: {
+            /**
+             * Format: int32
+             * @description First cell used on the first page, from 1.
+             */
+            first_cell: number;
+            /** @example dorso */
+            format: string;
+            /** @description 1 to 2000 items, in print order. */
+            items: components["schemas"]["SheetItem"][];
+            /**
+             * @description `it` when missing.
+             * @example it
+             */
+            lang?: string | null;
+            outlines?: boolean;
+        };
         NewInvite: {
             /**
              * Format: int64
@@ -2194,6 +2537,8 @@ export interface components {
             /** Format: float */
             y: number;
         };
+        /** @enum {string} */
+        OutcomeOut: "good" | "redo" | "not_out";
         Overview: {
             /** Format: int64 */
             active_loans: number;
@@ -2646,6 +2991,18 @@ export interface components {
             row: number;
             shelf_id: string;
             shelf_name: string;
+        } | {
+            /** Format: int64 */
+            book_count: number;
+            /** @enum {string} */
+            kind: "shelf";
+            /** Format: int64 */
+            label_code: number;
+            room_name?: string | null;
+            /** Format: int64 */
+            rows: number;
+            shelf_id: string;
+            shelf_name: string;
         };
         RestoreReport: {
             /** Format: int64 */
@@ -2716,6 +3073,15 @@ export interface components {
             expires_in: number;
             refresh_token: string;
         };
+        SetSheetRequest: {
+            /**
+             * Format: int32
+             * @description From 1 to the cells of the format.
+             */
+            next_cell: number;
+            /** @description Leave a sheet that was already set as it is. */
+            only_if_unset?: boolean;
+        };
         SetupRequest: {
             device_kind: components["schemas"]["DeviceKind"];
             device_name: string;
@@ -2734,6 +3100,9 @@ export interface components {
             book: string;
         } | {
             row: components["schemas"]["RowRef"];
+        } | {
+            /** @description The label of a whole cabinet. */
+            shelf: components["schemas"]["ShelfCodeRef"];
         };
         /** @enum {string} */
         SheetMode: "preview" | "print" | "test";
@@ -2772,6 +3141,13 @@ export interface components {
         };
         ShelfBookList: {
             items: components["schemas"]["ShelfBook"][];
+        };
+        ShelfCodeRef: {
+            /**
+             * Format: int64
+             * @description The label code of the cabinet (`SH:12`).
+             */
+            label_code: number;
         };
         ShelfFill: {
             /** Format: int64 */
@@ -2833,6 +3209,17 @@ export interface components {
         ShelfRef: {
             id: string;
             name: string;
+        };
+        ShelfSelection: {
+            /** @description The books of each row, by place. */
+            books: boolean;
+            /** @description The label of each row. */
+            row_labels: boolean;
+            /** @description Rows counted from 1; `null` is every row. */
+            rows?: number[] | null;
+            shelf_id: string;
+            /** @description The label of the cabinet, first. */
+            shelf_label: boolean;
         };
         /**
          * @description Outcome of one source, as exposed by the report.
@@ -5863,6 +6250,442 @@ export interface operations {
             };
         };
     };
+    list_label_batches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The batches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelBatches"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    create_label_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description The batch and how many items were skipped */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchCreated"];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description labels_pending: another batch waits for its answer */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: bad items or first_cell, or nothing to print */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    discard_label_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Batch id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thrown away */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description labels_answered: the batch has an answer already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    answer_label_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Batch id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description The batch, answered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelBatch"];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description labels_answered: the batch has an answer already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: a position or a page that does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    label_batch_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Batch id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelBatchItems"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    label_batch_pdf: {
+        parameters: {
+            query?: {
+                /** @description Horizontal shift in mm, from -5 to 5. */
+                x?: number;
+                /** @description Vertical shift in mm, from -5 to 5. */
+                y?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Batch id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": number[];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: the shift must be between -5 and 5 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    undo_label_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Batch id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The batch, waiting again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelBatch"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description labels_not_last: not the latest batch, or another one is waiting */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
     labels_books: {
         parameters: {
             query?: never;
@@ -5961,6 +6784,84 @@ export interface operations {
             };
             /** @description forbidden: requires the member role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    label_entries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntriesRequest"];
+            };
+        };
+        responses: {
+            /** @description The entries in order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelEntries"];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found: unknown shelf or batch */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: not exactly one of books, shelf and batch */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6147,7 +7048,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The book or the shelf row */
+            /** @description The book, the shelf row or the cabinet */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6244,6 +7145,125 @@ export interface operations {
                 };
             };
             /** @description validation: bad items, first_cell or offset, or nothing to print */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    label_sheets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The three sheets: dorso, striscia, grande */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelSheets"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    set_label_sheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description dorso, striscia or grande */
+                format: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSheetRequest"];
+            };
+        };
+        responses: {
+            /** @description The sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelSheet"];
+                };
+            };
+            /** @description bad_request: malformed JSON or wrong content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description unauthorized, token_expired or device_revoked */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description forbidden: requires the member role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description not_found: unknown format */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+            /** @description validation: the cell is not on the sheet */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -4009,6 +4009,582 @@
         ]
       }
     },
+    "/api/v1/labels/batches": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The batches made so far, the most recent first (the last 50 are kept).",
+        "operationId": "list_label_batches",
+        "responses": {
+          "200": {
+            "description": "The batches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelBatches"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Makes a batch: the labels are photographed and the books without a number get one.",
+        "description": "The batch waits for its answer; only one can wait at a time. The sheet is not touched.",
+        "operationId": "create_label_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The batch and how many items were skipped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "labels_pending: another batch waits for its answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: bad items or first_cell, or nothing to print",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/batches/{id}": {
+      "delete": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Throws away a batch that still waits for its answer.",
+        "operationId": "discard_label_batch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Batch id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thrown away"
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "labels_answered: the batch has an answer already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/batches/{id}/answer": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Says what came out of the printer: the labels to redo and the pages that did not come out.",
+        "description": "The good labels are recorded as printed and the started sheet moves on.",
+        "operationId": "answer_label_batch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Batch id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The batch, answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "labels_answered: the batch has an answer already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: a position or a page that does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/batches/{id}/items": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "What a batch prints, in printing order.",
+        "operationId": "label_batch_items",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Batch id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelBatchItems"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/batches/{id}/pdf": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The PDF of a batch, drawn from the labels photographed when it was made.",
+        "description": "The books are not read again: the same batch and the same shift give the same bytes.",
+        "operationId": "label_batch_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Batch id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x",
+            "in": "query",
+            "description": "Horizontal shift in mm, from -5 to 5.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "float"
+            }
+          },
+          {
+            "name": "y",
+            "in": "query",
+            "description": "Vertical shift in mm, from -5 to 5.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "float"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF file",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: the shift must be between -5 and 5",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/batches/{id}/undo": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Takes back the answer of the latest batch; the batch waits again.",
+        "operationId": "undo_label_batch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Batch id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The batch, waiting again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelBatch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "labels_not_last: not the latest batch, or another one is waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/labels/books": {
       "post": {
         "tags": [
@@ -4126,6 +4702,103 @@
           },
           "403": {
             "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/entries": {
+      "post": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The labels chosen by books, by cabinet or by an earlier batch, in print order and\nwith the place of today.",
+        "description": "The request has exactly one of `books`, `shelf` and `batch`. Books that do not exist\nare left out of `books` and counted in `missing` for a batch.",
+        "operationId": "label_entries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The entries in order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelEntries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: unknown shelf or batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: not exactly one of books, shelf and batch",
             "content": {
               "application/json": {
                 "schema": {
@@ -4356,7 +5029,7 @@
         "tags": [
           "labels"
         ],
-        "summary": "Finds what a scanned label code points to: a book or a shelf row.",
+        "summary": "Finds what a scanned label code points to: a book, a shelf row or a whole cabinet.",
         "description": "Open to every role. 404 when nothing has that code, 422 when the text is not a\nlabel code.",
         "operationId": "labels_resolve",
         "parameters": [
@@ -4372,7 +5045,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The book or the shelf row",
+            "description": "The book, the shelf row or the cabinet",
             "content": {
               "application/json": {
                 "schema": {
@@ -4495,6 +5168,159 @@
           },
           "422": {
             "description": "validation: bad items, first_cell or offset, or nothing to print",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/sheets": {
+      "get": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "The started sheet of every format.",
+        "operationId": "label_sheets",
+        "responses": {
+          "200": {
+            "description": "The three sheets: dorso, striscia, grande",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelSheets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/labels/sheets/{format}": {
+      "put": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Sets the next free cell of a format's sheet.",
+        "operationId": "set_label_sheet",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "description": "dorso, striscia or grande",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The sheet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelSheet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request: malformed JSON or wrong content type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized, token_expired or device_revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden: requires the member role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: unknown format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation: the cell is not on the sheet",
             "content": {
               "application/json": {
                 "schema": {
@@ -7805,6 +8631,28 @@
           }
         }
       },
+      "AnswerRequest": {
+        "type": "object",
+        "properties": {
+          "not_out": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Pages that did not come out."
+          },
+          "redo": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Positions of the labels that came out badly."
+          }
+        }
+      },
       "ApiErrorBody": {
         "type": "object",
         "description": "JSON body of every API error response.",
@@ -8146,6 +8994,23 @@
           }
         }
       },
+      "BatchCreated": {
+        "type": "object",
+        "required": [
+          "batch",
+          "skipped"
+        ],
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/LabelBatch"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items that were left out because they do not exist."
+          }
+        }
+      },
       "BatchDelete": {
         "type": "object",
         "required": [
@@ -8171,6 +9036,13 @@
             "format": "int64"
           }
         }
+      },
+      "BatchStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "answered"
+        ]
       },
       "BookFileOut": {
         "type": "object",
@@ -9017,6 +9889,39 @@
           }
         }
       },
+      "EntriesRequest": {
+        "type": "object",
+        "description": "Exactly one of `books`, `shelf` and `batch`.",
+        "properties": {
+          "batch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of a batch."
+          },
+          "books": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "1 to 2000 book ids, in the order asked."
+          },
+          "shelf": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShelfSelection"
+              }
+            ]
+          }
+        }
+      },
       "ExportBook": {
         "type": "object",
         "description": "A book in the JSON export: `BookOut` without `placement` and `on_loan`,\nplus the shelf name and the 0-based row and slot.",
@@ -9726,6 +10631,255 @@
           }
         }
       },
+      "ItemKindOut": {
+        "type": "string",
+        "enum": [
+          "book",
+          "row",
+          "shelf"
+        ]
+      },
+      "LabelBatch": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "format",
+          "first_cell",
+          "outlines",
+          "lang",
+          "count",
+          "books",
+          "rows",
+          "shelves",
+          "sheets",
+          "last_cell",
+          "status",
+          "good",
+          "redo",
+          "not_out",
+          "can_undo"
+        ],
+        "properties": {
+          "answered_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "answered_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "description": "True when `undo` would work."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_cell": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "format": {
+            "type": "string",
+            "example": "dorso"
+          },
+          "good": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "example": "it"
+          },
+          "last_cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The last cell used on the last page.",
+            "minimum": 0
+          },
+          "not_out": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outlines": {
+            "type": "boolean"
+          },
+          "redo": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sheets": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pages of the PDF.",
+            "minimum": 0
+          },
+          "shelf_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the cabinet, when every item belongs to the same one."
+          },
+          "shelves": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BatchStatus"
+          }
+        }
+      },
+      "LabelBatchItem": {
+        "type": "object",
+        "description": "One label of a batch, as it was when the batch was made.",
+        "required": [
+          "pos",
+          "page",
+          "cell",
+          "kind"
+        ],
+        "properties": {
+          "book_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cell on that page, from 1.",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKindOut"
+          },
+          "label_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OutcomeOut"
+              }
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page of the PDF, from 0.",
+            "minimum": 0
+          },
+          "pos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "progressive": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "room_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shelf_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shelf_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shelf_row": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabelBatchItems": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelBatchItem"
+            }
+          }
+        }
+      },
+      "LabelBatches": {
+        "type": "object",
+        "required": [
+          "batches"
+        ],
+        "properties": {
+          "batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelBatch"
+            },
+            "description": "The most recent first."
+          }
+        }
+      },
       "LabelBook": {
         "type": "object",
         "required": [
@@ -9829,6 +10983,90 @@
             "format": "int64"
           }
         }
+      },
+      "LabelEntries": {
+        "type": "object",
+        "required": [
+          "entries",
+          "missing"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelEntry"
+            }
+          },
+          "missing": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Books, rows and cabinets of a batch that do not exist any more."
+          },
+          "shelf_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabelEntry": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "book",
+              "kind"
+            ],
+            "properties": {
+              "book": {
+                "$ref": "#/components/schemas/LabelBook"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "book"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "row",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "row"
+                ]
+              },
+              "row": {
+                "$ref": "#/components/schemas/LabelRow"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "shelf",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "shelf"
+                ]
+              },
+              "shelf": {
+                "$ref": "#/components/schemas/LabelShelf"
+              }
+            }
+          }
+        ]
       },
       "LabelLocation": {
         "type": "object",
@@ -9954,6 +11192,87 @@
             "type": "integer",
             "format": "int64",
             "description": "Row, counted from 1."
+          },
+          "shelf_id": {
+            "type": "string"
+          },
+          "shelf_name": {
+            "type": "string"
+          }
+        }
+      },
+      "LabelSheet": {
+        "type": "object",
+        "description": "The started sheet of one format: the next free cell.",
+        "required": [
+          "format",
+          "next_cell"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "example": "dorso"
+          },
+          "next_cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Counted from 1.",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Unix seconds; `null` while nobody has set the sheet."
+          },
+          "updated_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the user who last changed it."
+          }
+        }
+      },
+      "LabelSheets": {
+        "type": "object",
+        "required": [
+          "sheets"
+        ],
+        "properties": {
+          "sheets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelSheet"
+            },
+            "description": "Always three: dorso, striscia, grande."
+          }
+        }
+      },
+      "LabelShelf": {
+        "type": "object",
+        "required": [
+          "shelf_id",
+          "shelf_name",
+          "label_code",
+          "rows"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "room_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
           },
           "shelf_id": {
             "type": "string"
@@ -10629,6 +11948,44 @@
           }
         }
       },
+      "NewBatchRequest": {
+        "type": "object",
+        "required": [
+          "format",
+          "first_cell",
+          "items"
+        ],
+        "properties": {
+          "first_cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "First cell used on the first page, from 1.",
+            "minimum": 0
+          },
+          "format": {
+            "type": "string",
+            "example": "dorso"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SheetItem"
+            },
+            "description": "1 to 2000 items, in print order."
+          },
+          "lang": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`it` when missing.",
+            "example": "it"
+          },
+          "outlines": {
+            "type": "boolean"
+          }
+        }
+      },
       "NewInvite": {
         "type": "object",
         "required": [
@@ -10717,6 +12074,14 @@
             "format": "float"
           }
         }
+      },
+      "OutcomeOut": {
+        "type": "string",
+        "enum": [
+          "good",
+          "redo",
+          "not_out"
+        ]
       },
       "Overview": {
         "type": "object",
@@ -12084,6 +13449,49 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "shelf_id",
+              "shelf_name",
+              "label_code",
+              "rows",
+              "book_count",
+              "kind"
+            ],
+            "properties": {
+              "book_count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "shelf"
+                ]
+              },
+              "label_code": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "room_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rows": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "shelf_id": {
+                "type": "string"
+              },
+              "shelf_name": {
+                "type": "string"
+              }
+            }
           }
         ]
       },
@@ -12273,6 +13681,24 @@
           }
         }
       },
+      "SetSheetRequest": {
+        "type": "object",
+        "required": [
+          "next_cell"
+        ],
+        "properties": {
+          "next_cell": {
+            "type": "integer",
+            "format": "int32",
+            "description": "From 1 to the cells of the format.",
+            "minimum": 0
+          },
+          "only_if_unset": {
+            "type": "boolean",
+            "description": "Leave a sheet that was already set as it is."
+          }
+        }
+      },
       "SetupRequest": {
         "type": "object",
         "required": [
@@ -12352,6 +13778,19 @@
             "properties": {
               "row": {
                 "$ref": "#/components/schemas/RowRef"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The label of a whole cabinet.",
+            "required": [
+              "shelf"
+            ],
+            "properties": {
+              "shelf": {
+                "$ref": "#/components/schemas/ShelfCodeRef",
+                "description": "The label of a whole cabinet."
               }
             }
           }
@@ -12473,6 +13912,19 @@
             "items": {
               "$ref": "#/components/schemas/ShelfBook"
             }
+          }
+        }
+      },
+      "ShelfCodeRef": {
+        "type": "object",
+        "required": [
+          "label_code"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The label code of the cabinet (`SH:12`)."
           }
         }
       },
@@ -12661,6 +14113,43 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "ShelfSelection": {
+        "type": "object",
+        "required": [
+          "shelf_id",
+          "books",
+          "row_labels",
+          "shelf_label"
+        ],
+        "properties": {
+          "books": {
+            "type": "boolean",
+            "description": "The books of each row, by place."
+          },
+          "row_labels": {
+            "type": "boolean",
+            "description": "The label of each row."
+          },
+          "rows": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Rows counted from 1; `null` is every row."
+          },
+          "shelf_id": {
+            "type": "string"
+          },
+          "shelf_label": {
+            "type": "boolean",
+            "description": "The label of the cabinet, first."
           }
         }
       },

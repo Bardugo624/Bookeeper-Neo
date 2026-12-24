@@ -50,6 +50,16 @@ export type {
   ResolvedCode,
   LabelFormat,
   LabelLang,
+  LabelSheet,
+  LabelBatch,
+  LabelBatchItem,
+  LabelBatchCreated,
+  LabelBatchAnswer,
+  NewLabelBatch,
+  LabelEntry,
+  LabelEntries,
+  LabelShelf,
+  LabelEntriesRequest,
 } from './resources/labels';
 export type { ServerInfo, TlsMode } from './resources/server';
 export type { ReadingOut, PutReading, ReadingList, ReadingSummary, ListReadingParams } from './resources/reading';
