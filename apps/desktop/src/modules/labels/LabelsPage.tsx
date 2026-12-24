@@ -13,7 +13,8 @@ import { PreviewDialog } from './PreviewDialog';
 import { StartedSheet } from './StartedSheet';
 import { QueueList } from './QueueList';
 import { useLabelSheets } from './useLabelSheets';
-import { SheetBar, type SavedSheet } from './SheetBar';
+import { SheetBar } from './SheetBar';
+import { useBatches, useLater, writeLater } from './useBatches';
 import {
   buildGroups,
   isOldServer,
@@ -87,16 +88,23 @@ function LabelsBody() {
   const unit = !picked && units.some((u) => u.shelfId === pickedUnit) ? pickedUnit : null;
   const groups = useMemo(() => (data ? buildGroups(data, picked, unit) : []), [data, picked, unit]);
   const items = useMemo(() => selectedItems(groups, off), [groups, off]);
-  // What a save left behind: the sheet bar then asks «Le hai stampate?» (labels-preview sets it).
-  const [saved, setSaved] = useState<SavedSheet | null>(null);
+  // The batch waiting for its answer: the bar asks «Le hai stampate?» (or, after «Non ancora» on this computer, shows a line).
+  const batches = useBatches();
+  const pending = batches.pending;
+  const later = useLater() === pending?.id;
+  const [questionError, setQuestionError] = useState<unknown>(null);
+  // Moves the focus to the question: only after something done here, never just for opening the page.
+  const [focusToken, setFocusToken] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
   // Printed rows leave in two steps: they fade (`leaving`) on the list as it was when the question opened, then go.
   const reduced = useReducedMotion();
   const [asked, setAsked] = useState<{ groups: Group[]; unit: string | null } | null>(null);
   const [fading, setFading] = useState<{ groups: Group[]; keys: ReadonlySet<string> } | null>(null);
-  const [wasSaved, setWasSaved] = useState(saved !== null);
-  if ((saved !== null) !== wasSaved) {
-    setWasSaved(saved !== null);
-    if (saved !== null) {
+  const asking = pending !== null && !later;
+  const [wasAsking, setWasAsking] = useState(asking);
+  if (asking !== wasAsking) {
+    setWasAsking(asking);
+    if (asking) {
       setAsked({ groups, unit });
     } else if (asked) {
       const now = new Set(groups.flatMap((g) => g.entries.map((e) => e.key)));
@@ -113,7 +121,7 @@ function LabelsBody() {
     const id = window.setTimeout(() => setFading(null), FADE_MS);
     return () => window.clearTimeout(id);
   }, [fading]);
-  const hasFoot = data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || saved !== null);
+  const hasFoot = data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || pending !== null);
   useEffect(() => {
     const page = pageRef.current;
     const bar = footRef.current?.firstElementChild;
@@ -129,6 +137,29 @@ function LabelsBody() {
 
   const firstUse = !picked && data !== undefined && data.lastPrintedAt === null && (data.books.length > 0 || data.rows.length > 0);
   const shelves = useShelfNames(firstUse);
+
+  // «Anteprima» and «Rispondi» bring back the question: otherwise the same labels would come out twice.
+  const askAgain = () => {
+    writeLater(null);
+    setFocusToken((n) => n + 1);
+  };
+  // After the answer the focus goes back to the list, or to the title when the queue is empty.
+  const [refocus, setRefocus] = useState(false);
+  const answered = () => {
+    setQuestionError(null);
+    setRefocus(true);
+  };
+  const queueEmpty = data !== undefined && data.books.length === 0 && data.rows.length === 0;
+  useEffect(() => {
+    // Waits for the page to settle: the question gone, the printed rows done fading.
+    if (!refocus || asking || fading) return;
+    setRefocus(false);
+    const target = !queueEmpty && listRef.current ? listRef.current : pageRef.current?.querySelector<HTMLElement>('h1');
+    if (target) {
+      target.tabIndex = -1;
+      target.focus();
+    }
+  }, [refocus, asking, fading, queueEmpty]);
 
   const toggleEntry = (key: string) =>
     setOverrides((prev) => new Map(prev).set(key, off.has(key)));
@@ -218,7 +249,9 @@ function LabelsBody() {
     body = (
       <>
         {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
+        <div ref={listRef} className={styles.list} tabIndex={-1}>
         <QueueList groups={fading?.groups ?? groups} leaving={fading?.keys} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+        </div>
       </>
     );
   }
@@ -251,16 +284,30 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {!empty || saved ? (
+      {!empty || pending ? (
         <div ref={footRef} className={styles.foot}>
-          <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} />
+          <SheetBar
+            items={items}
+            pending={pending}
+            later={later}
+            error={questionError}
+            focusToken={focusToken}
+            onPreview={() => (pending ? askAgain() : setPreviewing(true))}
+            onLater={() => pending && writeLater(pending.id)}
+            onReply={askAgain}
+            onAnswered={answered}
+          />
         </div>
       ) : null}
       {previewing ? (
         <PreviewDialog
           items={items}
           onClose={() => setPreviewing(false)}
-          onSaved={setSaved}
+          onPending={(result) => {
+            setQuestionError(result.error ?? null);
+            writeLater(null);
+            setFocusToken((n) => n + 1);
+          }}
           onCalibrate={() => setCalibrating(true)}
         />
       ) : null}

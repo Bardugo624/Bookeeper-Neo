@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { useQueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LabelBook, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
 import { renderApp } from '../../app/testing';
@@ -9,21 +10,29 @@ import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
 import { DEFAULT_DEVICE, writeDevice } from './labelsDevice';
 import { module } from './routes';
+import { fakeBatch, fakeBatches } from './testingBatches';
 import { fakeSheets, type FakeSheets } from './testingSheets';
 
-// The preview needs a PDF; this stand-in just «saves» whatever is ticked.
+const hoisted = vi.hoisted(() => ({ onSave: null as null | (() => void) }));
+
+// The preview needs a PDF; this stand-in «saves»: a batch is made and waits for its answer.
 vi.mock('./PreviewDialog', () => ({
-  PreviewDialog: ({ items, onSaved, onClose }: { items: unknown[]; onSaved(s: unknown): void; onClose(): void }) => (
-    <button
-      type="button"
-      onClick={() => {
-        onSaved({ fileName: 'etichette.pdf', count: items.length, firstCell: 1, items });
-        onClose();
-      }}
-    >
-      Salva finto
-    </button>
-  ),
+  PreviewDialog: ({ onPending, onClose }: { onPending(r: { error?: unknown }): void; onClose(): void }) => {
+    const queryClient = useQueryClient();
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          hoisted.onSave?.();
+          await queryClient.invalidateQueries();
+          onPending({});
+          onClose();
+        }}
+      >
+        Salva finto
+      </button>
+    );
+  },
 }));
 
 // Radix Select needs these in jsdom.
@@ -75,6 +84,13 @@ const shelf = (i: number, rows = 3): ShelfOut =>
 
 function show(w: World, route = '/labels') {
   const sheets: FakeSheets = fakeSheets(w.sheet === undefined ? {} : { dorso: w.sheet });
+  const batches = fakeBatches();
+  hoisted.onSave = () => {
+    batches.batches = [fakeBatch({ count: 3 })];
+  };
+  batches.onAnswer = () => {
+    w.queue = w.afterPrint ?? emptyQueue;
+  };
   sheets.old = w.oldSheets;
   const platform = fakePlatform({
     connections: { active: 'c1', items: [fakeConnection()] },
@@ -82,7 +98,7 @@ function show(w: World, route = '/labels') {
       const url = new URL(r.path, 'http://x');
       const p = url.pathname;
       if (p === '/api/v1/me') return ok({ ...ME, user: { ...ME.user, role: w.role ?? 'owner' } });
-      const sheetsAnswer = sheets.handle(r);
+      const sheetsAnswer = sheets.handle(r) ?? batches.handle(r);
       if (sheetsAnswer) return sheetsAnswer;
       if (p === '/api/v1/labels/queue') {
         if (w.oldServer) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
@@ -422,7 +438,7 @@ describe('sidebar entry', () => {
 const printQueue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: /^Anteprima/ }));
   await user.click(await screen.findByRole('button', { name: 'Salva finto' }));
-  await user.click(await screen.findByRole('button', { name: 'Sì, sono stampate' }));
+  await user.click(await screen.findByRole('button', { name: 'Sì, tutte' }));
 };
 
 const stubReduced = (reduced: boolean) =>

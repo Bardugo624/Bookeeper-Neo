@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
@@ -10,7 +9,8 @@ import type { AppModule } from '../../app/types';
 import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
 import { DEVICE_KEY, readDevice } from './labelsDevice';
-import { SheetBar, type SavedSheet } from './SheetBar';
+import { SheetBar } from './SheetBar';
+import { fakeBatch, fakeBatches } from './testingBatches';
 import { fakeSheets, type FakeSheets } from './testingSheets';
 
 const proto = window.HTMLElement.prototype as unknown as Record<string, unknown>;
@@ -23,24 +23,20 @@ afterEach(() => window.localStorage.clear());
 
 const books = (n: number): SheetItem[] => Array.from({ length: n }, (_, i) => ({ book: `b${i}` }));
 
-function Harness({ items, initial }: { items: SheetItem[]; initial?: SavedSheet }) {
-  const [saved, setSaved] = useState<SavedSheet | null>(initial ?? null);
-  return <SheetBar items={items} saved={saved} onPreview={() => undefined} onSavedDone={() => setSaved(null)} />;
+function Harness({ items, pending = false, later = false }: { items: SheetItem[]; pending?: boolean; later?: boolean }) {
+  return <SheetBar items={items} pending={pending ? fakeBatch() : null} later={later} onPreview={() => undefined} />;
 }
 
-function show(ui: React.ReactElement, calls: { path: string; body: unknown }[] = [], server: FakeSheets = fakeSheets()) {
+function show(ui: React.ReactElement, _calls: { path: string; body: unknown }[] = [], server: FakeSheets = fakeSheets()) {
+  const batches = fakeBatches([fakeBatch()]);
   const mod: AppModule = { id: 't', routes: [{ path: '/t', element: ui }] };
   const platform = fakePlatform({
     connections: { active: 'c1', items: [fakeConnection()] },
     handler: (r) => {
       const p = new URL(r.path, 'http://x').pathname;
       if (p === '/api/v1/me') return ok(ME);
-      const sheets = server.handle(r);
+      const sheets = server.handle(r) ?? batches.handle(r);
       if (sheets) return sheets;
-      if (p === '/api/v1/labels/printed') {
-        calls.push({ path: p, body: r.body });
-        return { status: 204, body: null };
-      }
       return { status: 404, body: { error_code: 'not_found', message: 'x' } };
     },
   });
@@ -116,46 +112,27 @@ describe('SheetBar', () => {
     expect(css.replace(motion, '')).not.toMatch(/transition:/);
   });
 
-  const saved: SavedSheet = { fileName: 'etichette-2026-11-28.pdf', count: 3, firstCell: 25, items: [{ book: 'a' }, { book: 'b' }, { row: { label_code: 12, row: 3 } }] };
-
-  it('printed_yes_records_and_advances', async () => {
-    const user = userEvent.setup();
-    const calls: { path: string; body: unknown }[] = [];
-    const server = fakeSheets({ dorso: 25 });
-    show(<Harness items={[]} initial={saved} />, calls, server);
-    expect(await screen.findByText('Le hai stampate?')).toBeInTheDocument();
-    expect(screen.getByText(/Salvato «etichette-2026-11-28.pdf» · 3 etichette, caselle 25–27/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sì, sono stampate' }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.body).toEqual({ books: ['a', 'b'], rows: [{ label_code: 12, row: 3 }] });
-    await waitFor(() => expect(server.puts).toEqual([{ format: 'dorso', next_cell: 28, only_if_unset: false }]));
-    expect(await screen.findByText('3 etichette tolte dalla coda')).toBeInTheDocument();
-    expect(await screen.findByRole('meter')).toBeInTheDocument();
-  });
-
-  it('printed_not_yet_changes_nothing', async () => {
-    const user = userEvent.setup();
-    const calls: { path: string; body: unknown }[] = [];
-    const server = fakeSheets();
-    show(<Harness items={books(2)} initial={saved} />, calls, server);
-    await user.click(await screen.findByRole('button', { name: 'Non ancora' }));
-    expect(await screen.findByRole('meter')).toBeInTheDocument();
-    expect(calls).toHaveLength(0);
-    expect(server.puts).toHaveLength(0);
-    expect(within(document.body).queryByText('Le hai stampate?')).toBeNull();
-  });
-
-  it('saved_state_shows_the_file_tile_and_the_check', async () => {
-    show(<Harness items={[]} initial={saved} />);
-    expect(await screen.findByTestId('file-tile')).toBeInTheDocument();
-    const yes = screen.getByRole('button', { name: 'Sì, sono stampate' });
+  it('a_waiting_batch_asks_instead_of_measuring', async () => {
+    show(<Harness items={books(2)} pending />);
+    expect(await screen.findByRole('group', { name: 'Le hai stampate?' })).toBeInTheDocument();
+    expect(screen.queryByRole('meter')).toBeNull();
+    expect(screen.getByTestId('file-tile')).toBeInTheDocument();
+    const yes = screen.getByRole('button', { name: 'Sì, tutte' });
     expect(yes.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Non ancora' }).querySelector('svg')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sì, ma alcune da rifare' })).toBeInTheDocument();
   });
 
-  it('saved_text_has_a_singular', async () => {
-    show(<Harness items={[]} initial={{ ...saved, count: 1, items: [{ book: 'a' }] }} />);
-    expect(await screen.findByText(/Salvato «etichette-2026-11-28.pdf» · 1 etichetta, casella 25\./)).toBeInTheDocument();
+  it('after_not_yet_a_line_sits_above_the_meter', async () => {
+    show(<Harness items={books(2)} pending later />);
+    expect(await screen.findByTestId('pending-line')).toHaveTextContent('Un PDF aspetta una risposta · 20 etichette · Rispondi');
+    expect(screen.getByRole('meter')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Le hai stampate?' })).toBeNull();
+  });
+
+  it('preview_stays_reachable_with_a_waiting_batch_and_nothing_ticked', async () => {
+    show(<Harness items={[]} pending later />);
+    expect(await screen.findByRole('button', { name: /^Anteprima/ })).toBeEnabled();
   });
 
   it('bar_sits_in_a_sticky_footer', () => {

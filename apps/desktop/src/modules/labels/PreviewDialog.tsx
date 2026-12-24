@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SheetItem } from '@bookeeper/api';
 import { Button, IconButton } from '@bookeeper/ui/base';
 import { Dialog } from '@bookeeper/ui/overlays';
@@ -10,8 +10,9 @@ import { useClient } from '../../session';
 import { Stepper } from './CalibrateDialog';
 import { useLabelsDevice } from './labelsDevice';
 import { useLabelSheets } from './useLabelSheets';
+import { isPendingConflict } from './useBatches';
+import { useLabelsKey } from './useLabelsQueue';
 import { DrawSuperseded, renderPdfPage } from './pdfPreview';
-import type { SavedSheet } from './SheetBar';
 import { SheetGrid } from './SheetGrid';
 import { FORMATS, meterWords, sheetPlan } from './sheetMath';
 import styles from './PreviewDialog.module.css';
@@ -25,14 +26,17 @@ export interface PreviewDialogProps {
   /** The ticked entries, in page order. */
   items: SheetItem[];
   onClose: () => void;
-  /** The PDF is saved: the sheet bar asks «Le hai stampate?». */
-  onSaved: (saved: SavedSheet) => void;
+  /**
+   * A batch is waiting for its answer: the PDF was saved, or the save failed after the batch was made (`error`), or
+   * another batch was already waiting. The dialog closes itself right after; the page shows the question.
+   */
+  onPending: (result: { error?: unknown }) => void;
   /** The «calibra la stampante» link of the note. */
   onCalibrate: () => void;
 }
 
 /** «Anteprima»: the real sheet drawn by pdf.js, the cells to pick the first free one, and «Crea il PDF». */
-export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewDialogProps) {
+export function PreviewDialog({ items, onClose, onPending, onCalibrate }: PreviewDialogProps) {
   const t = useT();
   const locale = useLocale();
   const client = useClient();
@@ -117,22 +121,40 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
     };
   }, [pdf, current]);
 
+  const queryClient = useQueryClient();
+  const key = useLabelsKey();
   const create = useMutation({
-    mutationFn: async () => {
-      const result = await client.labelsSheet({ ...body, mode: 'print' });
-      const name = fileName(new Date());
-      const out = await platform.saveFile({
-        suggestedName: name,
-        bytes: result.bytes,
-        mime: 'application/pdf',
-        filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      });
-      return { saved: out.saved, name, count: result.count };
+    mutationFn: async (): Promise<{ kind: 'saved' | 'cancelled' | 'pending' } | { kind: 'failed'; error: unknown }> => {
+      let id: string;
+      try {
+        id = (await client.createLabelBatch({ format, first_cell: firstCell, outlines, lang, items })).batch.id;
+      } catch (error) {
+        // Another batch waits already: the question comes first, or the same labels would come out twice.
+        if (isPendingConflict(error)) return { kind: 'pending' };
+        throw error;
+      }
+      // From here the batch exists and waits: whatever goes wrong, the question stays and «Apri il PDF» recovers it.
+      try {
+        const bytes = await client.labelBatchPdf(id, offset);
+        const out = await platform.saveFile({
+          suggestedName: fileName(new Date()),
+          bytes,
+          mime: 'application/pdf',
+          filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+        if (out.saved) return { kind: 'saved' };
+        // Closing the system window is not an error: the batch is thrown away and the preview stays open.
+        await client.discardLabelBatch(id);
+        return { kind: 'cancelled' };
+      } catch (error) {
+        return { kind: 'failed', error };
+      }
     },
-    onSuccess: (out) => {
-      // Closing the system window is not an error: the preview stays open.
-      if (!out.saved) return;
-      onSaved({ fileName: out.name, count: out.count || count, firstCell, items });
+    onSuccess: async (out) => {
+      // The numbers given to the books and the batch itself show on the page.
+      await queryClient.invalidateQueries({ queryKey: key });
+      if (out.kind === 'cancelled') return;
+      onPending(out.kind === 'failed' ? { error: out.error } : {});
       onClose();
     },
   });
