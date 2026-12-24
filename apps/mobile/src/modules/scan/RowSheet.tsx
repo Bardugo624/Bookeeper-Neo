@@ -85,7 +85,7 @@ export function RowSheet({ code, canWrite, onClose }: RowSheetProps) {
         </div>
         {canWrite && numbers.length > 0 ? (
           <>
-            <p className={styles.room}>{t('mscan.label.fillRow')}</p>
+            <p className={styles.fill}>{t('mscan.label.fillRow')}</p>
             <div className={styles.numbers}>
               {numbers.map((n) => (
                 <Button

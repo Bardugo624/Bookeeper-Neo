@@ -151,9 +151,17 @@
 }
 
 .actions {
+  /* In a short window the side scrolls under its buttons. The shadow paints the dialog's bottom padding too. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 12px;
+  margin-top: -12px;
+  background: var(--bk-surface-raised);
+  box-shadow: 0 16px 0 var(--bk-surface-raised);
 }
 
 @media (max-width: 760px) {

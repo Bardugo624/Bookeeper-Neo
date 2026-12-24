@@ -107,7 +107,7 @@
     "back": "Back to the queue",
     "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks.",
     "noneBatch": "These labels cannot be made again: their books and shelves are gone.",
-    "noneShelf": "Nothing to print here: pick other shelves or another bookcase.",
+    "noneShelf": "Nothing to print here: pick other shelves or another cabinet.",
     "batch": "Print of {date} · {count}",
     "batchBare": "Earlier print · {count}",
     "missing": {

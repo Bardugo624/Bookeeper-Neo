@@ -60,7 +60,7 @@
   background: var(--bk-accent-surface);
 }
 
-/* To redo: a warm fill, a thick border and a cross in the corner, so it is not only a colour. */
+/* To redo: a warm fill, a thick border and a cross in the low corner, so it is not only a colour. */
 .redo {
   border: 3px solid var(--bk-warn-strong);
   background: var(--bk-warn-bg);
@@ -69,7 +69,8 @@
 .redo::after {
   content: '✕';
   position: absolute;
-  top: 0;
+  /* Low, where the title is: the code above stays readable. */
+  bottom: 0;
   right: 2px;
   font-size: 11px;
   line-height: 1.2;
