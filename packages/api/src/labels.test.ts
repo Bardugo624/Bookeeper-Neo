@@ -79,4 +79,58 @@ describe('labels client', () => {
     expect((await c.labelsPdf(['a'])).skipped).toBe(4);
     expect(rawCalls[0]).toMatchObject({ method: 'POST', path: '/api/v1/labels/pdf' });
   });
+  it('the sheets are read with GET and written with PUT', async () => {
+    const { c, calls } = mk({ sheets: [] });
+    await c.labelSheets();
+    await c.setLabelSheet('striscia', 7);
+    await c.setLabelSheet('dorso', 3, true);
+    expect(calls).toEqual([
+      ['GET', '/api/v1/labels/sheets'],
+      ['PUT', '/api/v1/labels/sheets/striscia', { next_cell: 7, only_if_unset: false }],
+      ['PUT', '/api/v1/labels/sheets/dorso', { next_cell: 3, only_if_unset: true }],
+    ]);
+  });
+  it('the batch calls send the right method, path and body', async () => {
+    const { c, calls } = mk({});
+    const body = { format: 'dorso' as const, first_cell: 2, outlines: false, items: [{ shelf: { label_code: 12 } }] };
+    await c.createLabelBatch(body);
+    await c.labelBatches();
+    await c.labelBatchItems('b 1');
+    await c.answerLabelBatch('b1', { redo: [1], not_out: [0] });
+    await c.undoLabelBatch('b1');
+    expect(calls.map((x) => x.slice(0, 3))).toEqual([
+      ['POST', '/api/v1/labels/batches', body],
+      ['GET', '/api/v1/labels/batches'],
+      ['GET', '/api/v1/labels/batches/b%201/items'],
+      ['POST', '/api/v1/labels/batches/b1/answer', { redo: [1], not_out: [0] }],
+      ['POST', '/api/v1/labels/batches/b1/undo'],
+    ]);
+  });
+  it('discardLabelBatch is a DELETE and returns nothing', async () => {
+    const { c, calls } = mk(null);
+    await expect(c.discardLabelBatch('b1')).resolves.toBeUndefined();
+    expect(calls[0].slice(0, 2)).toEqual(['DELETE', '/api/v1/labels/batches/b1']);
+  });
+  it('labelBatchPdf asks for the shift and returns the bytes', async () => {
+    const { c, rawCalls } = mk({}, raw(200, new Uint8Array([9, 8])));
+    expect(await c.labelBatchPdf('b1', { x: 1.5, y: -2 })).toEqual(new Uint8Array([9, 8]));
+    await c.labelBatchPdf('b1');
+    expect(rawCalls.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/labels/batches/b1/pdf?x=1.5&y=-2'],
+      ['GET', '/api/v1/labels/batches/b1/pdf?x=0&y=0'],
+    ]);
+    const err = raw(404, new TextEncoder().encode(JSON.stringify({ error_code: 'not_found', message: 'x' })));
+    await expect(mk({}, err).c.labelBatchPdf('b1')).rejects.toMatchObject({ status: 404 });
+  });
+  it('labelEntries posts the chosen key', async () => {
+    const { c, calls } = mk({ entries: [], missing: 0, shelf_name: null });
+    await c.labelEntries({ books: ['a'] });
+    await c.labelEntries({ shelf: { shelf_id: 's', rows: null, books: true, row_labels: false, shelf_label: true } });
+    await c.labelEntries({ batch: 'b1' });
+    expect(calls.map((x) => x.slice(0, 3))).toEqual([
+      ['POST', '/api/v1/labels/entries', { books: ['a'] }],
+      ['POST', '/api/v1/labels/entries', { shelf: { shelf_id: 's', rows: null, books: true, row_labels: false, shelf_label: true } }],
+      ['POST', '/api/v1/labels/entries', { batch: 'b1' }],
+    ]);
+  });
 });

@@ -472,3 +472,280 @@ async fn lookup_retries_stay_out_of_the_backup() {
     restore(&s.state, &s, bytes).await;
     assert_eq!(count(&s.state, "lookup_retries").await, 0);
 }
+
+/// A library with two books on a shelf, one answered batch (with the sheet moved) and one
+/// batch waiting. Returns the shelf and the two books.
+async fn with_batches(s: &Seeded) -> (String, Vec<String>) {
+    use bookeeper_core::label_batches::{self as lb, Answer, NewBatch, NewItem};
+    use bookeeper_core::labels::{FormatId, Lang};
+    let shelf = insert_shelf(&s.state, &s.library_id, "Uno", 2, 10).await;
+    let mut ids = Vec::new();
+    for (slot, t) in ["A", "B"].into_iter().enumerate() {
+        let b = insert_book(&s.state, &s.library_id, t).await;
+        let (sh, bk, slot) = (shelf.clone(), b.clone(), slot as i64);
+        s.state
+            .db
+            .run(move |c| {
+                c.execute(
+                    "INSERT INTO shelf_books (book_id, shelf_id, row_index, slot_index, updated_at) \
+                     VALUES (?1, ?2, 0, ?3, 1)",
+                    rusqlite::params![bk, sh, slot],
+                )
+            })
+            .await
+            .unwrap();
+        ids.push(b);
+    }
+    let (l, u, first, second) = (
+        s.library_id.clone(),
+        s.user_id.clone(),
+        ids[0].clone(),
+        ids[1].clone(),
+    );
+    s.state
+        .db
+        .run(move |c| {
+            let new = |items| NewBatch {
+                format: FormatId::Dorso,
+                first_cell: 4,
+                outlines: true,
+                lang: Lang::En,
+                items,
+            };
+            let (a, _) = lb::create(c, &l, &u, &new(vec![NewItem::Book(first)]), 30).unwrap();
+            lb::answer(c, &l, &u, &a.id, &Answer::default(), 31).unwrap();
+            lb::create(
+                c,
+                &l,
+                &u,
+                &new(vec![
+                    NewItem::Book(second),
+                    NewItem::Row {
+                        label_code: 1,
+                        row: 1,
+                    },
+                    NewItem::Shelf { label_code: 1 },
+                ]),
+                40,
+            )
+            .unwrap();
+            Ok(())
+        })
+        .await
+        .unwrap();
+    (shelf, ids)
+}
+
+type BatchRows = Vec<(String, String, i64, Option<String>)>;
+type ItemRows = Vec<(
+    String,
+    i64,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+)>;
+
+async fn batch_state(s: &Seeded) -> (BatchRows, ItemRows, (i64, i64, i64)) {
+    s.state
+        .db
+        .run(|c| {
+            let mut a = c.prepare(
+                "SELECT b.id, b.status, b.created_at, u.display_name FROM label_batches b \
+                 LEFT JOIN users u ON u.id = b.created_by ORDER BY b.created_at",
+            )?;
+            let a = a
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut i = c.prepare(
+                "SELECT batch_id, pos, kind, book_id, shelf_id, title, outcome FROM label_batch_items \
+                 ORDER BY batch_id, pos",
+            )?;
+            let i = i
+                .query_map([], |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let sheet = c.query_row(
+                "SELECT next_cell, rev, updated_at FROM label_sheets",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            Ok((a, i, sheet))
+        })
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn label_batches_survive_a_backup_round_trip() {
+    let s = seed(Role::Owner, None, None).await;
+    with_batches(&s).await;
+    let before = batch_state(&s).await;
+    assert_eq!(before.0.len(), 2);
+    assert_eq!(before.1.len(), 4);
+    assert_eq!(before.2, (5, 1, 31));
+    let bytes = archive_of(&s).await;
+    let data = entry(&bytes, "data.json");
+    assert_eq!(data["label_batches"].as_array().unwrap().len(), 2);
+    assert_eq!(data["label_batch_items"].as_array().unwrap().len(), 4);
+    assert_eq!(data["label_sheets"].as_array().unwrap().len(), 1);
+    restore(&s.state, &s, bytes).await;
+    assert_eq!(batch_state(&s).await, before);
+    // The waiting batch still waits: nobody else can start one.
+    let waiting: i64 = s
+        .state
+        .db
+        .run(|c| {
+            c.query_row(
+                "SELECT COUNT(*) FROM label_batches WHERE status = 'pending'",
+                [],
+                |r| r.get(0),
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(waiting, 1);
+}
+
+#[tokio::test]
+async fn an_archive_without_label_batches_restores() {
+    let s = seed(Role::Owner, None, None).await;
+    with_batches(&s).await;
+    let bytes = archive_of(&s).await;
+    let old = rewrite(&bytes, |data| {
+        let obj = data.as_object_mut().unwrap();
+        obj.remove("label_sheets");
+        obj.remove("label_batches");
+        obj.remove("label_batch_items");
+    });
+    restore(&s.state, &s, old).await;
+    assert_eq!(count(&s.state, "books").await, 2);
+    assert_eq!(count(&s.state, "label_sheets").await, 0);
+    assert_eq!(count(&s.state, "label_batches").await, 0);
+    assert_eq!(count(&s.state, "label_batch_items").await, 0);
+}
+
+#[tokio::test]
+async fn a_restored_batch_with_missing_books_is_kept() {
+    let s = seed(Role::Owner, None, None).await;
+    with_batches(&s).await;
+    let bytes = archive_of(&s).await;
+    let edited = rewrite(&bytes, |data| {
+        // The archive has neither of the books nor the shelf any more, and one
+        // unknown user made the sheet.
+        let obj = data.as_object_mut().unwrap();
+        for t in [
+            "books",
+            "shelves",
+            "shelf_books",
+            "book_label_prints",
+            "row_label_prints",
+        ] {
+            obj.insert(t.into(), json!([]));
+        }
+        obj["label_sheets"][0]["updated_by"] = json!("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    });
+    restore(&s.state, &s, edited).await;
+    assert_eq!(count(&s.state, "books").await, 0);
+    let (batches, items, _) = batch_state(&s).await;
+    assert_eq!(batches.len(), 2);
+    assert_eq!(items.len(), 4);
+    assert!(items.iter().all(|i| i.3.is_none() && i.4.is_none()));
+    assert!(items.iter().any(|i| i.5.as_deref() == Some("A")));
+    let by: Option<String> = s
+        .state
+        .db
+        .run(|c| c.query_row("SELECT updated_by FROM label_sheets", [], |r| r.get(0)))
+        .await
+        .unwrap();
+    assert!(by.is_none());
+}
+
+#[tokio::test]
+async fn label_batches_get_new_ids_when_taken() {
+    let s = seed(Role::Owner, None, None).await;
+    with_batches(&s).await;
+    let (before, ..) = batch_state(&s).await;
+    let bytes = archive_of(&s).await;
+    // Another library of the same server now owns these batches (and their ids).
+    let (other, _) = other_library(&s.state).await;
+    let o = other.clone();
+    s.state
+        .db
+        .run(move |c| {
+            c.execute(
+                "UPDATE label_batches SET status = 'answered' WHERE status = 'pending'",
+                [],
+            )?;
+            c.execute("UPDATE label_batches SET library_id = ?1", [&o])
+        })
+        .await
+        .unwrap();
+    restore(&s.state, &s, bytes).await;
+    let mine: Vec<(String, String)> = {
+        let lib = s.library_id.clone();
+        s.state
+            .db
+            .run(move |c| {
+                let mut st = c.prepare(
+                    "SELECT id, status FROM label_batches WHERE library_id = ?1 ORDER BY created_at",
+                )?;
+                let r = st
+                    .query_map([lib], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect::<rusqlite::Result<Vec<_>>>();
+                r
+            })
+            .await
+            .unwrap()
+    };
+    assert_eq!(mine.len(), 2);
+    for (i, (id, _)) in mine.iter().enumerate() {
+        assert_ne!(*id, before[i].0);
+    }
+    // The items follow the new ids; the other library keeps its own.
+    let orphans: i64 = s
+        .state
+        .db
+        .run(|c| {
+            c.query_row(
+                "SELECT COUNT(*) FROM label_batch_items i WHERE i.batch_id NOT IN \
+                 (SELECT id FROM label_batches)",
+                [],
+                |r| r.get(0),
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(orphans, 0);
+    let per_batch: Vec<i64> = {
+        let ids: Vec<String> = mine.iter().map(|m| m.0.clone()).collect();
+        s.state
+            .db
+            .run(move |c| {
+                ids.iter()
+                    .map(|id| {
+                        c.query_row(
+                            "SELECT COUNT(*) FROM label_batch_items WHERE batch_id = ?1",
+                            [id],
+                            |r| r.get(0),
+                        )
+                    })
+                    .collect()
+            })
+            .await
+            .unwrap()
+    };
+    assert_eq!(per_batch, [1, 3]);
+    assert_eq!(mine[1].1, "pending");
+    assert_eq!(count(&s.state, "label_batches").await, 4);
+}

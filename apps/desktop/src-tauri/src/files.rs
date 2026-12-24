@@ -175,3 +175,49 @@ pub fn filter_parts(f: &FileFilter) -> (String, Vec<String>) {
 pub fn path_of(p: tauri_plugin_dialog::FilePath) -> Option<PathBuf> {
     p.into_path().ok()
 }
+
+/// Files in the `open` folder older than this are removed before a new one is written.
+pub const OPENED_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Removes the regular files in `dir` last modified more than `max_age` before `now`.
+/// Best effort: a file that cannot be read or removed is skipped. Returns how many went.
+pub fn prune_old(dir: &Path, now: std::time::SystemTime, max_age: std::time::Duration) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let Ok(meta) = entry.metadata() else { continue };
+        if !meta.is_file() {
+            continue;
+        }
+        let old = meta
+            .modified()
+            .ok()
+            .and_then(|m| now.duration_since(m).ok())
+            .is_some_and(|age| age > max_age);
+        if old && std::fs::remove_file(entry.path()).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+/// Checks and stores a PDF for the system viewer: the name must end in `.pdf` and the
+/// content must start with `%PDF-`. Old files in `dir` are removed first. Answers the
+/// path written; nothing is created when the input is refused.
+pub fn stage_pdf(dir: &Path, suggested_name: &str, bytes_base64: &str) -> Result<PathBuf, String> {
+    let bytes = decode_base64(bytes_base64)?;
+    let name = sanitize_name(suggested_name);
+    if !name.to_ascii_lowercase().ends_with(".pdf") {
+        return Err("only PDF files can be opened".into());
+    }
+    if !bytes.starts_with(b"%PDF-") {
+        return Err("the content is not a PDF".into());
+    }
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    prune_old(dir, std::time::SystemTime::now(), OPENED_MAX_AGE);
+    let path = dir.join(name);
+    write_atomic(&path, &bytes)?;
+    Ok(path)
+}

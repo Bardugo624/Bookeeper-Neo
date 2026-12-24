@@ -34,3 +34,7 @@
   margin-bottom: 8px;
   color: var(--bk-text-muted);
 }
+
+.labels {
+  align-self: flex-start;
+}

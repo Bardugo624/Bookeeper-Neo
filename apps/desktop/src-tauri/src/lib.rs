@@ -177,6 +177,30 @@ async fn save_file(
     .map_err(|e| e.to_string())?
 }
 
+/// Writes a PDF in the app cache and opens it in the system program. Done here, not by the
+/// page: the capabilities give the webview no way to open a path of its own.
+#[tauri::command(rename_all = "snake_case")]
+async fn open_file(
+    app: tauri::AppHandle,
+    suggested_name: String,
+    bytes_base64: String,
+) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("open");
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        files::stage_pdf(&dir, &suggested_name, &bytes_base64)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    app.opener()
+        .open_path(path.display().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 /// Saves a library file to disk as it arrives. The answer is opened first (so a refusal never
 /// opens the "Save as" window), then the user picks the place, then the bytes are streamed.
 #[tauri::command(rename_all = "snake_case")]
@@ -419,6 +443,7 @@ pub fn run() {
             server_probe,
             discover,
             save_file,
+            open_file,
             download_file,
             reader_file,
             sharing_status,

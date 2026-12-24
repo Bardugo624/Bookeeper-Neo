@@ -122,6 +122,7 @@ export function ShelvesPage() {
             roomName={roomOf(shelf, v.rooms)?.name ?? null}
             onEdit={canWrite ? () => v.setDialog({ kind: 'form', shelf }) : null}
             onDelete={canWrite ? () => v.setDialog({ kind: 'delete', shelf }) : null}
+            onLabels={canWrite ? () => navigate(`/labels?reprint=${encodeURIComponent(shelf.id)}`) : null}
           >
             <UnshelvedList
               items={v.unshelved.data?.items}

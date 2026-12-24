@@ -67,6 +67,7 @@ pub fn routes() -> axum::Router<AppState> {
         SheetMode,
         SheetItem,
         RowRef,
+        ShelfCodeRef,
         OffsetMm,
         PrintedRequest,
         ResolvedCode
@@ -169,12 +170,20 @@ pub struct RowRef {
     pub row: i64,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+pub struct ShelfCodeRef {
+    /// The label code of the cabinet (`SH:12`).
+    pub label_code: i64,
+}
+
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SheetItem {
     /// A book id.
     Book(String),
     Row(RowRef),
+    /// The label of a whole cabinet.
+    Shelf(ShelfCodeRef),
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
@@ -232,9 +241,17 @@ pub enum ResolvedCode {
         row: i64,
         book_count: i64,
     },
+    Shelf {
+        shelf_id: String,
+        shelf_name: String,
+        room_name: Option<String>,
+        label_code: i64,
+        rows: i64,
+        book_count: i64,
+    },
 }
 
-fn to_book(b: QueueBook) -> LabelBook {
+pub(crate) fn to_book(b: QueueBook) -> LabelBook {
     LabelBook {
         book_id: b.book_id,
         title: b.title,
@@ -389,7 +406,7 @@ fn prepare(
         .iter()
         .filter_map(|i| match i {
             SheetItem::Book(id) => Some(id.clone()),
-            SheetItem::Row(_) => None,
+            SheetItem::Row(_) | SheetItem::Shelf(_) => None,
         })
         .collect();
     // Number first (and save in print mode), then read the books again: the numbers
@@ -424,6 +441,16 @@ fn prepare(
                 }
                 None => skipped += 1,
             },
+            SheetItem::Shelf(sh) => {
+                match label_queue::resolve_shelf(conn, library_id, sh.label_code)? {
+                    Some(s) => out.push(LabelItem::Shelf {
+                        label_code: s.label_code,
+                        shelf_name: s.shelf_name,
+                        room_name: s.room_name,
+                    }),
+                    None => skipped += 1,
+                }
+            }
             SheetItem::Row(r) => {
                 match label_queue::resolve_row(conn, library_id, r.label_code, r.row)? {
                     Some(row) => out.push(LabelItem::Row {
@@ -575,7 +602,7 @@ pub async fn labels_printed(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Finds what a scanned label code points to: a book or a shelf row.
+/// Finds what a scanned label code points to: a book, a shelf row or a whole cabinet.
 ///
 /// Open to every role. 404 when nothing has that code, 422 when the text is not a
 /// label code.
@@ -586,7 +613,7 @@ pub async fn labels_printed(
     security(("bearer" = [])),
     params(ResolveQuery),
     responses(
-        (status = 200, description = "The book or the shelf row", body = ResolvedCode),
+        (status = 200, description = "The book, the shelf row or the cabinet", body = ResolvedCode),
         (status = 401, description = "unauthorized, token_expired or device_revoked", body = ApiErrorBody),
         (status = 404, description = "not_found: no book or row has this code", body = ApiErrorBody),
         (status = 422, description = "validation: not a label code", body = ApiErrorBody),
@@ -606,6 +633,18 @@ pub async fn labels_resolve(
                 ParsedCode::Book { progressive } => {
                     label_queue::resolve_book(conn, &library_id, progressive)?
                         .map(|(book_id, title)| ResolvedCode::Book { book_id, title })
+                }
+                ParsedCode::Shelf { label_code } => {
+                    label_queue::resolve_shelf(conn, &library_id, label_code)?.map(|s| {
+                        ResolvedCode::Shelf {
+                            shelf_id: s.shelf_id,
+                            shelf_name: s.shelf_name,
+                            room_name: s.room_name,
+                            label_code: s.label_code,
+                            rows: s.rows,
+                            book_count: s.book_count,
+                        }
+                    })
                 }
                 ParsedCode::Row { label_code, row } => {
                     label_queue::resolve_row(conn, &library_id, label_code, row)?.map(|r| {

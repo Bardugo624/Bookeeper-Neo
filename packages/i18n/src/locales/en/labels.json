@@ -1,7 +1,7 @@
 {
   "preview": {
     "title": "Preview",
-    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "subtitle": "{name} · {w} × {h} mm",
     "sheetOf": "Sheet {n} of {total}",
     "prev": "Previous sheet",
     "next": "Next sheet",
@@ -10,17 +10,12 @@
     "firstCell": "First free cell",
     "dec": "One cell less",
     "inc": "One cell more",
-    "firstHintNone": "Tap on the sheet the first cell still free on the one you are holding.",
+    "firstHintNone": "Tap the first cell still free on the sheet you have.",
     "firstHint": {
-      "one": "Tap on the sheet the first cell still free on the one you are holding. The cell before it stays empty.",
-      "other": "Tap on the sheet the first cell still free on the one you are holding. The {n} before it stay empty."
+      "one": "Tap the first cell still free on the sheet you have. The cell before stays empty.",
+      "other": "Tap the first cell still free on the sheet you have. The {n} before stay empty."
     },
     "onSheet": "On the sheet",
-    "mine": {
-      "one": "{n} label in this print",
-      "other": "{n} labels in this print"
-    },
-    "range": "{from} – {to}",
     "free": "Still free",
     "outlines": "Draw the cell outlines",
     "outlinesHint": "For a test on plain paper",
@@ -32,7 +27,8 @@
       "start": "Cell {n}: start here",
       "used": "Cell {n}: already used",
       "free": "Cell {n}"
-    }
+    },
+    "grid": "Sheet cells"
   },
   "create": "Create the PDF",
   "creating": "Creating the PDF…",
@@ -84,6 +80,8 @@
     "moved": "Moved since printing",
     "movedHint": "The label on the spine still shows the old place",
     "rows": "New shelves",
+    "unplaced": "No place yet",
+    "unplacedHint": "Put them on a shelf first: the label will say where they go",
     "rowsHint": "For the edge of the shelf",
     "books": "To print",
     "booksHint": "In the order you picked them",
@@ -98,12 +96,26 @@
     "unplaced": "Not placed",
     "number": "No. {n}",
     "newNumber": "new number",
-    "was": "was {old}, now {now}"
+    "was": "was {old}, now {now}, {name}",
+    "wasBare": "was {old}, now {now}",
+    "shelfTitle": "{name} · cabinet",
+    "shelfSub": "cabinet label"
   },
   "picked": {
     "title": "Picked from Books · {count}",
     "back": "Back to the queue",
-    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks."
+    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks.",
+    "batch": "Print of {date} · {count}",
+    "batchBare": "Earlier print · {count}",
+    "missing": {
+      "one": "{n} label can no longer be redone: the book or shelf is gone.",
+      "other": "{n} labels can no longer be redone: the books or shelves are gone."
+    },
+    "shelf": "{name} · {total}",
+    "shelfRows": {
+      "one": "{name}, shelf {rows} · {total}",
+      "other": "{name}, shelves {rows} · {total}"
+    }
   },
   "firstUse": {
     "title": "One cabinet at a time",
@@ -129,7 +141,7 @@
   },
   "oldServer": {
     "title": "Server out of date",
-    "text": "The server is on an older version: update it to print labels."
+    "text": "These labels need a newer server. Whoever manages the server can update it from Bookeeper Admin."
   },
   "bar": {
     "format": "Format",
@@ -140,15 +152,6 @@
       "grande": "Large"
     },
     "meter": "Sheet cells",
-    "none": "No labels selected",
-    "oneSheet": {
-      "one": "{n} label, from cell {from}",
-      "other": "{n} labels, from cell {from}"
-    },
-    "manySheets": {
-      "one": "{n} label, {sheets} sheets",
-      "other": "{n} labels, {sheets} sheets"
-    },
     "cells": "{n} of {total} cells",
     "lastSheet": "last sheet {n} of {total}",
     "legend": {
@@ -158,19 +161,7 @@
     },
     "missing": "{n} more to fill the sheet",
     "full": "The sheet is full",
-    "preview": "Preview",
-    "asked": "Did you print them?",
-    "savedAs": {
-      "one": "Saved “{file}” · {n} label, cell {from}. Printed labels leave the queue.",
-      "other": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue."
-    },
-    "yes": "Yes, they're printed",
-    "notYet": "Not yet",
-    "saving": "Recording the print…",
-    "removed": {
-      "one": "{n} label removed from the queue",
-      "other": "{n} labels removed from the queue"
-    }
+    "preview": "Preview"
   },
   "calibrate": {
     "title": "Calibrate the printer",
@@ -189,5 +180,178 @@
     "value": "{v} mm",
     "reset": "Reset",
     "save": "Save"
+  },
+  "meter": {
+    "none": "No labels selected",
+    "one": {
+      "one": "{n} label, from cell {from}",
+      "other": "{n} labels, from cell {from}"
+    },
+    "two": {
+      "one": "{from}–{to} on the started sheet, 1–{last} on a new sheet",
+      "other": "{from}–{to} on the started sheet, 1–{last} on a new sheet"
+    },
+    "many": {
+      "one": "{from}–{to} on the started sheet, then {sheets} sheet, the last up to cell {last}",
+      "other": "{from}–{to} on the started sheet, then {sheets} sheets, the last up to cell {last}"
+    },
+    "newSheets": {
+      "one": "{sheets} new sheet, up to cell {last}",
+      "other": "{sheets} new sheets, the last up to cell {last}"
+    }
+  },
+  "sheet": {
+    "change": "Change sheet",
+    "title": "The sheet you have",
+    "fresh": "I have a new sheet",
+    "shared": "Applies to every computer in the library.",
+    "when": "{day} at {time}",
+    "changedBy": "Last changed by {who}, {when}.",
+    "changed": "Last changed {when}."
+  },
+  "question": {
+    "title": "Did you print them?",
+    "text": {
+      "one": "{n} label, PDF by {who}, {when}",
+      "other": "{n} labels, PDF by {who}, {when}"
+    },
+    "textAnon": {
+      "one": "{n} label, PDF {when}",
+      "other": "{n} labels, PDF {when}"
+    },
+    "when": {
+      "today": "today at {time}",
+      "yesterday": "yesterday at {time}",
+      "on": "on {date} at {time}"
+    },
+    "openPdf": "Open the PDF",
+    "yes": "Yes, all of them",
+    "someRedo": "Yes, but some need redoing",
+    "notYet": "Not yet",
+    "more": "More actions",
+    "discard": "I won't print them",
+    "working": "Recording the print…",
+    "done": {
+      "one": "{n} label removed from the queue",
+      "other": "{n} labels removed from the queue"
+    },
+    "doneRedo": {
+      "one": "{n} label removed from the queue, {redo} to redo",
+      "other": "{n} labels removed from the queue, {redo} to redo"
+    },
+    "undo": "Undo",
+    "undone": "Undone: the question is back.",
+    "tooLate": "Too late to undo: something has changed since.",
+    "answeredBy": "{name} has already answered",
+    "answeredByAnon": "Someone has already answered",
+    "discarded": "PDF set aside. The queue and the sheet stay as they are.",
+    "failed": "The PDF is ready but was not saved: {error} “Open the PDF” gets it back."
+  },
+  "later": {
+    "text": {
+      "one": "A PDF is waiting for an answer · {n} label",
+      "other": "A PDF is waiting for an answer · {n} labels"
+    },
+    "reply": "Answer"
+  },
+  "redo": {
+    "title": "Which ones need redoing?",
+    "text": "Touch the labels that came out badly on the sheet. They stay in the queue; the others leave it.",
+    "loading": "Preparing the sheet…",
+    "grid": "Labels of the sheet",
+    "cell": {
+      "label": "Cell {n}: {title}",
+      "empty": "Cell {n}: empty"
+    },
+    "list": "To redo · {n}",
+    "none": "None so far.",
+    "where": "cell {n}",
+    "whereSheet": "sheet {p}, cell {n}",
+    "remove": "Remove “{title}” from the list",
+    "more": "Show {n} more",
+    "wholeSheet": "This whole sheet",
+    "wholeSheetClear": "None of this sheet",
+    "sheetNotOut": "This sheet did not come out",
+    "sheetOut": "This sheet came out",
+    "outNote": "Sheet {p} did not come out: its labels stay as they were and its cells do not count.",
+    "confirmAll": "Confirm all",
+    "confirm": {
+      "one": "Confirm the other one",
+      "other": "Confirm the other {n}"
+    },
+    "noneGood": "None is good",
+    "back": "Back",
+    "saving": "Recording the print…",
+    "next": {
+      "started": "Spoiled cells count as used: the next print starts at {n} of the started sheet.",
+      "fresh": "Spoiled cells count as used: the next print starts at {n} of the new sheet.",
+      "newSheet": "Spoiled cells count as used: the next print starts on a new sheet.",
+      "none": "No sheet came out: the sheet in hand does not change."
+    }
+  },
+  "tabs": {
+    "label": "Sections",
+    "queue": "To print · {n}",
+    "history": "Past prints"
+  },
+  "history": {
+    "loading": "Loading the past prints",
+    "empty": {
+      "title": "Nothing printed yet",
+      "text": "Every PDF you make shows up here, to print it again if a sheet gets ruined."
+    },
+    "when": {
+      "today": "Today at {time}",
+      "yesterday": "Yesterday at {time}",
+      "on": "{date}"
+    },
+    "count": {
+      "one": "{n} label",
+      "other": "{n} labels"
+    },
+    "countRows": {
+      "one": "{n} shelf label",
+      "other": "{n} shelf labels"
+    },
+    "countShelves": {
+      "one": "{n} cabinet label",
+      "other": "{n} cabinet labels"
+    },
+    "redo": "{n} to redo",
+    "cells": {
+      "range": "{from}–{to}",
+      "single": "{n}",
+      "then": "{from}–{to}, then 1–{last}",
+      "sheets": {
+        "one": "{n} sheet",
+        "other": "{n} sheets"
+      }
+    },
+    "reply": "Answer",
+    "reprint": "Print this batch again",
+    "more": "More actions for the print of {when}",
+    "openPdf": "Open the PDF as it was",
+    "undo": "Undo the confirmation",
+    "note": "The last 50 prints. Printing again uses the place each book has today.",
+    "withFormat": "{cells} · {format}",
+    "inCabinet": "{what}, {name}"
+  },
+  "reprint": {
+    "action": "Reprint a cabinet",
+    "title": "Reprint a cabinet",
+    "description": "Makes the labels again even if they are already right, with today's places.",
+    "cabinet": "Cabinet",
+    "rows": "Shelves",
+    "row": "Shelf {n}",
+    "what": "What",
+    "books": "The books",
+    "rowLabels": "The shelves",
+    "shelf": "The cabinet",
+    "shelfHint": "read with the phone, it opens the cabinet",
+    "counting": "Counting the labels…",
+    "continue": "Continue",
+    "nothing": "There is nothing to print with this choice: try other shelves or other items.",
+    "nothingTicked": "There is nothing to print: tick at least one item.",
+    "tooMany": "That is more than {max} labels, too many for one print: choose fewer shelves."
   }
 }

@@ -1,16 +1,18 @@
 import { useLocale, useT } from '../../app';
 import { useLabelsDevice } from './labelsDevice';
 import { FORMATS } from './sheetMath';
+import { useLabelSheets } from './useLabelSheets';
 import styles from './StartedSheet.module.css';
 
 /** Columns of each format's sheet, as the preview lays it out. */
 const COLS = { dorso: 5, striscia: 4, grande: 4 } as const;
 
-/** The empty queue's note about the sheet already started: a miniature grid and what is left on it. */
+/** The empty queue's note about the sheet already started (the library's, shared): a miniature grid and what is left on it. */
 export function StartedSheet() {
   const t = useT();
   const locale = useLocale();
-  const { format, nextCell } = useLabelsDevice();
+  const { format } = useLabelsDevice();
+  const nextCell = useLabelSheets().sheet.next_cell;
   if (nextCell <= 1) return null;
   const info = FORMATS[format];
   const left = info.perSheet - nextCell + 1;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCode, cleanIsbn, isValidIsbn10, isValidIsbn13, parseIsbn, toIsbn10, toIsbn13 } from './isbn';
+import { classifyCode, cleanIsbn, labelCode, isValidIsbn10, isValidIsbn13, parseIsbn, toIsbn10, toIsbn13 } from './isbn';
 
 describe('isbn', () => {
   it('checks the ISBN-13 check digit and the prefix', () => {
@@ -39,8 +39,10 @@ describe('isbn', () => {
 
   it('label_codes_are_recognised', () => {
     expect(classifyCode('BK:412')).toEqual({ kind: 'label', code: 'BK:412' });
+    expect(classifyCode('SH:12')).toEqual({ kind: 'label', code: 'SH:12' });
+    for (const bad of ['SH:0', 'SH:012', 'SH:12.']) expect(labelCode(bad)).toBeNull();
     expect(classifyCode(' SH:12.3 ')).toEqual({ kind: 'label', code: 'SH:12.3' });
-    for (const noise of ['BK:0', 'SH:1.13', 'SH:1.0', 'BK:012', 'SH:12', 'bk:4'])
+    for (const noise of ['BK:0', 'SH:1.13', 'SH:1.0', 'BK:012', 'bk:4'])
       expect(classifyCode(noise).kind).toBe('noise');
   });
 
