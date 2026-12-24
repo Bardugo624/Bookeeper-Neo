@@ -51,11 +51,22 @@
 
 .row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto minmax(72px, auto);
+  grid-template-columns: 18px minmax(120px, 1fr) minmax(0, max-content) minmax(72px, auto);
   align-items: center;
   column-gap: 14px;
   height: 46px;
   padding-inline: 16px;
+  cursor: pointer;
+  /* Focus never ends under the floating sheet bar: its measured height, plus a little air. */
+  scroll-margin-bottom: calc(var(--labels-foot-h, 6rem) + 24px);
+}
+
+.row:hover {
+  background: var(--bk-accent-surface);
+}
+
+.row :focus-visible {
+  scroll-margin-bottom: calc(var(--labels-foot-h, 6rem) + 24px);
 }
 
 .row[data-leaving='true'] {
@@ -111,12 +122,35 @@
 .place {
   position: relative;
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--bk-text-strong);
+}
+
+.visual {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The name gives way first; the code never does. */
+.cabinet {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--bk-text-muted);
+}
+
+.code {
+  flex: none;
+  white-space: nowrap;
 }
 
 .unplaced {
@@ -166,6 +200,7 @@
 
 .more:focus-visible,
 .box:focus-visible {
+  scroll-margin-bottom: calc(var(--labels-foot-h, 6rem) + 24px);
   outline: 2px solid var(--bk-accent-control);
   outline-offset: 2px;
 }

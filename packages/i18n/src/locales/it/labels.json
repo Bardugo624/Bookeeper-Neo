@@ -84,6 +84,8 @@
     "moved": "Spostati dopo la stampa",
     "movedHint": "L'etichetta sul dorso dice ancora il posto vecchio",
     "rows": "Ripiani nuovi",
+    "unplaced": "Senza posto",
+    "unplacedHint": "Mettili prima su un ripiano: l'etichetta dirà dove vanno",
     "rowsHint": "Per il bordo del ripiano",
     "books": "Da stampare",
     "booksHint": "Nell'ordine in cui li hai scelti",
@@ -98,7 +100,7 @@
     "unplaced": "Non collocato",
     "number": "N. {n}",
     "newNumber": "nuovo numero",
-    "was": "era {old}, ora {now}"
+    "was": "era {old}, ora {now}, {name}"
   },
   "picked": {
     "title": "Scelti da Libri · {count}",
@@ -129,7 +131,7 @@
   },
   "oldServer": {
     "title": "Server non aggiornato",
-    "text": "Il server è a una versione precedente: aggiornalo per stampare le etichette."
+    "text": "Queste etichette chiedono un server più recente. Chi gestisce il server lo aggiorna da Bookeeper Admin."
   },
   "bar": {
     "format": "Formato",

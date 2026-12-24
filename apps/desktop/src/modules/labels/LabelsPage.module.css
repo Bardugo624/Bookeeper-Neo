@@ -118,3 +118,20 @@
   font-variant-numeric: tabular-nums;
   color: var(--bk-text-faint);
 }
+
+/* The wrapper of the sheet bar takes no box of its own: the bar inside stays sticky to the page. */
+.foot {
+  display: contents;
+}
+
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skeletonGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -76,7 +76,7 @@ export function useLabelsData(bookIds: string[] | null) {
 
 /** Rows of the page need a stable key; a book and a shelf row never collide. */
 export type Entry = { key: string; kind: 'book'; book: LabelBook } | { key: string; kind: 'row'; row: LabelRow };
-export type GroupId = 'new' | 'moved' | 'rows' | 'books';
+export type GroupId = 'new' | 'moved' | 'unplaced' | 'rows' | 'books';
 export interface Group {
   id: GroupId;
   entries: Entry[];
@@ -84,6 +84,9 @@ export interface Group {
 
 export const bookEntry = (book: LabelBook): Entry => ({ key: `b:${book.book_id}`, kind: 'book', book });
 export const rowEntry = (row: LabelRow): Entry => ({ key: `r:${row.shelf_id}:${row.row}`, kind: 'row', row });
+
+/** Never printed and not on a shelf yet: the label could not say where the book goes. */
+export const isUnplaced = (b: LabelBook): boolean => b.reason !== 'moved' && !b.location;
 
 /** The cabinets that have something in the queue, in cabinet-code order. */
 export interface Unit {
@@ -118,14 +121,15 @@ function inCabinet(e: Entry): [number, number, number] {
 }
 
 /**
- * The page's groups. The queue has up to three (new books, moved books, new shelves); filtered by a
+ * The page's groups. The queue has up to four (new books, moved books, books without a place, new shelves); filtered by a
  * cabinet, the shelves fold into the first group, each before its own books. Picked books are one group.
  */
 export function buildGroups(data: LabelsData, picked: boolean, unit: string | null): Group[] {
   if (picked) return data.books.length ? [{ id: 'books', entries: data.books.map(bookEntry) }] : [];
   const inUnit = <T extends { shelf_id: string }>(x: T) => unit === null || x.shelf_id === unit;
   const books = data.books.filter((b) => unit === null || (b.location !== null && b.location !== undefined && inUnit(b.location)));
-  const fresh = books.filter((b) => b.reason !== 'moved').map(bookEntry);
+  const fresh = books.filter((b) => b.reason !== 'moved' && !isUnplaced(b)).map(bookEntry);
+  const unplaced = books.filter(isUnplaced).map(bookEntry);
   const moved = books.filter((b) => b.reason === 'moved').map(bookEntry);
   let rows = data.rows.filter(inUnit).map(rowEntry);
   let first = fresh;
@@ -139,9 +143,15 @@ export function buildGroups(data: LabelsData, picked: boolean, unit: string | nu
   const groups: Group[] = [
     { id: 'new', entries: first },
     { id: 'moved', entries: moved },
+    { id: 'unplaced', entries: unplaced },
     { id: 'rows', entries: rows },
   ];
   return groups.filter((g) => g.entries.length > 0);
+}
+
+/** Keys that start unticked: the books without a place (never in the picked mode). */
+export function unplacedKeys(data: LabelsData, picked: boolean): Set<string> {
+  return new Set(picked ? [] : data.books.filter(isUnplaced).map((b) => bookEntry(b).key));
 }
 
 /** What the sheet bar prints: the ticked entries, in the order the page shows them. */

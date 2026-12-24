@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
+import { Button, EmptyState, IconButton, Skeleton } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
@@ -18,6 +18,7 @@ import {
   isOldServer,
   selectedItems,
   unitsOf,
+  unplacedKeys,
   useLabelsData,
   useLabelsKey,
   type Group,
@@ -60,8 +61,19 @@ function LabelsBody() {
   const picked = ids !== null;
   const { data, isPending, error, refetch } = useLabelsData(ids);
 
-  // The selection is kept as what is switched OFF, so everything starts ticked and newcomers come ticked too.
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  // The selection is kept as what the user flipped from its start: everything starts ticked and newcomers come
+  // ticked too, except the books without a place, which start unticked.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const unticked = useMemo(() => (data ? unplacedKeys(data, picked) : new Set<string>()), [data, picked]);
+  const off = useMemo(() => {
+    const keys = new Set(unticked);
+    for (const k of flipped) if (!keys.delete(k)) keys.add(k);
+    return keys as ReadonlySet<string>;
+  }, [unticked, flipped]);
+  // The sheet bar floats: the list keeps its real height as scroll margin, so focus never ends under it.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+
   const [open, setOpen] = useState<ReadonlySet<GroupId>>(new Set());
   const [pickedUnit, setUnit] = useState<string | null>(null);
 
@@ -95,6 +107,17 @@ function LabelsBody() {
     const id = window.setTimeout(() => setFading(null), FADE_MS);
     return () => window.clearTimeout(id);
   }, [fading]);
+  const hasFoot = data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || saved !== null);
+  useEffect(() => {
+    const page = pageRef.current;
+    const bar = footRef.current?.firstElementChild;
+    if (!page || !bar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => page.style.setProperty('--labels-foot-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [hasFoot]);
   const [previewing, setPreviewing] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
 
@@ -102,17 +125,20 @@ function LabelsBody() {
   const shelves = useShelfNames(firstUse);
 
   const toggleEntry = (key: string) =>
-    setOff((prev) => {
+    setFlipped((prev) => {
       const next = new Set(prev);
       if (!next.delete(key)) next.add(key);
       return next;
     });
   const toggleGroup = (group: Group) =>
-    setOff((prev) => {
+    setFlipped((prev) => {
       const next = new Set(prev);
-      const allOn = group.entries.every((e) => !prev.has(e.key));
+      const allOn = group.entries.every((e) => !off.has(e.key));
       for (const e of group.entries) {
-        if (allOn) next.add(e.key);
+        // The entry must end ticked when the group was not all on, unticked otherwise.
+        const startsOff = unticked.has(e.key);
+        const flips = allOn ? !startsOff : startsOff;
+        if (flips) next.add(e.key);
         else next.delete(e.key);
       }
       return next;
@@ -140,9 +166,14 @@ function LabelsBody() {
     return (
       <div className={styles.page}>
         <PageHeader title={t('labels.nav')} />
-        <p role="status" className={styles.loading}>
-          {t('labels.loading')}
-        </p>
+        <div role="status" aria-label={t('labels.loading')} className={styles.skeletons}>
+          {[0, 1].map((g) => (
+            <div key={g} className={styles.skeletonGroup}>
+              <Skeleton shape="line" width={160} />
+              <Skeleton height={140} />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -174,7 +205,7 @@ function LabelsBody() {
     count = [t('labels.header.toPrint', { n: num(data.books.length + data.rows.length) }), lastText('last')].join(' · ');
   }
 
-  const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: u.name }))];
+  const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: `${u.labelCode} · ${u.name}` }))];
 
   let body;
   if (picked && data.books.length === 0) {
@@ -196,7 +227,7 @@ function LabelsBody() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       <PageHeader
         title={t('labels.nav')}
         count={count}
@@ -223,7 +254,11 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} /> : null}
+      {!empty || saved ? (
+        <div ref={footRef} className={styles.foot}>
+          <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} />
+        </div>
+      ) : null}
       {previewing ? (
         <PreviewDialog
           items={items}
