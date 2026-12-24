@@ -89,8 +89,7 @@ describe('PreviewDialog', () => {
     await waitFor(() => expect(render).toHaveBeenCalled());
     expect(render.mock.calls[0]![1]).toBe(0);
     expect(await screen.findByRole('img', { name: 'Anteprima del foglio 1 di 2' })).toBeInTheDocument();
-    expect(screen.getByText('22 etichette di questa stampa')).toBeInTheDocument();
-    expect(screen.getByText('25 – 46')).toBeInTheDocument();
+    expect(screen.getByTestId('meter-words')).toHaveTextContent('22 etichette, dalla casella 25');
     expect(screen.getByRole('button', { name: 'Casella 25: si comincia da qui' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Casella 3: già usata' })).toBeInTheDocument();
   });
@@ -166,11 +165,12 @@ describe('PreviewDialog sheet', () => {
     show();
     const cell = await screen.findByRole('button', { name: 'Casella 1: si comincia da qui' });
     const tag = cell.querySelector('[data-h]')!;
-    expect(tag).toHaveAttribute('data-v', 'below');
+    // Above the cell: below it the tag would cover the label of the second row.
+    expect(tag).toHaveAttribute('data-v', 'above');
     expect(tag).toHaveAttribute('data-h', 'left');
-    const css = readFileSync('src/modules/labels/PreviewDialog.module.css', 'utf8');
+    const css = readFileSync('src/modules/labels/SheetGrid.module.css', 'utf8');
     expect(css).toMatch(/\.tag\[data-h='left'\]\s*{[^}]*left: 0/);
-    expect(css).toMatch(/\.tag\[data-v='below'\]\s*{[^}]*top: calc\(100% \+ 4px\)/);
+    expect(css).toMatch(/\.tag\s*{[^}]*bottom: calc\(100% \+ 4px\)/);
   });
 
   it('start_tag_in_the_left_half_anchors_left', async () => {
@@ -180,7 +180,7 @@ describe('PreviewDialog sheet', () => {
     const cell = await screen.findByRole('button', { name: 'Casella 2: si comincia da qui' });
     const tag = cell.querySelector('[data-h]')!;
     expect(tag).toHaveAttribute('data-h', 'left');
-    expect(tag).toHaveAttribute('data-v', 'below');
+    expect(tag).toHaveAttribute('data-v', 'above');
   });
 
   it('a_failed_fetch_keeps_retry_after_an_old_draw', async () => {
@@ -202,14 +202,35 @@ describe('PreviewDialog sheet', () => {
 
   it('sheet_is_sized_by_height_and_white', () => {
     const css = readFileSync('src/modules/labels/PreviewDialog.module.css', 'utf8');
+    const grid = readFileSync('src/modules/labels/SheetGrid.module.css', 'utf8');
+    const used = new RegExp('\\.used\\s*{([^}]*)}').exec(grid)![1]!;
     const rule = (name: string) => new RegExp(`\\.${name}\\s*{([^}]*)}`).exec(css)![1]!;
+    // The paper's own colours are set on the sheet and used by the cells.
+    expect(rule('sheet')).toMatch(/--sheet-hatch: rgb\(0 0 0 \/ 0\.12\)/);
+    expect(rule('sheet')).toMatch(/--sheet-used-line: #b9b2a6/);
     expect(rule('sheet')).toMatch(/aspect-ratio: 210 \/ 297/);
     expect(rule('sheet')).toMatch(/height: /);
     expect(rule('sheet')).not.toMatch(/\n\s*width:/);
     expect(rule('sheet')).toMatch(/background: #ffffff/);
-    expect(rule('used')).not.toMatch(/--bk-surface/);
-    expect(rule('used')).toMatch(/rgb\(0 0 0 \/ 0\.12\)/);
-    expect(rule('used')).toMatch(/#b9b2a6/);
+    expect(used).not.toMatch(/--bk-surface/);
+    expect(used).toMatch(/--sheet-hatch/);
+    expect(used).toMatch(/--sheet-used-line/);
+  });
+});
+
+describe('PreviewDialog later sheets', () => {
+  it('later_sheets_do_not_talk_about_the_first_cell', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(render).toHaveBeenCalled());
+    expect(screen.getByRole('group', { name: 'Caselle del foglio' })).toBeInTheDocument();
+    expect(screen.getByTestId('first-cell')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Foglio successivo' }));
+    expect(screen.queryByTestId('first-cell')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tocca sul foglio la prima casella/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Caselle del foglio' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Casella \d+/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Foglio 2 di 2')).toHaveLength(1);
   });
 });
 
