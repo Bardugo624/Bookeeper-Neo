@@ -120,6 +120,7 @@ function Body({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       open
+      size="wide"
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
