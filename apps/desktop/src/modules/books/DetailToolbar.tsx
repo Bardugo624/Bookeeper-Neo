@@ -47,7 +47,7 @@ export function DetailToolbar({ book, listPath }: { book: BookOut; listPath: To 
       <Menu
         trigger={<IconButton icon="more" label={t('books.detail.more')} />}
         items={[
-          { id: 'label', label: t('labels.menu'), icon: 'grid', onSelect: () => void navigate(`/labels?books=${book.id}`) },
+          { id: 'label', label: t('labels.menu'), icon: 'tags', onSelect: () => void navigate(`/labels?books=${book.id}`) },
           { id: 'delete', label: t('common.delete'), icon: 'trash', danger: true, onSelect: () => setConfirming(true) },
         ]}
       />

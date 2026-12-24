@@ -33,11 +33,13 @@
 
 .lead {
   margin: 0;
+  text-wrap: pretty;
   color: var(--bk-text);
 }
 
 .hint {
   margin: -4px 0 0;
+  text-wrap: pretty;
   font-size: 14px;
   color: var(--bk-text-muted);
 }
