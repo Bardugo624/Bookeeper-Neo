@@ -12,7 +12,9 @@ import { CalibrateDialog } from './CalibrateDialog';
 import { DEFAULT_DEVICE, readDevice, writeDevice } from './labelsDevice';
 import { fakeSheets, type FakeSheets } from './testingSheets';
 import { PreviewDialog } from './PreviewDialog';
-import { SheetBar, type SavedSheet } from './SheetBar';
+import { SheetBar } from './SheetBar';
+import { fakeBatches, fakeBatch, type FakeBatches } from './testingBatches';
+import { useBatches } from './useBatches';
 
 const render = vi.hoisted(() => vi.fn());
 vi.mock('./pdfPreview', () => ({ renderPdfPage: render }));
@@ -39,24 +41,38 @@ let sent: Sent[];
 let platform: FakePlatform;
 let answer: (body: Sent) => RawResponse;
 let server: FakeSheets;
+let batches: FakeBatches;
 
 const pdfOk = (): RawResponse => ({ status: 200, bytes: PDF, contentType: 'application/pdf', headers: { 'x-labels-count': '22' } });
 
 function Harness() {
   const [preview, setPreview] = useState(true);
   const [calibrate, setCalibrate] = useState(false);
-  const [saved, setSaved] = useState<SavedSheet | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [token, setToken] = useState(0);
+  const { pending } = useBatches();
   return (
     <>
-      <SheetBar items={items} saved={saved} onPreview={() => setPreview(true)} onSavedDone={() => setSaved(null)} />
-      {preview ? <PreviewDialog items={items} onClose={() => setPreview(false)} onSaved={setSaved} onCalibrate={() => setCalibrate(true)} /> : null}
+      <SheetBar items={items} pending={pending} error={error} focusToken={token} onPreview={() => setPreview(true)} />
+      {preview ? (
+        <PreviewDialog
+          items={items}
+          onClose={() => setPreview(false)}
+          onPending={(r) => {
+            setError(r.error ?? null);
+            setToken((n) => n + 1);
+          }}
+          onCalibrate={() => setCalibrate(true)}
+        />
+      ) : null}
       <CalibrateDialog open={calibrate} onClose={() => setCalibrate(false)} />
     </>
   );
 }
 
-function show(start: number = 25) {
+function show(start: number = 25, waiting: boolean = false) {
   sent = [];
+  batches = fakeBatches(waiting ? [fakeBatch({ id: 'old', count: 3 })] : []);
   server = fakeSheets({ dorso: start });
   const mod: AppModule = { id: 't', routes: [{ path: '/t', element: <Harness /> }] };
   platform = fakePlatform({
@@ -64,12 +80,14 @@ function show(start: number = 25) {
     handler: (r) =>
       new URL(r.path, 'http://x').pathname === '/api/v1/me'
         ? ok(ME)
-        : (server.handle(r) ?? { status: 404, body: { error_code: 'not_found', message: 'x' } }),
+        : (server.handle(r) ?? batches.handle(r) ?? { status: 404, body: { error_code: 'not_found', message: 'x' } }),
   });
   const base = platform.transport.bind(platform);
   platform.transport = (id) => ({
     ...base(id),
     async requestRaw(req) {
+      const pdf = batches.raw(req);
+      if (pdf) return pdf;
       const body = JSON.parse(new TextDecoder().decode(req.body)) as Sent;
       sent.push(body);
       return answer(body);
@@ -123,43 +141,77 @@ describe('PreviewDialog', () => {
     expect(sent[1]!.outlines).toBe(true);
   });
 
-  it('create_pdf_prints_saves_and_asks_if_printed', async () => {
+  it('create_pdf_makes_the_batch_saves_it_and_asks_if_printed', async () => {
     const user = userEvent.setup();
     show();
     await waitFor(() => expect(sent).toHaveLength(1));
     await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
     await waitFor(() => expect(platform.saved).toHaveLength(1));
-    expect(sent.at(-1)).toMatchObject({ mode: 'print', first_cell: 25 });
+    expect(batches.created).toHaveLength(1);
+    expect(batches.created[0]).toMatchObject({ format: 'dorso', first_cell: 25, outlines: false, lang: 'it' });
+    expect((batches.created[0] as { items: unknown[] }).items).toHaveLength(22);
+    expect(batches.pdfs).toEqual([{ id: 'new1', x: '0', y: '0' }]);
     expect(platform.saved[0]!.suggestedName).toMatch(/^etichette-\d{4}-\d{2}-\d{2}\.pdf$/);
     expect(platform.saved[0]!.filters).toEqual([{ name: 'PDF', extensions: ['pdf'] }]);
     expect(Array.from(platform.saved[0]!.bytes)).toEqual(Array.from(PDF));
     expect(await screen.findByText('Le hai stampate?')).toBeInTheDocument();
-    expect(screen.getByText(/22 etichette, caselle 25–46/)).toBeInTheDocument();
+    expect(screen.getAllByText(/22 etichette, PDF di Anna, il \d+ novembre alle/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/25–46 sul foglio iniziato|22 etichette, dalla casella 25/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('cancelled_save_keeps_the_dialog_open', async () => {
+  it('cancelling_the_save_discards_the_batch', async () => {
     const user = userEvent.setup();
     show();
     platform.setSaveResult({ saved: false });
     await waitFor(() => expect(sent).toHaveLength(1));
     await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
-    await waitFor(() => expect(sent.some((s) => s.mode === 'print')).toBe(true));
+    await waitFor(() => expect(batches.discards).toEqual(['new1']));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Crea il PDF' })).toBeEnabled());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.queryByText('Le hai stampate?')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument();
+    // The batch made for the file is thrown away: nothing waits for an answer.
+    expect(batches.discards).toEqual(['new1']);
+    expect(batches.batches).toEqual([]);
+  });
+
+  it('a_failed_save_leaves_the_question', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    batches.failNext.pdf = { status: 500, code: 'internal' };
+    await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
+    // The batch exists and waits: the preview closes and the question carries the error.
+    expect(await screen.findByText('Le hai stampate?')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Il PDF è pronto, ma non è stato salvato/)).toBeInTheDocument();
+    expect(platform.saved).toHaveLength(0);
+    expect(batches.discards).toEqual([]);
+    expect(batches.batches).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Apri il PDF' })).toBeInTheDocument();
+  });
+
+  it('a_batch_already_waiting_closes_the_preview_on_the_question', async () => {
+    const user = userEvent.setup();
+    show(25, true);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // The question is already on the page (the bar behind), the preview was open over it.
+    await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(batches.batches).toHaveLength(1);
+    expect(platform.saved).toHaveLength(0);
+    expect(await screen.findByText('Le hai stampate?')).toBeInTheDocument();
   });
 
   it('shows_the_error_with_retry', async () => {
     const user = userEvent.setup();
     show();
     await waitFor(() => expect(sent).toHaveLength(1));
-    answer = (b) => (b.mode === 'print' ? { status: 500, bytes: new TextEncoder().encode('{"error_code":"internal","message":"boom"}'), contentType: 'application/json', headers: {} } : pdfOk());
+    batches.failNext.create = { status: 500, code: 'internal' };
     await user.click(screen.getByRole('button', { name: 'Crea il PDF' }));
     const retry = await screen.findByRole('button', { name: 'Riprova' });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    answer = pdfOk;
     await user.click(retry);
     await waitFor(() => expect(platform.saved).toHaveLength(1));
   });

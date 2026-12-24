@@ -1,53 +1,68 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { SheetItem } from '@bookeeper/api';
+import type { LabelBatch, SheetItem } from '@bookeeper/api';
 import { Button, Icon } from '@bookeeper/ui/base';
-import { Select, useToast } from '@bookeeper/ui/overlays';
+import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
-import { useClient } from '../../session';
 import { useLabelsDevice } from './labelsDevice';
+import { PendingQuestion } from './PendingQuestion';
 import { SheetPopover } from './SheetPopover';
-import { FORMATS, FORMAT_IDS, advanceNextCell, meterWords, sheetPlan, type FormatId } from './sheetMath';
+import { FORMATS, FORMAT_IDS, meterWords, sheetPlan, type FormatId } from './sheetMath';
 import { useLabelSheets } from './useLabelSheets';
-import { useLabelsKey } from './useLabelsQueue';
 import styles from './SheetBar.module.css';
-
-/** What a save of the PDF leaves behind: the bar then asks «Le hai stampate?». */
-export interface SavedSheet {
-  fileName: string;
-  count: number;
-  firstCell: number;
-  items: SheetItem[];
-}
 
 export interface SheetBarProps {
   /** The ticked entries, in page order. */
   items: SheetItem[];
   onPreview: () => void;
-  saved?: SavedSheet | null;
-  /** The question is answered («Sì» recorded, or «Non ancora»). */
-  onSavedDone?: () => void;
+  /** The batch waiting for its answer: the bar asks «Le hai stampate?» instead of measuring the sheet. */
+  pending?: LabelBatch | null;
+  /** «Non ancora» was said on this computer for the pending batch: only a line remains, above the meter. */
+  later?: boolean;
+  /** Why the save of the pending PDF failed, if it did. */
+  error?: unknown;
+  focusToken?: number;
+  /** The question took the focus asked for with `focusToken`. */
+  onFocused?: () => void;
+  onLater?: () => void;
+  /** «Rispondi»: the line gives way to the question. */
+  onReply?: () => void;
+  onAnswered?: () => void;
 }
 
-export function SheetBar({ items, onPreview, saved = null, onSavedDone }: SheetBarProps) {
+export function SheetBar({ items, onPreview, pending = null, later = false, error = null, focusToken = 0, onFocused, onLater, onReply, onAnswered }: SheetBarProps) {
+  const t = useT();
+  const locale = useLocale();
+  const asking = pending !== null && !later;
   return (
     <div className={styles.foot}>
       <div className={styles.bar}>
-        {saved ? (
-          <div className={styles.asked}>
-            <Asked saved={saved} onDone={() => onSavedDone?.()} />
-          </div>
+        {pending && asking ? (
+          <PendingQuestion batch={pending} error={error} focusToken={focusToken} onFocused={() => onFocused?.()} onLater={() => onLater?.()} onAnswered={() => onAnswered?.()} />
         ) : (
-          <div className={styles.row}>
-            <Gauge count={items.length} onPreview={onPreview} />
-          </div>
+          <>
+            {pending ? (
+              <p className={styles.waiting} data-testid="pending-line">
+                <Icon name="file" size={16} />
+                <span>
+                  {t('labels.later.text', { count: pending.count, n: pending.count.toLocaleString(locale) })}
+                  {' · '}
+                </span>
+                <button type="button" className={styles.reply} onClick={() => onReply?.()}>
+                  {t('labels.later.reply')}
+                </button>
+              </p>
+            ) : null}
+            <div className={styles.row}>
+              <Gauge count={items.length} reopen={pending !== null} onPreview={onPreview} />
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
+function Gauge({ count, reopen, onPreview }: { count: number; reopen: boolean; onPreview: () => void }) {
   const t = useT();
   const locale = useLocale();
   const { format, setFormat } = useLabelsDevice();
@@ -122,60 +137,8 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
         </div>
       </div>
       <div className={styles.preview}>
-        <Button variant="primary" icon="printer" disabled={count === 0} onClick={onPreview}>
+        <Button variant="primary" icon="printer" disabled={count === 0 && !reopen} onClick={onPreview}>
           {t('labels.bar.preview')}
-        </Button>
-      </div>
-    </>
-  );
-}
-
-function Asked({ saved, onDone }: { saved: SavedSheet; onDone: () => void }) {
-  const t = useT();
-  const client = useClient();
-  const queryClient = useQueryClient();
-  const key = useLabelsKey();
-  const toast = useToast();
-  const { format } = useLabelsDevice();
-  const { setNextCell } = useLabelSheets();
-  const plan = sheetPlan(format, saved.firstCell, saved.count);
-
-  const printed = useMutation({
-    mutationFn: () => {
-      const books: string[] = [];
-      const rows: { label_code: number; row: number }[] = [];
-      for (const it of saved.items) {
-        if ('book' in it && it.book) books.push(it.book);
-        else if ('row' in it && it.row) rows.push({ label_code: it.row.label_code, row: it.row.row });
-      }
-      return client.labelsPrinted({ books, rows });
-    },
-    onSuccess: async () => {
-      setNextCell(advanceNextCell(format, saved.firstCell, saved.count), format);
-      toast.show({ title: t('labels.bar.removed', { count: saved.items.length, n: saved.items.length }), tone: 'ok' });
-      await queryClient.invalidateQueries({ queryKey: key });
-      onDone();
-    },
-    onError: (error) => toast.show({ title: apiErrorMessage(t, error), tone: 'danger' }),
-  });
-
-  return (
-    <>
-      <span className={styles.fileTile} aria-hidden="true" data-testid="file-tile">
-        <Icon name="file" size={20} />
-      </span>
-      <div className={styles.ask}>
-        <p className={styles.question}>{t('labels.bar.asked')}</p>
-        <p className={styles.saved}>
-          {t('labels.bar.savedAs', { count: saved.count, file: saved.fileName, n: saved.count, from: plan.from, to: plan.to })}
-        </p>
-      </div>
-      <div className={styles.answers}>
-        <Button variant="secondary" disabled={printed.isPending} onClick={onDone}>
-          {t('labels.bar.notYet')}
-        </Button>
-        <Button variant="primary" icon="check" loading={printed.isPending} loadingLabel={t('labels.bar.saving')} onClick={() => printed.mutate()}>
-          {t('labels.bar.yes')}
         </Button>
       </div>
     </>

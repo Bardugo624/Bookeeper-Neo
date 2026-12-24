@@ -148,19 +148,7 @@
     },
     "missing": "Ne mancano {n} per finire il foglio",
     "full": "Il foglio è pieno",
-    "preview": "Anteprima",
-    "asked": "Le hai stampate?",
-    "savedAs": {
-      "one": "Salvato «{file}» · {n} etichetta, casella {from}. Quelle stampate escono dalla coda.",
-      "other": "Salvato «{file}» · {n} etichette, caselle {from}–{to}. Quelle stampate escono dalla coda."
-    },
-    "yes": "Sì, sono stampate",
-    "notYet": "Non ancora",
-    "saving": "Registro la stampa…",
-    "removed": {
-      "one": "{n} etichetta tolta dalla coda",
-      "other": "{n} etichette tolte dalla coda"
-    }
+    "preview": "Anteprima"
   },
   "calibrate": {
     "title": "Calibra la stampante",
@@ -207,5 +195,85 @@
     "when": "{day} alle {time}",
     "changedBy": "Ultima modifica: {who}, {when}.",
     "changed": "Ultima modifica: {when}."
+  },
+  "question": {
+    "title": "Le hai stampate?",
+    "text": {
+      "one": "{n} etichetta, PDF di {who}, {when}",
+      "other": "{n} etichette, PDF di {who}, {when}"
+    },
+    "textAnon": {
+      "one": "{n} etichetta, PDF {when}",
+      "other": "{n} etichette, PDF {when}"
+    },
+    "when": {
+      "today": "oggi alle {time}",
+      "yesterday": "ieri alle {time}",
+      "on": "il {date} alle {time}"
+    },
+    "openPdf": "Apri il PDF",
+    "yes": "Sì, tutte",
+    "someRedo": "Sì, ma alcune da rifare",
+    "notYet": "Non ancora",
+    "more": "Altre azioni",
+    "discard": "Non le stampo più",
+    "working": "Registro la stampa…",
+    "done": {
+      "one": "{n} etichetta tolta dalla coda",
+      "other": "{n} etichette tolte dalla coda"
+    },
+    "doneRedo": {
+      "one": "{n} etichetta tolta dalla coda, {redo} da rifare",
+      "other": "{n} etichette tolte dalla coda, {redo} da rifare"
+    },
+    "undo": "Annulla",
+    "undone": "Annullato: la domanda è tornata.",
+    "tooLate": "Troppo tardi per annullare: nel frattempo è cambiato qualcosa.",
+    "answeredBy": "Ha già risposto {name}",
+    "answeredByAnon": "Qualcuno ha già risposto",
+    "discarded": "PDF messo da parte. La coda e il foglio restano come sono.",
+    "failed": "Il PDF è pronto, ma non è stato salvato: {error} «Apri il PDF» lo recupera."
+  },
+  "later": {
+    "text": {
+      "one": "Un PDF aspetta una risposta · {n} etichetta",
+      "other": "Un PDF aspetta una risposta · {n} etichette"
+    },
+    "reply": "Rispondi"
+  },
+  "redo": {
+    "title": "Quali sono da rifare?",
+    "text": "Tocca sul foglio le etichette uscite male. Restano nella coda; le altre ne escono.",
+    "loading": "Preparo il foglio…",
+    "grid": "Etichette del foglio",
+    "cell": {
+      "label": "Casella {n}: {title}",
+      "empty": "Casella {n}: vuota"
+    },
+    "list": "Da rifare · {n}",
+    "none": "Nessuna finora.",
+    "where": "casella {n}",
+    "whereSheet": "foglio {p}, casella {n}",
+    "remove": "Togli «{title}» dall'elenco",
+    "more": "Mostra altri {n}",
+    "wholeSheet": "Tutto questo foglio",
+    "wholeSheetClear": "Nessuna di questo foglio",
+    "sheetNotOut": "Questo foglio non è uscito",
+    "sheetOut": "Questo foglio è uscito",
+    "outNote": "Il foglio {p} non è uscito: le sue etichette restano com'erano e le sue caselle non contano.",
+    "confirmAll": "Conferma tutte",
+    "confirm": {
+      "one": "Conferma l'altra",
+      "other": "Conferma le altre {n}"
+    },
+    "noneGood": "Nessuna è buona",
+    "back": "Indietro",
+    "saving": "Registro la stampa…",
+    "next": {
+      "started": "Le caselle rovinate contano come usate: la prossima stampa parte dalla {n} del foglio iniziato.",
+      "fresh": "Le caselle rovinate contano come usate: la prossima stampa parte dalla {n} del foglio nuovo.",
+      "newSheet": "Le caselle rovinate contano come usate: la prossima stampa parte da un foglio nuovo.",
+      "none": "Nessun foglio è uscito: il foglio che hai in mano non cambia."
+    }
   }
 }

@@ -27,7 +27,7 @@ export function SheetGrid({ format, offset = { x: 0, y: 0 }, label, cell, onChoo
   const cells = Array.from({ length: per }, (_, i) => cell(i + 1));
   // The one cell that takes Tab: the one with the focus, else the start, else the first.
   const [focused, setFocused] = useState<number | null>(null);
-  const fallback = cells.findIndex((c) => c.state === 'start') + 1 || cells.findIndex((c) => c.pressed) + 1 || 1;
+  const fallback = cells.findIndex((c) => c.state === 'start') + 1 || cells.findIndex((c) => c.pressed) + 1 || cells.findIndex((c) => !c.disabled) + 1 || 1;
   const stop = focused !== null && focused <= per ? focused : fallback;
 
   const move = (n: number) => {

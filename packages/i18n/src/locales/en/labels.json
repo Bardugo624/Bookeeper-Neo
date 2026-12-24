@@ -148,19 +148,7 @@
     },
     "missing": "{n} more to fill the sheet",
     "full": "The sheet is full",
-    "preview": "Preview",
-    "asked": "Did you print them?",
-    "savedAs": {
-      "one": "Saved “{file}” · {n} label, cell {from}. Printed labels leave the queue.",
-      "other": "Saved “{file}” · {n} labels, cells {from}–{to}. Printed labels leave the queue."
-    },
-    "yes": "Yes, they're printed",
-    "notYet": "Not yet",
-    "saving": "Recording the print…",
-    "removed": {
-      "one": "{n} label removed from the queue",
-      "other": "{n} labels removed from the queue"
-    }
+    "preview": "Preview"
   },
   "calibrate": {
     "title": "Calibrate the printer",
@@ -207,5 +195,85 @@
     "when": "{day} at {time}",
     "changedBy": "Last changed by {who}, {when}.",
     "changed": "Last changed {when}."
+  },
+  "question": {
+    "title": "Did you print them?",
+    "text": {
+      "one": "{n} label, PDF by {who}, {when}",
+      "other": "{n} labels, PDF by {who}, {when}"
+    },
+    "textAnon": {
+      "one": "{n} label, PDF {when}",
+      "other": "{n} labels, PDF {when}"
+    },
+    "when": {
+      "today": "today at {time}",
+      "yesterday": "yesterday at {time}",
+      "on": "on {date} at {time}"
+    },
+    "openPdf": "Open the PDF",
+    "yes": "Yes, all of them",
+    "someRedo": "Yes, but some need redoing",
+    "notYet": "Not yet",
+    "more": "More actions",
+    "discard": "I won't print them",
+    "working": "Recording the print…",
+    "done": {
+      "one": "{n} label removed from the queue",
+      "other": "{n} labels removed from the queue"
+    },
+    "doneRedo": {
+      "one": "{n} label removed from the queue, {redo} to redo",
+      "other": "{n} labels removed from the queue, {redo} to redo"
+    },
+    "undo": "Undo",
+    "undone": "Undone: the question is back.",
+    "tooLate": "Too late to undo: something has changed since.",
+    "answeredBy": "{name} has already answered",
+    "answeredByAnon": "Someone has already answered",
+    "discarded": "PDF set aside. The queue and the sheet stay as they are.",
+    "failed": "The PDF is ready but was not saved: {error} “Open the PDF” gets it back."
+  },
+  "later": {
+    "text": {
+      "one": "A PDF is waiting for an answer · {n} label",
+      "other": "A PDF is waiting for an answer · {n} labels"
+    },
+    "reply": "Answer"
+  },
+  "redo": {
+    "title": "Which ones need redoing?",
+    "text": "Touch the labels that came out badly on the sheet. They stay in the queue; the others leave it.",
+    "loading": "Preparing the sheet…",
+    "grid": "Labels of the sheet",
+    "cell": {
+      "label": "Cell {n}: {title}",
+      "empty": "Cell {n}: empty"
+    },
+    "list": "To redo · {n}",
+    "none": "None so far.",
+    "where": "cell {n}",
+    "whereSheet": "sheet {p}, cell {n}",
+    "remove": "Remove “{title}” from the list",
+    "more": "Show {n} more",
+    "wholeSheet": "This whole sheet",
+    "wholeSheetClear": "None of this sheet",
+    "sheetNotOut": "This sheet did not come out",
+    "sheetOut": "This sheet came out",
+    "outNote": "Sheet {p} did not come out: its labels stay as they were and its cells do not count.",
+    "confirmAll": "Confirm all",
+    "confirm": {
+      "one": "Confirm the other one",
+      "other": "Confirm the other {n}"
+    },
+    "noneGood": "None is good",
+    "back": "Back",
+    "saving": "Recording the print…",
+    "next": {
+      "started": "Spoiled cells count as used: the next print starts at {n} of the started sheet.",
+      "fresh": "Spoiled cells count as used: the next print starts at {n} of the new sheet.",
+      "newSheet": "Spoiled cells count as used: the next print starts on a new sheet.",
+      "none": "No sheet came out: the sheet in hand does not change."
+    }
   }
 }

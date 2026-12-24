@@ -146,3 +146,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Takes the focus after an answer: it has a box, so the ring shows. */
+.list:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 4px;
+  border-radius: var(--bk-radius);
+}

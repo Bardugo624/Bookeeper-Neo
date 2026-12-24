@@ -38,12 +38,6 @@
   row-gap: 14px;
 }
 
-.asked {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
 .preview {
   grid-area: preview;
 }
@@ -175,40 +169,35 @@
   border: 1px solid var(--bk-border-strong);
 }
 
-.fileTile {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  color: var(--bk-accent-text);
-  background: var(--bk-accent-surface);
-  border-radius: var(--bk-radius-sm);
-}
-
-.ask {
-  flex: 1;
-  min-width: 0;
-}
-
-.question {
-  margin: 0;
-  font-family: var(--bk-font-serif);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--bk-text-strong);
-}
-
-.saved {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--bk-text-muted);
-}
-
-.answers {
+/* «Un PDF aspetta una risposta»: the line above the meter after «Non ancora». */
+.waiting {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--bk-radius-sm);
+  background: var(--bk-accent-surface);
+  color: var(--bk-accent-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reply {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reply:focus-visible {
+  outline: 2px solid var(--bk-focus);
+  outline-offset: 2px;
 }
 
 /* Narrow bar: format and «Anteprima» on one line, the meter under them, full width. */
@@ -223,12 +212,6 @@
 
   .format {
     align-self: stretch;
-  }
-}
-
-@container sheetbar (max-width: 520px) {
-  .asked {
-    flex-wrap: wrap;
   }
 }
 
