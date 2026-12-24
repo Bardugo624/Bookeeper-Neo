@@ -21,13 +21,15 @@ export interface SheetBarProps {
   /** Why the save of the pending PDF failed, if it did. */
   error?: unknown;
   focusToken?: number;
+  /** The question took the focus asked for with `focusToken`. */
+  onFocused?: () => void;
   onLater?: () => void;
   /** «Rispondi»: the line gives way to the question. */
   onReply?: () => void;
   onAnswered?: () => void;
 }
 
-export function SheetBar({ items, onPreview, pending = null, later = false, error = null, focusToken = 0, onLater, onReply, onAnswered }: SheetBarProps) {
+export function SheetBar({ items, onPreview, pending = null, later = false, error = null, focusToken = 0, onFocused, onLater, onReply, onAnswered }: SheetBarProps) {
   const t = useT();
   const locale = useLocale();
   const asking = pending !== null && !later;
@@ -35,7 +37,7 @@ export function SheetBar({ items, onPreview, pending = null, later = false, erro
     <div className={styles.foot}>
       <div className={styles.bar}>
         {pending && asking ? (
-          <PendingQuestion batch={pending} error={error} focusToken={focusToken} onLater={() => onLater?.()} onAnswered={() => onAnswered?.()} />
+          <PendingQuestion batch={pending} error={error} focusToken={focusToken} onFocused={() => onFocused?.()} onLater={() => onLater?.()} onAnswered={() => onAnswered?.()} />
         ) : (
           <>
             {pending ? (

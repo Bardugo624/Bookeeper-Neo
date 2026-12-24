@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { Button, EmptyState, IconButton, Skeleton } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
@@ -92,9 +92,20 @@ function LabelsBody() {
   const batches = useBatches();
   const pending = batches.pending;
   const later = useLater() === pending?.id;
-  const [questionError, setQuestionError] = useState<unknown>(null);
+  // The failed save is bound to the batch it left waiting (`id` is `null` until that batch shows up).
+  const [questionFault, setQuestionFault] = useState<{ error: unknown; id: string | null } | null>(null);
+  if (questionFault) {
+    if (pending && questionFault.id === null) setQuestionFault({ ...questionFault, id: pending.id });
+    else if (questionFault.id !== null && questionFault.id !== pending?.id) setQuestionFault(null);
+  }
+  const questionError = questionFault?.error ?? null;
   // Moves the focus to the question: only after something done here, never just for opening the page.
+  // A request is consumed by the question that honours it, so a question that shows up later does not take the focus.
   const [focusToken, setFocusToken] = useState(0);
+  const [focusDone, setFocusDone] = useState(0);
+  const labelsKey = useLabelsKey();
+  // The queue and the batches are refetched one by one: the page waits for all of them before it compares.
+  const fetching = useIsFetching({ queryKey: labelsKey }) > 0;
   const listRef = useRef<HTMLDivElement>(null);
   // Printed rows leave in two steps: they fade (`leaving`) on the list as it was when the question opened, then go.
   const reduced = useReducedMotion();
@@ -104,18 +115,24 @@ function LabelsBody() {
   const [wasAsking, setWasAsking] = useState(asking);
   if (asking !== wasAsking) {
     setWasAsking(asking);
-    if (asking) {
-      setAsked({ groups, unit });
-    } else if (asked) {
-      const now = new Set(groups.flatMap((g) => g.entries.map((e) => e.key)));
-      const gone = new Set(asked.groups.flatMap((g) => g.entries.map((e) => e.key)).filter((k) => !now.has(k)));
-      if (gone.size > 0 && !reduced) setFading({ groups: asked.groups, keys: gone });
-      setAsked(null);
-    }
-  } else if (asked && asked.unit !== unit) {
+    if (asking) setAsked({ groups, unit });
+  } else if (asked && asking && asked.unit !== unit) {
     // The filter moved while the question is open: what it hides is not «printed», so start from this list.
     setAsked({ groups, unit });
+  } else if (asked && !asking && !fetching) {
+    // The answer is in everywhere: what the queue lost since the question opened is what was printed.
+    const now = new Set(groups.flatMap((g) => g.entries.map((e) => e.key)));
+    const gone = new Set(asked.groups.flatMap((g) => g.entries.map((e) => e.key)).filter((k) => !now.has(k)));
+    if (gone.size > 0 && !reduced) setFading({ groups: asked.groups, keys: gone });
+    setAsked(null);
   }
+  // The queue can arrive after the question did (an undo): once everything is read, start from the list as it is.
+  useEffect(() => {
+    if (!asking || fetching) return;
+    // Compared by content: the groups are rebuilt on every read, even when nothing changed.
+    const sign = (gs: Group[]) => gs.flatMap((g) => g.entries.map((e) => e.key)).join('\n');
+    setAsked((a) => (a && sign(a.groups) !== sign(groups) ? { groups, unit } : a));
+  }, [asking, fetching, groups, unit]);
   useEffect(() => {
     if (!fading) return;
     const id = window.setTimeout(() => setFading(null), FADE_MS);
@@ -146,20 +163,20 @@ function LabelsBody() {
   // After the answer the focus goes back to the list, or to the title when the queue is empty.
   const [refocus, setRefocus] = useState(false);
   const answered = () => {
-    setQuestionError(null);
+    setFocusDone(focusToken);
     setRefocus(true);
   };
   const queueEmpty = data !== undefined && data.books.length === 0 && data.rows.length === 0;
   useEffect(() => {
     // Waits for the page to settle: the question gone, the printed rows done fading.
-    if (!refocus || asking || fading) return;
+    if (!refocus || asking || fading || asked) return;
     setRefocus(false);
     const target = !queueEmpty && listRef.current ? listRef.current : pageRef.current?.querySelector<HTMLElement>('h1');
     if (target) {
       target.tabIndex = -1;
       target.focus();
     }
-  }, [refocus, asking, fading, queueEmpty]);
+  }, [refocus, asking, fading, asked, queueEmpty]);
 
   const toggleEntry = (key: string) =>
     setOverrides((prev) => new Map(prev).set(key, off.has(key)));
@@ -250,7 +267,7 @@ function LabelsBody() {
       <>
         {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
         <div ref={listRef} className={styles.list} tabIndex={-1}>
-        <QueueList groups={fading?.groups ?? groups} leaving={fading?.keys} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+        <QueueList groups={fading?.groups ?? (asked && !asking ? asked.groups : groups)} leaving={fading?.keys} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
         </div>
       </>
     );
@@ -291,7 +308,8 @@ function LabelsBody() {
             pending={pending}
             later={later}
             error={questionError}
-            focusToken={focusToken}
+            focusToken={focusToken > focusDone ? focusToken : 0}
+            onFocused={() => setFocusDone(focusToken)}
             onPreview={() => (pending ? askAgain() : setPreviewing(true))}
             onLater={() => pending && writeLater(pending.id)}
             onReply={askAgain}
@@ -304,7 +322,7 @@ function LabelsBody() {
           items={items}
           onClose={() => setPreviewing(false)}
           onPending={(result) => {
-            setQuestionError(result.error ?? null);
+            setQuestionFault('error' in result && result.error ? { error: result.error, id: null } : null);
             writeLater(null);
             setFocusToken((n) => n + 1);
           }}

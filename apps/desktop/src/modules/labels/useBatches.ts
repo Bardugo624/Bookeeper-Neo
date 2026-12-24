@@ -69,7 +69,7 @@ export interface UseBatches {
   /** The server answered 404: it does not know the batches yet. */
   oldServer: boolean;
   loading: boolean;
-  /** Records the answer. Says what happened (a toast, with «Annulla») and returns whether it was recorded. */
+  /** Records the answer. Says what happened (a toast, with «Annulla») and returns whether the question is settled (also when somebody else did it). */
   answer: (batch: LabelBatch, answer: { redo: number[]; notOut: number[] }) => Promise<boolean>;
   /** Puts the batch back to waiting. Returns whether it worked; says «troppo tardi» when it is too late. */
   undo: (id: string) => Promise<boolean>;
@@ -116,6 +116,15 @@ export function useBatches(): UseBatches {
     [refresh, queryClient, toast, t, key[1]],
   );
 
+  /** A 404 means the batch is gone (thrown away elsewhere): read the page again, then say so. */
+  const staleOrFail = useCallback(
+    async (error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) await refresh();
+      fail(error);
+    },
+    [refresh, fail],
+  );
+
   const undo = useCallback(
     async (id: string): Promise<boolean> => {
       try {
@@ -152,12 +161,16 @@ export function useBatches(): UseBatches {
         });
         return true;
       } catch (error) {
-        if (isAnsweredConflict(error)) await alreadyAnswered(batch.id);
-        else fail(error);
+        // Somebody else settled it: the question is gone either way, so the caller moves on.
+        if (isAnsweredConflict(error)) {
+          await alreadyAnswered(batch.id);
+          return true;
+        }
+        await staleOrFail(error);
         return false;
       }
     },
-    [client, refresh, toast, t, undo, alreadyAnswered, fail],
+    [client, refresh, toast, t, undo, alreadyAnswered, staleOrFail],
   );
 
   const discard = useCallback(
@@ -169,12 +182,15 @@ export function useBatches(): UseBatches {
         toast.show({ title: t('labels.question.discarded'), tone: 'neutral' });
         return true;
       } catch (error) {
-        if (isAnsweredConflict(error)) await alreadyAnswered(id);
-        else fail(error);
+        if (isAnsweredConflict(error)) {
+          await alreadyAnswered(id);
+          return true;
+        }
+        await staleOrFail(error);
         return false;
       }
     },
-    [client, refresh, toast, t, alreadyAnswered, fail],
+    [client, refresh, toast, t, alreadyAnswered, staleOrFail],
   );
 
   const openPdf = useCallback(

@@ -28,6 +28,8 @@ export interface PendingQuestionProps {
   error?: unknown;
   /** A change of this number (above 0) moves the focus to the question, and announces it. */
   focusToken?: number;
+  /** The question took the focus: the request is spent. */
+  onFocused?: () => void;
   /** «Non ancora». */
   onLater: () => void;
   /** The batch was answered or thrown away from here: the page may move the focus. */
@@ -35,7 +37,7 @@ export interface PendingQuestionProps {
 }
 
 /** «Le hai stampate?»: who made the PDF and when, where the labels fall, and the ways to answer. */
-export function PendingQuestion({ batch, error = null, focusToken = 0, onLater, onAnswered }: PendingQuestionProps) {
+export function PendingQuestion({ batch, error = null, focusToken = 0, onFocused, onLater, onAnswered }: PendingQuestionProps) {
   const t = useT();
   const locale = useLocale();
   const batches = useBatches();
@@ -61,6 +63,7 @@ export function PendingQuestion({ batch, error = null, focusToken = 0, onLater, 
     const id = window.setTimeout(() => {
       go();
       setAnnounce(`${t('labels.question.title')} ${text}`);
+      onFocused?.();
     }, 0);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
