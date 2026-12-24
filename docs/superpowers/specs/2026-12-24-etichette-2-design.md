@@ -1,6 +1,6 @@
 # Le etichette, secondo giro: il foglio, la conferma, le ristampe — design
 
-Data: 2026-12-24. Stato: da approvare.
+Data: 2026-12-24. Stato: approvato dal proprietario («Procedi»).
 
 Completa `2026-11-28-etichette-design.md`: quello che qui non è scritto resta com'è. Gli stati disegnati sono in `2026-12-24-etichette-2/`.
 
