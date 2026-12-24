@@ -324,3 +324,17 @@ describe('states', () => {
     expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument();
   });
 });
+
+describe('labels button', () => {
+  it('takes who can edit to the reprint dialog', async () => {
+    const { router } = renderShelves(world(), '/shelves?unit=s2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Etichette' }));
+    expect(router.state.location.pathname + router.state.location.search).toBe('/labels?reprint=s2');
+  });
+
+  it('is not there for guests', async () => {
+    renderShelves(world({ role: 'guest' }), '/shelves?unit=s2');
+    await screen.findByRole('heading', { level: 2, name: 'Mobile 2' });
+    expect(screen.queryByRole('button', { name: 'Etichette' })).not.toBeInTheDocument();
+  });
+});

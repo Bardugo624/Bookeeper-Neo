@@ -42,6 +42,8 @@ export interface LabelsData {
   entries?: Entry[];
   /** How many chosen labels no longer exist (a batch whose books or shelves are gone). */
   missing?: number;
+  /** The cabinet's name, when the choice was a cabinet. */
+  shelfName?: string | null;
 }
 
 /** True when the server answered 404: it does not know the new labels yet. */
@@ -80,6 +82,7 @@ export function useLabelsData(choice: LabelEntriesRequest | null) {
       lastPrintedAt: null,
       entries,
       missing: chosen.data.missing,
+      shelfName: chosen.data.shelf_name ?? null,
     };
   } else if (!picked && queue.data) {
     data = { books: queue.data.books, rows: queue.data.rows, lastPrintedAt: queue.data.last_printed_at ?? null };

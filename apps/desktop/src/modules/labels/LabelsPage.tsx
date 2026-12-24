@@ -6,6 +6,7 @@ import { PillTabs, Select } from '@bookeeper/ui/overlays';
 import type { LabelBatch, LabelEntriesRequest } from '@bookeeper/api';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
+import { ReprintDialog, type ReprintChoice } from './ReprintDialog';
 import { useClient } from '../../session';
 import { useReducedMotion } from '../tour/useReducedMotion';
 import { CalibrateDialog } from './CalibrateDialog';
@@ -51,13 +52,29 @@ function choiceOf(params: URLSearchParams): LabelEntriesRequest | null {
   const books = pickedIds(params.get('books'));
   if (books) return { books };
   const batch = params.get('batch')?.trim();
-  return batch ? { batch } : null;
+  if (batch) return { batch };
+  const shelf = params.get('shelf')?.trim();
+  if (!shelf) return null;
+  // `rows` absent is every row; `what` absent is the books and the rows' labels.
+  const rows = (params.get('rows') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 1);
+  const what = new Set((params.get('what') ?? 'books,rows').split(','));
+  return {
+    shelf: { shelf_id: shelf, rows: rows.length > 0 ? [...new Set(rows)].sort((a, b) => a - b) : null, books: what.has('books'), row_labels: what.has('rows'), shelf_label: what.has('shelf') },
+  };
 }
 
-function useShelfNames(enabled: boolean) {
+/** The address of a choice made in «Ristampa un mobile». */
+function shelfAddress(c: ReprintChoice): string {
+  const next = new URLSearchParams({ shelf: c.shelfId });
+  if (c.rows) next.set('rows', c.rows.join(','));
+  next.set('what', [c.books && 'books', c.rowLabels && 'rows', c.shelfLabel && 'shelf'].filter(Boolean).join(','));
+  return `/labels?${next.toString().replace(/%2C/g, ',')}`;
+}
+
+function useShelfNames() {
   const client = useClient();
   const key = useLabelsKey();
-  return useQuery({ queryKey: [...key, 'shelves'], enabled, retry: false, queryFn: () => client.listShelves() });
+  return useQuery({ queryKey: [...key, 'shelves'], retry: false, queryFn: () => client.listShelves() });
 }
 
 /** The page; its body restarts (everything ticked again) whenever the mode or the picked books change. */
@@ -167,7 +184,15 @@ function LabelsBody() {
   const [calibrating, setCalibrating] = useState(false);
 
   const firstUse = !picked && data !== undefined && data.lastPrintedAt === null && (data.books.length > 0 || data.rows.length > 0);
-  const shelves = useShelfNames(firstUse);
+  const shelves = useShelfNames();
+  // «Ristampa un mobile» is open while the address has `reprint`; closing it takes the parameter away.
+  const cabinets = useMemo(() => [...(shelves.data?.items ?? [])].sort((a, b) => a.label_code - b.label_code), [shelves.data]);
+  const reprint = params.get('reprint');
+  const closeReprint = () => {
+    const next = new URLSearchParams(params);
+    next.delete('reprint');
+    setParams(next, { replace: true });
+  };
 
   // «Anteprima» and «Rispondi» bring back the question: otherwise the same labels would come out twice.
   const askAgain = () => {
@@ -279,6 +304,13 @@ function LabelsBody() {
 
   const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: `${u.labelCode} · ${u.name}` }))];
 
+  function shelfTitle(): string {
+    const name = data?.shelfName ?? cabinets.find((c) => c.id === choice?.shelf?.shelf_id)?.name ?? '';
+    const rows = choice?.shelf?.rows;
+    if (!rows) return t('labels.picked.shelf', { name, total: num(chosen) });
+    const list = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(rows.map(String));
+    return t('labels.picked.shelfRows', { name, rows: list, total: num(chosen), count: rows.length });
+  }
   const pickedBatch: LabelBatch | undefined = choice?.batch ? batches.batches.find((b) => b.id === choice.batch) : undefined;
   const pickedTitle = !picked
     ? ''
@@ -289,7 +321,9 @@ function LabelsBody() {
             count: chosen,
           })
         : t('labels.picked.batchBare', { count: chosen })
-      : t('labels.picked.title', { count: chosen });
+      : choice.shelf
+        ? shelfTitle()
+        : t('labels.picked.title', { count: chosen });
 
   let body;
   if (history) {
@@ -320,9 +354,16 @@ function LabelsBody() {
         title={t('labels.nav')}
         count={count}
         actions={
-          <Button variant="secondary" icon="ruler" onClick={() => setCalibrating(true)}>
-            {t('labels.header.calibrate')}
-          </Button>
+          <>
+            {cabinets.length > 0 ? (
+              <Button variant="secondary" icon="printer" onClick={() => setParams(new URLSearchParams({ ...Object.fromEntries(params), reprint: cabinets[0]!.id }))}>
+                {t('labels.reprint.action')}
+              </Button>
+            ) : null}
+            <Button variant="secondary" icon="ruler" onClick={() => setCalibrating(true)}>
+              {t('labels.header.calibrate')}
+            </Button>
+          </>
         }
       />
       {picked ? (
@@ -386,6 +427,9 @@ function LabelsBody() {
           }}
           onCalibrate={() => setCalibrating(true)}
         />
+      ) : null}
+      {reprint !== null && cabinets.length > 0 ? (
+        <ReprintDialog shelves={cabinets} initial={reprint} onClose={closeReprint} onContinue={(c) => navigate(shelfAddress(c))} />
       ) : null}
       <CalibrateDialog open={calibrating} onClose={() => setCalibrating(false)} />
     </div>

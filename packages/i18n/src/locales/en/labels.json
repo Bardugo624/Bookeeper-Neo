@@ -110,6 +110,11 @@
     "missing": {
       "one": "{n} label can no longer be redone: the book or shelf is gone.",
       "other": "{n} labels can no longer be redone: the books or shelves are gone."
+    },
+    "shelf": "{name} · {total}",
+    "shelfRows": {
+      "one": "{name}, shelf {rows} · {total}",
+      "other": "{name}, shelves {rows} · {total}"
     }
   },
   "firstUse": {
@@ -330,5 +335,23 @@
     "note": "The last 50 prints. Printing again uses the place each book has today.",
     "withFormat": "{cells} · {format}",
     "inCabinet": "{what}, {name}"
+  },
+  "reprint": {
+    "action": "Reprint a cabinet",
+    "title": "Reprint a cabinet",
+    "description": "Makes the labels again even if they are already right, with today's places.",
+    "cabinet": "Cabinet",
+    "rows": "Shelves",
+    "row": "Shelf {n}",
+    "what": "What",
+    "books": "The books",
+    "rowLabels": "The shelves",
+    "shelf": "The cabinet",
+    "shelfHint": "read with the phone, it opens the cabinet",
+    "counting": "Counting the labels…",
+    "continue": "Continue",
+    "nothing": "There is nothing to print with this choice: try other shelves or other items.",
+    "nothingTicked": "There is nothing to print: tick at least one item.",
+    "tooMany": "That is more than {max} labels, too many for one print: choose fewer shelves."
   }
 }

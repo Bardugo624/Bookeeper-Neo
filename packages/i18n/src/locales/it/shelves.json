@@ -56,7 +56,8 @@
     "layoutSlots": {
       "one": "{count} posto",
       "other": "{count} posti"
-    }
+    },
+    "labels": "Etichette"
   },
   "unshelved": {
     "title": "Non collocati",

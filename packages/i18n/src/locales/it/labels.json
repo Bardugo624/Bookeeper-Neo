@@ -110,6 +110,11 @@
     "missing": {
       "one": "{n} etichetta non si può più rifare: il libro o il ripiano non c'è più.",
       "other": "{n} etichette non si possono più rifare: i libri o i ripiani non ci sono più."
+    },
+    "shelf": "{name} · {total}",
+    "shelfRows": {
+      "one": "{name}, ripiano {rows} · {total}",
+      "other": "{name}, ripiani {rows} · {total}"
     }
   },
   "firstUse": {
@@ -330,5 +335,23 @@
     "note": "Le ultime 50 stampe. Ristampare usa il posto che ogni libro ha oggi.",
     "withFormat": "{cells} · {format}",
     "inCabinet": "{what}, {name}"
+  },
+  "reprint": {
+    "action": "Ristampa un mobile",
+    "title": "Ristampa un mobile",
+    "description": "Rifà le etichette anche se sono già a posto, col posto di oggi.",
+    "cabinet": "Mobile",
+    "rows": "Ripiani",
+    "row": "Ripiano {n}",
+    "what": "Che cosa",
+    "books": "I libri",
+    "rowLabels": "I ripiani",
+    "shelf": "Il mobile",
+    "shelfHint": "si legge col telefono e apre il mobile",
+    "counting": "Conto le etichette…",
+    "continue": "Continua",
+    "nothing": "Non c'è niente da stampare con questa scelta: prova con altri ripiani o altre voci.",
+    "nothingTicked": "Non c'è niente da stampare: spunta almeno una voce.",
+    "tooMany": "Sono più di {max} etichette, troppe per una stampa sola: scegli meno ripiani."
   }
 }
