@@ -139,6 +139,16 @@ export function browserPlatform(baseUrl: string): Platform {
     async openUrl(url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     },
+    async openFile(req) {
+      const url = URL.createObjectURL(new Blob([req.bytes as BlobPart], { type: req.mime }));
+      // No `noopener` here: it makes `open` answer null even when the tab opened.
+      const tab = window.open(url, '_blank');
+      if (!tab) {
+        URL.revokeObjectURL(url);
+        throw new Error('The browser blocked the new tab');
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
     async saveFile(req) {
       const url = URL.createObjectURL(new Blob([req.bytes as BlobPart], { type: req.mime }));
       try {

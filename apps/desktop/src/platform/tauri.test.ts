@@ -63,6 +63,12 @@ it('saveFile reports a cancelled window as not saved', async () => {
   expect(out.saved).toBe(false);
 });
 
+it('open_file_sends_name_and_bytes', async () => {
+  invoke.mockResolvedValue(undefined);
+  await tauriPlatform().openFile({ name: 'a.pdf', bytes: new TextEncoder().encode('hi'), mime: 'application/pdf' });
+  expect(invoke).toHaveBeenCalledWith('open_file', { suggested_name: 'a.pdf', bytes_base64: 'aGk=' });
+});
+
 it('updates call the commands with the channel and turn failures into codes', async () => {
   const { updates } = tauriPlatform();
   invoke.mockResolvedValueOnce({ state: 'up_to_date' });

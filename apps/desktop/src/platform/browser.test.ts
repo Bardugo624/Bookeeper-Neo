@@ -51,6 +51,43 @@ it('saveFile downloads through an object URL and revokes it', async () => {
   click.mockRestore();
 });
 
+describe('openFile', () => {
+  const pdf = { name: 'a.pdf', bytes: new Uint8Array([1]), mime: 'application/pdf' };
+  function stubUrl() {
+    const create = vi.fn(() => 'blob:pdf');
+    const revoke = vi.fn();
+    const realCreate = URL.createObjectURL;
+    const realRevoke = URL.revokeObjectURL;
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL: realCreate, revokeObjectURL: realRevoke });
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+    return { create, revoke };
+  }
+
+  it('open_file_uses_a_new_tab', async () => {
+    vi.useFakeTimers();
+    const { create, revoke } = stubUrl();
+    const open = vi.fn(() => ({}));
+    vi.stubGlobal('open', open);
+    await browserPlatform('http://x').openFile(pdf);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith('blob:pdf', '_blank');
+    expect(revoke).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(revoke).toHaveBeenCalledWith('blob:pdf');
+  });
+
+  it('a_blocked_tab_is_an_error', async () => {
+    const { revoke } = stubUrl();
+    vi.stubGlobal('open', vi.fn(() => null));
+    await expect(browserPlatform('http://x').openFile(pdf)).rejects.toThrow();
+    expect(revoke).toHaveBeenCalledWith('blob:pdf');
+  });
+});
+
 describe('notifications', () => {
   afterEach(() => vi.unstubAllGlobals());
 

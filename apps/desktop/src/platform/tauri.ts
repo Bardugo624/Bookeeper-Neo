@@ -5,7 +5,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import { ApiError } from '@bookeeper/api';
 import { createTauriTransport } from './transport';
-import { NETWORK_PROBE, type Connection, type Connections, type DownloadRequest, type DownloadResult, type Found, type NotificationControls, type Platform, type ProbeOut, type ReaderFileArgs, type SaveFileRequest, type SaveFileResult, type SharingStatus, type UpdateControls, type UpdateErrorCode, type UpdateProgress, type UpdateState } from './types';
+import { NETWORK_PROBE, type Connection, type Connections, type DownloadRequest, type DownloadResult, type Found, type NotificationControls, type OpenFileRequest, type Platform, type ProbeOut, type ReaderFileArgs, type SaveFileRequest, type SaveFileResult, type SharingStatus, type UpdateControls, type UpdateErrorCode, type UpdateProgress, type UpdateState } from './types';
 
 function toBase64(bytes: Uint8Array): string {
   let bin = '';
@@ -143,6 +143,8 @@ export function tauriPlatform(): Platform {
       }
     },
     openUrl: (url) => openUrl(url),
+    openFile: (req: OpenFileRequest) =>
+      invoke<void>('open_file', { suggested_name: req.name, bytes_base64: toBase64(req.bytes) }),
     saveFile: (req: SaveFileRequest) =>
       invoke<SaveFileResult>('save_file', {
         suggested_name: req.suggestedName,
