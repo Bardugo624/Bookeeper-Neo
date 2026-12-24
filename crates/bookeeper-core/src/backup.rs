@@ -92,7 +92,7 @@ struct Table {
     from: &'static str,
 }
 
-const TABLES: [Table; 14] = [
+const TABLES: [Table; 17] = [
     Table {
         name: "rooms",
         cols: &[
@@ -295,6 +295,61 @@ const TABLES: [Table; 14] = [
         cols: &[("shelf_id", Id), ("shelf_row", Int), ("printed_at", Int)],
         from: "row_label_prints t JOIN shelves s ON s.id = t.shelf_id WHERE s.library_id = ?1",
     },
+    Table {
+        name: "label_sheets",
+        cols: &[
+            ("library_id", Text),
+            ("format", Text),
+            ("next_cell", Int),
+            ("rev", Int),
+            ("updated_at", Int),
+            ("updated_by", OptId),
+        ],
+        from: "label_sheets t WHERE t.library_id = ?1",
+    },
+    Table {
+        name: "label_batches",
+        cols: &[
+            ("id", Id),
+            ("library_id", Text),
+            ("created_at", Int),
+            ("created_by", OptId),
+            ("format", Text),
+            ("first_cell", Int),
+            ("outlines", Int),
+            ("lang", Text),
+            ("status", Text),
+            ("answered_at", Int),
+            ("answered_by", OptId),
+            ("sheet_rev", Int),
+            ("undo_cell", Int),
+            ("undo_rev", Int),
+        ],
+        from: "label_batches t WHERE t.library_id = ?1",
+    },
+    Table {
+        name: "label_batch_items",
+        cols: &[
+            ("batch_id", Id),
+            ("pos", Int),
+            ("kind", Text),
+            ("book_id", OptId),
+            ("shelf_id", OptId),
+            ("progressive", Int),
+            ("title", Text),
+            ("label_code", Int),
+            ("shelf_row", Int),
+            ("shelf_name", Text),
+            ("room_name", Text),
+            ("outcome", Text),
+            ("had_print", Int),
+            ("prev_code", Int),
+            ("prev_row", Int),
+            ("prev_at", Int),
+        ],
+        from:
+            "label_batch_items t JOIN label_batches b ON b.id = t.batch_id WHERE b.library_id = ?1",
+    },
 ];
 
 const T_ROOMS: usize = 0;
@@ -311,6 +366,9 @@ const T_POSITIONS: usize = 10;
 const T_ANNOTATIONS: usize = 11;
 const T_BOOK_PRINTS: usize = 12;
 const T_ROW_PRINTS: usize = 13;
+const T_SHEETS: usize = 14;
+const T_BATCHES: usize = 15;
+const T_BATCH_ITEMS: usize = 16;
 
 const USER_COLS: [(&str, Kind); 3] = [("id", Id), ("display_name", Text), ("role", Text)];
 
@@ -816,6 +874,14 @@ fn remap(
     Ok(())
 }
 
+/// Like [`remap`], but a reference to a record the archive does not have becomes NULL.
+fn remap_or_null(map: &HashMap<String, String>, row: &mut Row, col: &'static str) {
+    if let Some(Sql::Text(old)) = row.get(col) {
+        let new = map.get(old).map_or(Sql::Null, |n| Sql::Text(n.clone()));
+        row.insert(col, new);
+    }
+}
+
 /// Replaces the library's data with the archive's, in one transaction.
 pub fn restore_archive(
     conn: &mut Connection,
@@ -848,6 +914,9 @@ pub fn restore_archive(
         [lib],
     )?;
     for sql in [
+        "DELETE FROM label_batch_items WHERE batch_id IN (SELECT id FROM label_batches WHERE library_id = ?1)",
+        "DELETE FROM label_batches WHERE library_id = ?1",
+        "DELETE FROM label_sheets WHERE library_id = ?1",
         "DELETE FROM book_label_prints WHERE book_id IN (SELECT id FROM books WHERE library_id = ?1)",
         "DELETE FROM row_label_prints WHERE shelf_id IN (SELECT id FROM shelves WHERE library_id = ?1)",
         "DELETE FROM reading_positions WHERE library_id = ?1",
@@ -879,6 +948,7 @@ pub fn restore_archive(
         T_BOOK_FILES,
         T_POSITIONS,
         T_ANNOTATIONS,
+        T_BATCHES,
     ] {
         let mut map = HashMap::new();
         for row in &tables[ti] {
@@ -984,6 +1054,16 @@ pub fn restore_archive(
                 }
                 T_BOOK_PRINTS => remap(&maps[&T_BOOKS], row, "book_id")?,
                 T_ROW_PRINTS => remap(&maps[&T_SHELVES], row, "shelf_id")?,
+                T_SHEETS => user_ref(row, "updated_by", None),
+                T_BATCHES => {
+                    user_ref(row, "created_by", None);
+                    user_ref(row, "answered_by", None);
+                }
+                T_BATCH_ITEMS => {
+                    remap(&maps[&T_BATCHES], row, "batch_id")?;
+                    remap_or_null(&maps[&T_BOOKS], row, "book_id");
+                    remap_or_null(&maps[&T_SHELVES], row, "shelf_id");
+                }
                 _ => {}
             }
             if let Some(map) = maps.get(&ti) {

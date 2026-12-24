@@ -403,3 +403,31 @@ async fn last_printed_at_is_the_latest_print() {
     printed(&s, &[&book], &[], 70).await;
     assert_eq!(q(&s).await.last_printed_at, Some(70));
 }
+
+#[tokio::test]
+async fn resolve_shelf_finds_the_shelf_by_its_code() {
+    let (s, shelf) = calm().await;
+    let book = insert_book(&s.state, &s.library_id, "Dune").await;
+    place(&s, &book, &shelf, 0, 0).await;
+    let lib = s.library_id.clone();
+    let found = s
+        .state
+        .db
+        .run(move |c| {
+            Ok((
+                lq::resolve_shelf(c, &lib, 1)?,
+                lq::resolve_shelf(c, &lib, 2)?,
+            ))
+        })
+        .await
+        .unwrap();
+    let shelf_found = found.0.unwrap();
+    assert_eq!(shelf_found.shelf_id, shelf);
+    assert_eq!(
+        (shelf_found.shelf_name.as_str(), shelf_found.label_code),
+        ("Salotto", 1)
+    );
+    assert_eq!((shelf_found.rows, shelf_found.book_count), (2, 1));
+    assert!(shelf_found.room_name.is_none());
+    assert!(found.1.is_none());
+}
