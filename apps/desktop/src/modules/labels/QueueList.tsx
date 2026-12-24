@@ -11,7 +11,8 @@ export const COLLAPSED_ROWS = 3;
 interface BoxProps {
   label: string;
   state: boolean | 'mixed';
-  onToggle(): void;
+  /** Absent when the row around it takes the click: the click then bubbles up and toggles once. */
+  onToggle?(): void;
 }
 
 /** The checkbox of the books list, with a third state for groups that are partly ticked. */
@@ -43,21 +44,41 @@ function entryTitle(e: Entry, t: Translate): string {
 
 function Place({ e }: { e: Entry }) {
   const t = useT();
-  if (e.kind === 'row') return <span className={styles.place}>{place(e.row.label_code, e.row.row)}</span>;
-  const now = e.book.location ? place(e.book.location.label_code, e.book.location.row) : t('labels.row.unplaced');
+  if (e.kind === 'row') {
+    return (
+      <span className={styles.place}>
+        <span className={styles.cabinet}>{e.row.shelf_name}</span>
+        <span className={styles.code}>{place(e.row.label_code, e.row.row)}</span>
+      </span>
+    );
+  }
+  const loc = e.book.location;
+  const now = loc ? place(loc.label_code, loc.row) : t('labels.row.unplaced');
+  const name = loc ? (
+    <span className={styles.cabinet}>{loc.shelf_name}</span>
+  ) : null;
   const was = e.book.printed;
   if (e.book.reason !== 'moved' || !was) {
-    return <span className={cx(styles.place, !e.book.location && styles.unplaced)}>{now}</span>;
+    return (
+      <span className={cx(styles.place, !loc && styles.unplaced)}>
+        {name}
+        <span className={styles.code}>{now}</span>
+      </span>
+    );
   }
   const old = was.label_code != null && was.row != null ? place(was.label_code, was.row) : t('labels.row.unplaced');
+  // A moved row is read once: the screen reader gets the sentence, not the strike, the arrow and the code in pieces.
   return (
     <span className={styles.place}>
-      <s className={styles.old}>{old}</s>
-      <span className={styles.arrow} aria-hidden>
-        <Icon name="arrowRight" size={14} />
+      <span className={styles.sr}>{loc?.shelf_name ? t('labels.row.was', { old, now, name: loc.shelf_name }) : t('labels.row.wasBare', { old, now })}</span>
+      <span className={styles.visual} aria-hidden>
+        <s className={styles.old}>{old}</s>
+        <span className={styles.arrow}>
+          <Icon name="arrowRight" size={14} />
+        </span>
+        {name}
+        <span className={styles.code}>{now}</span>
       </span>
-      <span className={styles.sr}>{t('labels.row.was', { old, now })}</span>
-      <span aria-hidden>{now}</span>
     </span>
   );
 }
@@ -73,8 +94,10 @@ function Row({ e, on, leaving, onToggle }: { e: Entry; on: boolean; leaving: boo
         ? t('labels.row.number', { n: e.book.progressive_number })
         : t('labels.row.newNumber');
   return (
-    <li className={styles.row} data-leaving={leaving ? 'true' : undefined}>
-      <Box label={t('labels.row.select', { title })} state={on} onToggle={onToggle} />
+    // The whole row is the target; the one checkbox inside stays for keyboard and screen readers, and its click bubbles here.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <li className={styles.row} data-leaving={leaving ? 'true' : undefined} onClick={onToggle}>
+      <Box label={t('labels.row.select', { title })} state={on} />
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>
         {sub ? <span className={styles.sub}>{sub}</span> : null}

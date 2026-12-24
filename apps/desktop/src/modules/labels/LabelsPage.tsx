@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Button, EmptyState, IconButton } from '@bookeeper/ui/base';
+import { Button, EmptyState, IconButton, Skeleton } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
@@ -18,6 +18,7 @@ import {
   isOldServer,
   selectedItems,
   unitsOf,
+  unplacedKeys,
   useLabelsData,
   useLabelsKey,
   type Group,
@@ -60,8 +61,22 @@ function LabelsBody() {
   const picked = ids !== null;
   const { data, isPending, error, refetch } = useLabelsData(ids);
 
-  // The selection is kept as what is switched OFF, so everything starts ticked and newcomers come ticked too.
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  // Explicit choices per entry (true = ticked). Everything else follows its start state: ticked, except the books
+  // without a place; a book that gains or loses its place keeps the user's choice, not an inverted one.
+  const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const unticked = useMemo(() => (data ? unplacedKeys(data, picked) : new Set<string>()), [data, picked]);
+  const off = useMemo(() => {
+    const keys = new Set(unticked);
+    for (const [k, on] of overrides) {
+      if (on) keys.delete(k);
+      else keys.add(k);
+    }
+    return keys as ReadonlySet<string>;
+  }, [unticked, overrides]);
+  // The sheet bar floats: the list keeps its real height as scroll margin, so focus never ends under it.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+
   const [open, setOpen] = useState<ReadonlySet<GroupId>>(new Set());
   const [pickedUnit, setUnit] = useState<string | null>(null);
 
@@ -95,6 +110,17 @@ function LabelsBody() {
     const id = window.setTimeout(() => setFading(null), FADE_MS);
     return () => window.clearTimeout(id);
   }, [fading]);
+  const hasFoot = data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || saved !== null);
+  useEffect(() => {
+    const page = pageRef.current;
+    const bar = footRef.current?.firstElementChild;
+    if (!page || !bar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => page.style.setProperty('--labels-foot-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [hasFoot]);
   const [previewing, setPreviewing] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
 
@@ -102,19 +128,12 @@ function LabelsBody() {
   const shelves = useShelfNames(firstUse);
 
   const toggleEntry = (key: string) =>
-    setOff((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+    setOverrides((prev) => new Map(prev).set(key, off.has(key)));
   const toggleGroup = (group: Group) =>
-    setOff((prev) => {
-      const next = new Set(prev);
-      const allOn = group.entries.every((e) => !prev.has(e.key));
-      for (const e of group.entries) {
-        if (allOn) next.add(e.key);
-        else next.delete(e.key);
-      }
+    setOverrides((prev) => {
+      const next = new Map(prev);
+      const allOn = group.entries.every((e) => !off.has(e.key));
+      for (const e of group.entries) next.set(e.key, !allOn);
       return next;
     });
   const toggleOpen = (id: GroupId) =>
@@ -140,9 +159,15 @@ function LabelsBody() {
     return (
       <div className={styles.page}>
         <PageHeader title={t('labels.nav')} />
-        <p role="status" className={styles.loading}>
-          {t('labels.loading')}
-        </p>
+        <div role="status" className={styles.skeletons}>
+          <span className={styles.srOnly}>{t('labels.loading')}</span>
+          {[0, 1].map((g) => (
+            <div key={g} className={styles.skeletonGroup}>
+              <Skeleton shape="line" width={160} />
+              <Skeleton height={140} />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -174,7 +199,7 @@ function LabelsBody() {
     count = [t('labels.header.toPrint', { n: num(data.books.length + data.rows.length) }), lastText('last')].join(' · ');
   }
 
-  const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: u.name }))];
+  const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: `${u.labelCode} · ${u.name}` }))];
 
   let body;
   if (picked && data.books.length === 0) {
@@ -196,7 +221,7 @@ function LabelsBody() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={pageRef}>
       <PageHeader
         title={t('labels.nav')}
         count={count}
@@ -223,7 +248,11 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {!empty || saved ? <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} /> : null}
+      {!empty || saved ? (
+        <div ref={footRef} className={styles.foot}>
+          <SheetBar items={items} saved={saved} onPreview={() => setPreviewing(true)} onSavedDone={() => setSaved(null)} />
+        </div>
+      ) : null}
       {previewing ? (
         <PreviewDialog
           items={items}

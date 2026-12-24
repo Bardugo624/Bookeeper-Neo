@@ -84,6 +84,8 @@
     "moved": "Moved since printing",
     "movedHint": "The label on the spine still shows the old place",
     "rows": "New shelves",
+    "unplaced": "No place yet",
+    "unplacedHint": "Put them on a shelf first: the label will say where they go",
     "rowsHint": "For the edge of the shelf",
     "books": "To print",
     "booksHint": "In the order you picked them",
@@ -98,7 +100,8 @@
     "unplaced": "Not placed",
     "number": "No. {n}",
     "newNumber": "new number",
-    "was": "was {old}, now {now}"
+    "was": "was {old}, now {now}, {name}",
+    "wasBare": "was {old}, now {now}"
   },
   "picked": {
     "title": "Picked from Books · {count}",
@@ -129,7 +132,7 @@
   },
   "oldServer": {
     "title": "Server out of date",
-    "text": "The server is on an older version: update it to print labels."
+    "text": "These labels need a newer server. Whoever manages the server can update it from Bookeeper Admin."
   },
   "bar": {
     "format": "Format",
