@@ -1,0 +1,90 @@
+.grid {
+  position: absolute;
+  inset: 0;
+}
+
+.cell {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--bk-border);
+  background: transparent;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.cell[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Free cells show without the pointer over them. */
+.free {
+  border-color: var(--bk-border-strong);
+}
+
+.free:hover {
+  outline: 1px solid var(--bk-accent-control);
+  outline-offset: -1px;
+}
+
+.used {
+  background: repeating-linear-gradient(45deg, var(--sheet-hatch, var(--bk-border)) 0 1px, transparent 1px 6px);
+  border: 1px dashed var(--sheet-used-line, var(--bk-border-strong));
+}
+
+/* The first cell of the print: an inset outline. */
+.start {
+  border-color: var(--bk-border-strong);
+  outline: 2px solid var(--bk-accent-control);
+  outline-offset: -1px;
+}
+
+/* This print's own labels. */
+.mine {
+  border-color: var(--bk-accent-control);
+  background: var(--bk-accent-surface);
+}
+
+/* To redo: a warm fill, a thick border and a cross in the corner, so it is not only a colour. */
+.redo {
+  border: 3px solid var(--bk-warn-strong);
+  background: var(--bk-warn-bg);
+}
+
+.redo::after {
+  content: '✕';
+  position: absolute;
+  top: 0;
+  right: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--bk-warn-strong);
+}
+
+/* The focus: a double ring outside the cell, apart from the start's inset outline and the redo border. */
+.cell:focus-visible {
+  z-index: 2;
+  box-shadow:
+    0 0 0 2px var(--sheet-paper, var(--bk-surface)),
+    0 0 0 4px var(--bk-focus);
+}
+
+.tag {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bk-primary-fill);
+  color: var(--bk-on-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tag[data-h='left'] {
+  right: auto;
+  left: 0;
+}

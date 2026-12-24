@@ -1,7 +1,7 @@
 {
   "preview": {
     "title": "Preview",
-    "subtitle": "{sheet} · {name} {w} × {h} mm",
+    "subtitle": "{name} · {w} × {h} mm",
     "sheetOf": "Sheet {n} of {total}",
     "prev": "Previous sheet",
     "next": "Next sheet",
@@ -10,17 +10,12 @@
     "firstCell": "First free cell",
     "dec": "One cell less",
     "inc": "One cell more",
-    "firstHintNone": "Tap on the sheet the first cell still free on the one you are holding.",
+    "firstHintNone": "Tap the first cell still free on the sheet you have.",
     "firstHint": {
-      "one": "Tap on the sheet the first cell still free on the one you are holding. The cell before it stays empty.",
-      "other": "Tap on the sheet the first cell still free on the one you are holding. The {n} before it stay empty."
+      "one": "Tap the first cell still free on the sheet you have. The cell before stays empty.",
+      "other": "Tap the first cell still free on the sheet you have. The {n} before stay empty."
     },
     "onSheet": "On the sheet",
-    "mine": {
-      "one": "{n} label in this print",
-      "other": "{n} labels in this print"
-    },
-    "range": "{from} – {to}",
     "free": "Still free",
     "outlines": "Draw the cell outlines",
     "outlinesHint": "For a test on plain paper",
@@ -32,7 +27,8 @@
       "start": "Cell {n}: start here",
       "used": "Cell {n}: already used",
       "free": "Cell {n}"
-    }
+    },
+    "grid": "Sheet cells"
   },
   "create": "Create the PDF",
   "creating": "Creating the PDF…",
@@ -192,5 +188,24 @@
     "value": "{v} mm",
     "reset": "Reset",
     "save": "Save"
+  },
+  "meter": {
+    "none": "No labels selected",
+    "one": {
+      "one": "{n} label, from cell {from}",
+      "other": "{n} labels, from cell {from}"
+    },
+    "two": {
+      "one": "{from}–{to} on the started sheet, 1–{last} on a new sheet",
+      "other": "{from}–{to} on the started sheet, 1–{last} on a new sheet"
+    },
+    "many": {
+      "one": "{from}–{to} on the started sheet, then {sheets} sheet, the last up to cell {last}",
+      "other": "{from}–{to} on the started sheet, then {sheets} sheets, the last up to cell {last}"
+    },
+    "newSheets": {
+      "one": "{sheets} new sheet, up to cell {last}",
+      "other": "{sheets} new sheets, the last up to cell {last}"
+    }
   }
 }

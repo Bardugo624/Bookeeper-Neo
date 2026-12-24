@@ -11,25 +11,9 @@ import { Stepper } from './CalibrateDialog';
 import { useLabelsDevice } from './labelsDevice';
 import { DrawSuperseded, renderPdfPage } from './pdfPreview';
 import type { SavedSheet } from './SheetBar';
-import { FORMATS, sheetPlan, type FormatId } from './sheetMath';
+import { SheetGrid } from './SheetGrid';
+import { FORMATS, meterWords, sheetPlan } from './sheetMath';
 import styles from './PreviewDialog.module.css';
-
-/** The sheets' grids, mm, on A4 (the core's table, `crates/bookeeper-core/src/labels`). */
-interface Grid {
-  cols: number;
-  w: number;
-  h: number;
-  left: number;
-  top: number;
-  pitchX: number;
-  pitchY: number;
-}
-const A4 = { w: 210, h: 297 };
-const GRID: Record<FormatId, Grid> = {
-  dorso: { cols: 5, w: 38.1, h: 21.2, left: 4.75, top: 10.7, pitchX: 40.6, pitchY: 21.2 },
-  striscia: { cols: 4, w: 46, h: 11.1, left: 5.95, top: 15.95, pitchX: 50.7, pitchY: 12.7 },
-  grande: { cols: 4, w: 48, h: 25, left: 9, top: 11, pitchX: 48, pitchY: 25 },
-};
 
 function fileName(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -54,7 +38,6 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   const platform = usePlatform();
   const { format, nextCell, offset } = useLabelsDevice();
   const per = FORMATS[format].perSheet;
-  const grid = GRID[format];
   const lang = locale === 'en' ? 'en' : 'it';
   const num = (n: number) => n.toLocaleString(locale);
 
@@ -149,22 +132,15 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   });
 
   const busy = create.isPending;
-  const onCellKey = (e: React.KeyboardEvent<HTMLButtonElement>, n: number) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -grid.cols, ArrowDown: grid.cols }[e.key];
-    if (!step) return;
-    const next = n + step;
-    if (next < 1 || next > per) return;
-    e.preventDefault();
-    chooseCell(next);
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-cell="${next}"]`)?.focus());
-  };
   const chooseCell = (n: number) => {
     setFirstCell(Math.min(per, Math.max(1, n)));
     setPage(0);
   };
-  const cellName = (n: number) =>
-    n === firstCell ? t('labels.preview.cell.start', { n }) : n < firstCell ? t('labels.preview.cell.used', { n }) : t('labels.preview.cell.free', { n });
-  const pct = (mm: number, whole: number) => `${(mm / whole) * 100}%`;
+  const cellState = (n: number) => {
+    const name = n === firstCell ? t('labels.preview.cell.start', { n }) : n < firstCell ? t('labels.preview.cell.used', { n }) : t('labels.preview.cell.free', { n });
+    return { name, state: n === firstCell ? ('start' as const) : n < firstCell ? ('used' as const) : ('free' as const), pressed: n === firstCell };
+  };
+  const words = meterWords(format, firstCell, count);
   const hint =
     firstCell === 1 ? t('labels.preview.firstHintNone') : t('labels.preview.firstHint', { count: firstCell - 1, n: num(firstCell - 1) });
   const message = create.error ? apiErrorMessage(t, create.error) : problem ? apiErrorMessage(t, problem) : null;
@@ -178,7 +154,6 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
       }}
       title={t('labels.preview.title')}
       description={t('labels.preview.subtitle', {
-        sheet: t('labels.preview.sheetOf', { n: current + 1, total: sheets }),
         name: t(`labels.bar.formats.${format}`),
         w: info.w,
         h: info.h,
@@ -200,43 +175,16 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                 {t('labels.preview.loading')}
               </p>
             ) : null}
-            {current === 0
-              ? Array.from({ length: per }, (_, i) => {
-                  const n = i + 1;
-                  const col = i % grid.cols;
-                  const row = Math.floor(i / grid.cols);
-                  const state = n === firstCell ? styles.start : n < firstCell ? styles.used : styles.free;
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`${styles.cell} ${state}`}
-                      aria-label={cellName(n)}
-                      aria-pressed={n === firstCell}
-                      data-cell={n}
-                      onKeyDown={(e) => onCellKey(e, n)}
-                      style={{
-                        left: pct(grid.left + col * grid.pitchX + offset.x, A4.w),
-                        top: pct(grid.top + row * grid.pitchY + offset.y, A4.h),
-                        width: pct(grid.w, A4.w),
-                        height: pct(grid.h, A4.h),
-                      }}
-                      onClick={() => chooseCell(n)}
-                    >
-                      {n === firstCell ? (
-                        <span
-                          className={styles.tag}
-                          aria-hidden="true"
-                          data-h={grid.left + col * grid.pitchX + offset.x < A4.w / 2 ? 'left' : 'right'}
-                          data-v={row === 0 ? 'below' : 'above'}
-                        >
-                          {t('labels.preview.startHere')}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })
-              : null}
+            {current === 0 ? (
+              <SheetGrid
+                format={format}
+                offset={offset}
+                label={t('labels.preview.grid')}
+                cell={cellState}
+                onChoose={chooseCell}
+                startTag={t('labels.preview.startHere')}
+              />
+            ) : null}
           </div>
         </div>
 
@@ -255,6 +203,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
             </div>
           ) : null}
 
+          {current === 0 ? (
           <section className={styles.block}>
             <h3 className={styles.caption}>{t('labels.preview.firstCell')}</h3>
             <Stepper
@@ -270,14 +219,14 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
             />
             <p className={styles.hint}>{hint}</p>
           </section>
+          ) : null}
 
           <section className={styles.block}>
             <h3 className={styles.caption}>{t('labels.preview.onSheet')}</h3>
+            <p className={styles.words} data-testid="meter-words">
+              {t(words.key, { ...words.values, n: num(words.values.n ?? 0) })}
+            </p>
             <dl className={styles.facts}>
-              <div>
-                <dt>{t('labels.preview.mine', { count, n: num(count) })}</dt>
-                <dd>{t('labels.preview.range', { from: plan.from, to: plan.to })}</dd>
-              </div>
               <div>
                 <dt>{t('labels.preview.free')}</dt>
                 <dd>{num(plan.free)}</dd>
