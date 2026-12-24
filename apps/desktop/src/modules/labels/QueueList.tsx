@@ -70,7 +70,7 @@ function Place({ e }: { e: Entry }) {
   // A moved row is read once: the screen reader gets the sentence, not the strike, the arrow and the code in pieces.
   return (
     <span className={styles.place}>
-      <span className={styles.sr}>{t('labels.row.was', { old, now, name: loc?.shelf_name ?? '' })}</span>
+      <span className={styles.sr}>{loc?.shelf_name ? t('labels.row.was', { old, now, name: loc.shelf_name }) : t('labels.row.wasBare', { old, now })}</span>
       <span className={styles.visual} aria-hidden>
         <s className={styles.old}>{old}</s>
         <span className={styles.arrow}>

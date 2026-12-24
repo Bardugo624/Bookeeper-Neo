@@ -61,15 +61,18 @@ function LabelsBody() {
   const picked = ids !== null;
   const { data, isPending, error, refetch } = useLabelsData(ids);
 
-  // The selection is kept as what the user flipped from its start: everything starts ticked and newcomers come
-  // ticked too, except the books without a place, which start unticked.
-  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  // Explicit choices per entry (true = ticked). Everything else follows its start state: ticked, except the books
+  // without a place; a book that gains or loses its place keeps the user's choice, not an inverted one.
+  const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
   const unticked = useMemo(() => (data ? unplacedKeys(data, picked) : new Set<string>()), [data, picked]);
   const off = useMemo(() => {
     const keys = new Set(unticked);
-    for (const k of flipped) if (!keys.delete(k)) keys.add(k);
+    for (const [k, on] of overrides) {
+      if (on) keys.delete(k);
+      else keys.add(k);
+    }
     return keys as ReadonlySet<string>;
-  }, [unticked, flipped]);
+  }, [unticked, overrides]);
   // The sheet bar floats: the list keeps its real height as scroll margin, so focus never ends under it.
   const pageRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
@@ -125,22 +128,12 @@ function LabelsBody() {
   const shelves = useShelfNames(firstUse);
 
   const toggleEntry = (key: string) =>
-    setFlipped((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+    setOverrides((prev) => new Map(prev).set(key, off.has(key)));
   const toggleGroup = (group: Group) =>
-    setFlipped((prev) => {
-      const next = new Set(prev);
+    setOverrides((prev) => {
+      const next = new Map(prev);
       const allOn = group.entries.every((e) => !off.has(e.key));
-      for (const e of group.entries) {
-        // The entry must end ticked when the group was not all on, unticked otherwise.
-        const startsOff = unticked.has(e.key);
-        const flips = allOn ? !startsOff : startsOff;
-        if (flips) next.add(e.key);
-        else next.delete(e.key);
-      }
+      for (const e of group.entries) next.set(e.key, !allOn);
       return next;
     });
   const toggleOpen = (id: GroupId) =>
@@ -166,7 +159,8 @@ function LabelsBody() {
     return (
       <div className={styles.page}>
         <PageHeader title={t('labels.nav')} />
-        <div role="status" aria-label={t('labels.loading')} className={styles.skeletons}>
+        <div role="status" className={styles.skeletons}>
+          <span className={styles.srOnly}>{t('labels.loading')}</span>
           {[0, 1].map((g) => (
             <div key={g} className={styles.skeletonGroup}>
               <Skeleton shape="line" width={160} />

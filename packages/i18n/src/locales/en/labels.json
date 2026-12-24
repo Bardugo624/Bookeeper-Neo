@@ -100,7 +100,8 @@
     "unplaced": "Not placed",
     "number": "No. {n}",
     "newNumber": "new number",
-    "was": "was {old}, now {now}, {name}"
+    "was": "was {old}, now {now}, {name}",
+    "wasBare": "was {old}, now {now}"
   },
   "picked": {
     "title": "Picked from Books · {count}",

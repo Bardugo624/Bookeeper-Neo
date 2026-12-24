@@ -100,7 +100,8 @@
     "unplaced": "Non collocato",
     "number": "N. {n}",
     "newNumber": "nuovo numero",
-    "was": "era {old}, ora {now}, {name}"
+    "was": "era {old}, ora {now}, {name}",
+    "wasBare": "era {old}, ora {now}"
   },
   "picked": {
     "title": "Scelti da Libri · {count}",
