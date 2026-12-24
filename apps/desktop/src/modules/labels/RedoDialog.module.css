@@ -121,7 +121,8 @@
 .out {
   margin: 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--bk-warn-strong);
+  border: 1px solid var(--bk-warn-strong);
+  border-radius: var(--bk-radius-sm);
   background: var(--bk-warn-bg);
   font-size: 14px;
   color: var(--bk-text);
@@ -131,6 +132,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
+  /* The buttons' own padding: their words line up with the text around them. */
+  margin-inline-start: -12px;
 }
 
 .note {

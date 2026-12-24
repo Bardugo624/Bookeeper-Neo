@@ -45,6 +45,7 @@ export function PendingQuestion({ batch, error = null, focusToken = 0, onFocused
   const textId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [redoing, setRedoing] = useState(false);
   const [announce, setAnnounce] = useState('');
   const num = (n: number) => n.toLocaleString(locale);
@@ -54,11 +55,11 @@ export function PendingQuestion({ batch, error = null, focusToken = 0, onFocused
   const textValues = { count: batch.count, n: num(batch.count), when: when(t, locale, batch.created_at), who: batch.created_by ?? '' };
   const text = batch.created_by ? t('labels.question.text', textValues) : t('labels.question.textAnon', textValues);
 
-
   // The focus goes to the question, which reads itself out. The timeout lets a closing dialog give its focus back first.
   useEffect(() => {
     if (focusToken <= 0) return;
-    const go = () => root.current?.focus();
+    // The bar is always in view: without `preventScroll` the page would jump to its place at the end.
+    const go = () => root.current?.focus({ preventScroll: true });
     go();
     const id = window.setTimeout(() => {
       go();
@@ -68,6 +69,12 @@ export function PendingQuestion({ batch, error = null, focusToken = 0, onFocused
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusToken]);
+
+  const openPdf = async () => {
+    setOpening(true);
+    await batches.openPdf(batch);
+    setOpening(false);
+  };
 
   const run = async (job: () => Promise<boolean>, after?: () => void) => {
     setBusy(true);
@@ -91,7 +98,7 @@ export function PendingQuestion({ batch, error = null, focusToken = 0, onFocused
         <p className={styles.text}>
           {where}
           {' · '}
-          <button type="button" className={styles.link} disabled={busy} onClick={() => void run(() => batches.openPdf(batch))}>
+          <button type="button" className={styles.link} disabled={busy || opening} onClick={() => void openPdf()}>
             {t('labels.question.openPdf')}
           </button>
         </p>

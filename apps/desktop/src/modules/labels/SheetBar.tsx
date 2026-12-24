@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { LabelBatch, SheetItem } from '@bookeeper/api';
 import { Button, Icon } from '@bookeeper/ui/base';
 import { Select } from '@bookeeper/ui/overlays';
@@ -33,11 +34,22 @@ export function SheetBar({ items, onPreview, pending = null, later = false, erro
   const t = useT();
   const locale = useLocale();
   const asking = pending !== null && !later;
+  // «Non ancora» leaves with its question: the focus goes to «Rispondi», which brings it back.
+  const reply = useRef<HTMLButtonElement>(null);
+  const putOff = useRef(false);
+  useEffect(() => {
+    if (asking || !putOff.current) return;
+    putOff.current = false;
+    reply.current?.focus({ preventScroll: true });
+  }, [asking]);
   return (
     <div className={styles.foot}>
       <div className={styles.bar}>
         {pending && asking ? (
-          <PendingQuestion batch={pending} error={error} focusToken={focusToken} onFocused={() => onFocused?.()} onLater={() => onLater?.()} onAnswered={() => onAnswered?.()} />
+          <PendingQuestion batch={pending} error={error} focusToken={focusToken} onFocused={() => onFocused?.()} onLater={() => {
+              putOff.current = true;
+              onLater?.();
+            }} onAnswered={() => onAnswered?.()} />
         ) : (
           <>
             {pending ? (
@@ -47,7 +59,7 @@ export function SheetBar({ items, onPreview, pending = null, later = false, erro
                   {t('labels.later.text', { count: pending.count, n: pending.count.toLocaleString(locale) })}
                   {' · '}
                 </span>
-                <button type="button" className={styles.reply} onClick={() => onReply?.()}>
+                <button ref={reply} type="button" className={styles.reply} onClick={() => onReply?.()}>
                   {t('labels.later.reply')}
                 </button>
               </p>

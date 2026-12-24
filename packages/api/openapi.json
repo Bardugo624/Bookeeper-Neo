@@ -5065,7 +5065,7 @@
             }
           },
           "404": {
-            "description": "not_found: no book or row has this code",
+            "description": "not_found: no book, row or cabinet has this code",
             "content": {
               "application/json": {
                 "schema": {

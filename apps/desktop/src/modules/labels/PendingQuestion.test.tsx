@@ -179,7 +179,7 @@ describe('the question', () => {
       view.world.sheets.sheets.find((s) => s.format === 'dorso')!.next_cell = 5;
     };
     await user.click(await screen.findByRole('button', { name: 'Sì, tutte' }));
-    expect(await screen.findByText('20 etichette tolte dalla coda')).toBeInTheDocument();
+    expect(await screen.findByText('20 etichette stampate')).toBeInTheDocument();
     expect(view.world.batches.answers).toEqual([{ id: 'b1', body: { redo: [], not_out: [] } }]);
     // The queue is empty and the sheet moved: the page says where the next print starts.
     expect(await screen.findByText('Tutte le etichette sono a posto')).toBeInTheDocument();
@@ -198,7 +198,26 @@ describe('the question', () => {
     await user.click(await screen.findByRole('button', { name: 'Annulla' }));
     await waitFor(() => expect(view.world.batches.undos).toEqual(['b1']));
     expect(await question()).toBeInTheDocument();
-    expect(await screen.findByText('Annullato: la domanda è tornata.')).toBeInTheDocument();
+    // The question says it by itself: a message would cover its answers.
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Le hai stampate?' })).toHaveFocus());
+    expect(screen.queryByText('Annullato: la domanda è tornata.')).toBeNull();
+  });
+
+  it('not_yet_moves_the_focus_to_reply', async () => {
+    const user = userEvent.setup();
+    show({ batches: [fakeBatch()] });
+    await user.click(await screen.findByRole('button', { name: 'Non ancora' }));
+    expect(screen.getByRole('button', { name: 'Rispondi' })).toHaveFocus();
+  });
+
+  it('thrown_away_elsewhere_moves_on', async () => {
+    const user = userEvent.setup();
+    const view = show({ batches: [fakeBatch()] });
+    await question();
+    view.world.batches.batches = [];
+    await user.click(screen.getByRole('button', { name: 'Sì, tutte' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Le hai stampate?' })).toBeNull());
+    await waitFor(() => expect(document.body).not.toHaveFocus());
   });
 
   it('undo_too_late_says_so', async () => {

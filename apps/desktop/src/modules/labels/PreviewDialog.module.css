@@ -15,15 +15,12 @@
 }
 
 .sheet {
+  composes: paper from './SheetGrid.module.css';
   position: relative;
   /* Sized by the height, the width follows: the whole sheet shows at 1280x800 and 960x600. */
   height: clamp(260px, calc(100vh - 230px), 700px);
   max-width: 100%;
   aspect-ratio: 210 / 297;
-  background: #ffffff;
-  --sheet-paper: #ffffff;
-  --sheet-hatch: rgb(0 0 0 / 0.12);
-  --sheet-used-line: #b9b2a6;
   box-shadow: var(--bk-shadow-2);
 }
 

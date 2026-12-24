@@ -148,19 +148,19 @@ describe('RedoDialog', () => {
 
   it('keyboard_only', async () => {
     const user = userEvent.setup();
-    show(fakeBatch({ count: 3, first_cell: 5 }));
+    show(fakeBatch({ count: 3, first_cell: 6 }));
     const grid = await screen.findByRole('group', { name: 'Etichette del foglio' });
     // The sheet is one stop of Tab: from there the arrows move, Enter chooses.
     for (let i = 0; i < 12 && !grid.contains(document.activeElement); i++) await user.tab();
     expect(grid.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).toHaveAttribute('data-cell', '5');
-    await user.keyboard('{ArrowRight}');
     expect(document.activeElement).toHaveAttribute('data-cell', '6');
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toHaveAttribute('data-cell', '7');
     // The arrows alone choose nothing.
     expect(screen.getByText('Da rifare · 0')).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(screen.getByText('Da rifare · 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Casella 6: Libro 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Casella 7: Libro 1' })).toHaveAttribute('aria-pressed', 'true');
     await user.keyboard(' ');
     expect(screen.getByText('Da rifare · 0')).toBeInTheDocument();
     await user.keyboard('{Enter}');

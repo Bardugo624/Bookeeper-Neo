@@ -127,6 +127,8 @@ export interface QueueListProps {
   groups: Group[];
   /** Name of the cabinet picked in the filter; it leads the hint of «Senza etichetta». */
   unitName?: string | null;
+  /** The hint of the one group of a chosen set; «Nell'ordine in cui li hai scelti» when absent. */
+  chosenHint?: string;
   /** Keys of the entries that are not ticked. */
   off: ReadonlySet<string>;
   /** Keys of the printed entries that fade out before the list drops them. */
@@ -137,7 +139,7 @@ export interface QueueListProps {
   onToggleOpen(id: GroupId): void;
 }
 
-function GroupSection({ group, unitName, off, leaving, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
+function GroupSection({ group, unitName, chosenHint, off, leaving, open, onToggleEntry, onToggleGroup, onToggleOpen }: QueueListProps & { group: Group }) {
   const t = useT();
   const headId = useId();
   const total = group.entries.length;
@@ -155,7 +157,7 @@ function GroupSection({ group, unitName, off, leaving, open, onToggleEntry, onTo
           {title}
         </h2>
         <span className={styles.headCount}>{total}</span>
-        <span className={styles.hint}>{group.id === 'new' && unitName ? t('labels.groups.newHintUnit', { unit: unitName }) : t(`labels.groups.${group.id}Hint`)}</span>
+        <span className={styles.hint}>{group.id === 'new' && unitName ? t('labels.groups.newHintUnit', { unit: unitName }) : group.id === 'books' && chosenHint ? chosenHint : t(`labels.groups.${group.id}Hint`)}</span>
       </div>
       <ul className={styles.list} aria-labelledby={headId}>
         {shown.map((e) => (

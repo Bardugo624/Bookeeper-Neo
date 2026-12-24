@@ -615,7 +615,7 @@ pub async fn labels_printed(
     responses(
         (status = 200, description = "The book, the shelf row or the cabinet", body = ResolvedCode),
         (status = 401, description = "unauthorized, token_expired or device_revoked", body = ApiErrorBody),
-        (status = 404, description = "not_found: no book or row has this code", body = ApiErrorBody),
+        (status = 404, description = "not_found: no book, row or cabinet has this code", body = ApiErrorBody),
         (status = 422, description = "validation: not a label code", body = ApiErrorBody),
     )
 )]

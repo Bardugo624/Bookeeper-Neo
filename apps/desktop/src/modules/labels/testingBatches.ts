@@ -58,6 +58,13 @@ export function fakeItems(batch: LabelBatch): LabelBatchItem[] {
   });
 }
 
+/** What the server would record: a sheet that did not come out wins over a label to redo. */
+function tally(batch: LabelBatch, items: LabelBatchItem[], body: { redo: number[]; not_out: number[] }) {
+  const notOut = items.filter((i) => body.not_out.includes(i.page)).length;
+  const redo = items.filter((i) => body.redo.includes(i.pos) && !body.not_out.includes(i.page)).length;
+  return { good: batch.count - redo - notOut, redo, not_out: notOut };
+}
+
 type Reply = { status: number; body: unknown };
 const fail = (status: number, code: string): Reply => ({ status, body: { error_code: code, message: 'x' } });
 
@@ -125,7 +132,7 @@ export function fakeBatches(start: LabelBatch[] = []): FakeBatches {
         const failed = take('answer');
         if (failed) return failed;
         if (batch.status === 'answered') return fail(409, 'labels_answered');
-        const next = { ...batch, status: 'answered' as const, answered_by: 'Anna', answered_at: NOW + 60, can_undo: true, redo: body.redo.length };
+        const next = { ...batch, status: 'answered' as const, answered_by: 'Anna', answered_at: NOW + 60, can_undo: true, ...tally(batch, fake.items[id] ?? fakeItems(batch), body) };
         set(next);
         fake.onAnswer?.(next, body);
         return ok(next);
@@ -134,7 +141,7 @@ export function fakeBatches(start: LabelBatch[] = []): FakeBatches {
         fake.undos.push(id);
         const failed = take('undo');
         if (failed) return failed;
-        const next = { ...batch, status: 'pending' as const, answered_by: null, answered_at: null, can_undo: false, redo: 0 };
+        const next = { ...batch, status: 'pending' as const, answered_by: null, answered_at: null, can_undo: false, good: 0, redo: 0, not_out: 0 };
         set(next);
         fake.onUndo?.(next);
         return ok(next);

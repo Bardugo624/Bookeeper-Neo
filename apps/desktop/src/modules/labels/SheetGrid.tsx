@@ -25,19 +25,21 @@ export function SheetGrid({ format, offset = { x: 0, y: 0 }, label, cell, onChoo
   const cols = GRID[format].cols;
   const root = useRef<HTMLDivElement>(null);
   const cells = Array.from({ length: per }, (_, i) => cell(i + 1));
-  // The one cell that takes Tab: the one with the focus, else the start, else the first.
-  const [focused, setFocused] = useState<number | null>(null);
-  const fallback = cells.findIndex((c) => c.state === 'start') + 1 || cells.findIndex((c) => c.pressed) + 1 || cells.findIndex((c) => !c.disabled) + 1 || 1;
+  // The one cell that takes Tab: the last one focused, until the start moves; else the start, else the first.
+  const start = cells.findIndex((c) => c.state === 'start') + 1;
+  const [last, setLast] = useState<{ cell: number; start: number } | null>(null);
+  const focused = last?.start === start ? last.cell : null;
+  const fallback = start || cells.findIndex((c) => c.pressed) + 1 || cells.findIndex((c) => !c.disabled) + 1 || 1;
   const stop = focused !== null && focused <= per ? focused : fallback;
 
   const move = (n: number) => {
-    setFocused(n);
+    setLast({ cell: n, start });
     root.current?.querySelector<HTMLButtonElement>(`[data-cell="${n}"]`)?.focus();
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, n: number) => {
     const target = {
-      ArrowLeft: n - 1,
-      ArrowRight: n + 1,
+      ArrowLeft: n % cols === 1 ? n : n - 1,
+      ArrowRight: n % cols === 0 ? n : n + 1,
       ArrowUp: n - cols,
       ArrowDown: n + cols,
       Home: 1,
@@ -67,7 +69,7 @@ export function SheetGrid({ format, offset = { x: 0, y: 0 }, label, cell, onChoo
             aria-disabled={c.disabled || undefined}
             tabIndex={n === stop ? 0 : -1}
             style={{ left: pct(box.x, A4.w), top: pct(box.y, A4.h), width: pct(box.w, A4.w), height: pct(box.h, A4.h) }}
-            onFocus={() => setFocused(n)}
+            onFocus={() => setLast({ cell: n, start })}
             onKeyDown={(e) => onKeyDown(e, n)}
             onClick={() => {
               if (!c.disabled) onChoose(n);

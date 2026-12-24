@@ -69,7 +69,8 @@ export function ReprintDialog({ shelves, initial, onClose, onContinue }: Reprint
   const [shelfLabel, setShelfLabel] = useState(false);
   const shelf = shelves.find((s) => s.id === shelfId);
   const rowCount = shelf?.rows ?? 0;
-  const rows = useMemo(() => (picked.size === 0 ? null : [...picked].filter((n) => n <= rowCount).sort((a, b) => a - b)), [picked, rowCount]);
+  // Every row ticked one by one is the same as «Tutti».
+  const rows = useMemo(() => (picked.size === 0 || picked.size === rowCount ? null : [...picked].filter((n) => n <= rowCount).sort((a, b) => a - b)), [picked, rowCount]);
   const counts = useCounts(shelfId, rows);
   const num = (n: number) => n.toLocaleString(locale);
 

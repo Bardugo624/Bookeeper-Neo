@@ -64,6 +64,8 @@ export function useLabelsData(choice: LabelEntriesRequest | null) {
     queryKey: [...key, 'queue'],
     enabled: !picked,
     retry: false,
+    // As the batches do: an answer given on another computer changes both.
+    refetchOnWindowFocus: true,
     queryFn: () => client.labelsQueue(),
   });
   const chosen = useQuery({

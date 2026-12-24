@@ -618,6 +618,23 @@ async fn undo_leaves_a_sheet_changed_since() {
     undo(&s, &b.id, 40).await.unwrap();
     assert_eq!(next_cell(&s, FormatId::Dorso).await, 30);
     assert_eq!(queue(&s).await.books.len(), 2);
+    // Answering again leaves it alone too: it is another sheet by now.
+    answer(&s, &b.id, no_answer(), 50).await.unwrap();
+    assert_eq!(next_cell(&s, FormatId::Dorso).await, 30);
+}
+
+#[tokio::test]
+async fn answering_again_after_an_undo_moves_the_sheet_again() {
+    let (s, _, ids) = shelf_with(2).await;
+    let (b, _) = create(&s, batch(FormatId::Dorso, 1, books(&ids)), 10)
+        .await
+        .unwrap();
+    for at in [20, 40] {
+        answer(&s, &b.id, no_answer(), at).await.unwrap();
+        assert_eq!(next_cell(&s, FormatId::Dorso).await, 3);
+        undo(&s, &b.id, at + 10).await.unwrap();
+        assert_eq!(next_cell(&s, FormatId::Dorso).await, 1);
+    }
 }
 
 #[tokio::test]

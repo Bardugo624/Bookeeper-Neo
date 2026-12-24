@@ -85,6 +85,7 @@
     "rowsHint": "Per il bordo del ripiano",
     "books": "Da stampare",
     "booksHint": "Nell'ordine in cui li hai scelti",
+    "batchHint": "Nell'ordine di quella stampa, col posto di oggi",
     "select": "Seleziona {title}",
     "more": "Altri {count}",
     "less": "Mostra meno"
@@ -105,6 +106,8 @@
     "title": "Scelti da Libri · {count}",
     "back": "Torna alla coda",
     "none": "Nessuno di questi libri può avere un'etichetta: forse non ci sono più, oppure sono e-book o audiolibri.",
+    "noneBatch": "Queste etichette non si possono più rifare: i loro libri e ripiani non ci sono più.",
+    "noneShelf": "Qui non c'è niente da stampare: scegli altri ripiani o un altro mobile.",
     "batch": "Stampa del {date} · {count}",
     "batchBare": "Stampa di prima · {count}",
     "missing": {
@@ -232,12 +235,12 @@
     "discard": "Non le stampo più",
     "working": "Registro la stampa…",
     "done": {
-      "one": "{n} etichetta tolta dalla coda",
-      "other": "{n} etichette tolte dalla coda"
+      "one": "{n} etichetta stampata",
+      "other": "{n} etichette stampate"
     },
     "doneRedo": {
-      "one": "{n} etichetta tolta dalla coda, {redo} da rifare",
-      "other": "{n} etichette tolte dalla coda, {redo} da rifare"
+      "one": "{n} etichetta stampata, {redo} da rifare",
+      "other": "{n} etichette stampate, {redo} da rifare"
     },
     "undo": "Annulla",
     "undone": "Annullato: la domanda è tornata.",

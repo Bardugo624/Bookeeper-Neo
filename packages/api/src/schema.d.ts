@@ -7066,7 +7066,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorBody"];
                 };
             };
-            /** @description not_found: no book or row has this code */
+            /** @description not_found: no book, row or cabinet has this code */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -85,6 +85,7 @@
     "rowsHint": "For the edge of the shelf",
     "books": "To print",
     "booksHint": "In the order you picked them",
+    "batchHint": "In that print's order, with today's places",
     "select": "Select {title}",
     "more": "{count} more",
     "less": "Show less"
@@ -105,6 +106,8 @@
     "title": "Picked from Books · {count}",
     "back": "Back to the queue",
     "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks.",
+    "noneBatch": "These labels cannot be made again: their books and shelves are gone.",
+    "noneShelf": "Nothing to print here: pick other shelves or another bookcase.",
     "batch": "Print of {date} · {count}",
     "batchBare": "Earlier print · {count}",
     "missing": {
@@ -232,12 +235,12 @@
     "discard": "I won't print them",
     "working": "Recording the print…",
     "done": {
-      "one": "{n} label removed from the queue",
-      "other": "{n} labels removed from the queue"
+      "one": "{n} label printed",
+      "other": "{n} labels printed"
     },
     "doneRedo": {
-      "one": "{n} label removed from the queue, {redo} to redo",
-      "other": "{n} labels removed from the queue, {redo} to redo"
+      "one": "{n} label printed, {redo} to redo",
+      "other": "{n} labels printed, {redo} to redo"
     },
     "undo": "Undo",
     "undone": "Undone: the question is back.",

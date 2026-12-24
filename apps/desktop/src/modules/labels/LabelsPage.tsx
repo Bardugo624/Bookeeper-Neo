@@ -17,7 +17,8 @@ import { StartedSheet } from './StartedSheet';
 import { QueueList } from './QueueList';
 import { useLabelSheets } from './useLabelSheets';
 import { SheetBar } from './SheetBar';
-import { useBatches, useLater, writeLater } from './useBatches';
+import { useBatches, useLater, useUndone, writeLater } from './useBatches';
+import { useToastLift } from './useToastLift';
 import {
   buildGroups,
   isOldServer,
@@ -199,6 +200,9 @@ function LabelsBody() {
     writeLater(null);
     setFocusToken((n) => n + 1);
   };
+  // «Annulla» in the message brings the question back, with the focus on it.
+  useUndone(!history, () => setFocusToken((n) => n + 1));
+  useToastLift(pageRef, footRef, hasFoot);
   // After the answer the focus goes back to the list, or to the title when the queue is empty.
   const [refocus, setRefocus] = useState(false);
   const answered = () => {
@@ -213,7 +217,8 @@ function LabelsBody() {
     const target = !queueEmpty && listRef.current ? listRef.current : pageRef.current?.querySelector<HTMLElement>('h1');
     if (target) {
       target.tabIndex = -1;
-      target.focus();
+      // The list is on screen already: only the title may need the scroll.
+      target.focus({ preventScroll: target === listRef.current });
     }
   }, [refocus, asking, fading, asked, queueEmpty]);
 
@@ -245,6 +250,12 @@ function LabelsBody() {
     askAgain();
   };
 
+  // It does not need the queue: the address opens it also when the queue cannot be read.
+  const reprintDialog =
+    reprint !== null && cabinets.length > 0 ? (
+      <ReprintDialog shelves={cabinets} initial={reprint} onClose={closeReprint} onContinue={(c) => navigate(shelfAddress(c))} />
+    ) : null;
+
   if (error || sheetsOldServer) {
     return (
       <div className={styles.page}>
@@ -254,6 +265,7 @@ function LabelsBody() {
         ) : (
           <ErrorState error={error} onRetry={refetch} />
         )}
+        {sheetsOldServer ? null : reprintDialog}
       </div>
     );
   }
@@ -329,7 +341,7 @@ function LabelsBody() {
   if (history) {
     body = <HistoryList onReply={reply} onReprint={(b) => navigate(`/labels?batch=${encodeURIComponent(b.id)}`)} />;
   } else if (picked && chosen === 0) {
-    body = <EmptyState icon="tags" title={pickedTitle} text={t('labels.picked.none')} />;
+    body = <EmptyState icon="tags" title={pickedTitle} text={t(choice.batch ? 'labels.picked.noneBatch' : choice.shelf ? 'labels.picked.noneShelf' : 'labels.picked.none')} />;
   } else if (!picked && empty && !fading) {
     body = (
       <>
@@ -342,7 +354,7 @@ function LabelsBody() {
       <>
         {firstUse ? <FirstUse units={units} shelves={shelves.data?.items} selected={unit} onPick={setUnit} /> : null}
         <div ref={listRef} className={styles.list} tabIndex={-1}>
-        <QueueList groups={fading?.groups ?? (asked && !asking ? asked.groups : groups)} leaving={fading?.keys} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
+        <QueueList groups={fading?.groups ?? (asked && !asking ? asked.groups : groups)} leaving={fading?.keys} chosenHint={choice?.batch ? t('labels.groups.batchHint') : choice?.shelf ? t('labels.groups.newHint') : undefined} unitName={units.find((u) => u.shelfId === unit)?.name ?? null} off={off} open={open} onToggleEntry={toggleEntry} onToggleGroup={toggleGroup} onToggleOpen={toggleOpen} />
         </div>
       </>
     );
@@ -372,7 +384,7 @@ function LabelsBody() {
           <IconButton icon="close" size="sm" label={t('labels.picked.back')} onClick={() => navigate('/labels')} />
         </div>
       ) : null}
-      {picked && (data.missing ?? 0) > 0 ? (
+      {picked && chosen > 0 && (data.missing ?? 0) > 0 ? (
         <p role="status" className={styles.missing}>
           {t('labels.picked.missing', { count: data.missing ?? 0, n: num(data.missing ?? 0) })}
         </p>
@@ -428,9 +440,7 @@ function LabelsBody() {
           onCalibrate={() => setCalibrating(true)}
         />
       ) : null}
-      {reprint !== null && cabinets.length > 0 ? (
-        <ReprintDialog shelves={cabinets} initial={reprint} onClose={closeReprint} onContinue={(c) => navigate(shelfAddress(c))} />
-      ) : null}
+      {reprintDialog}
       <CalibrateDialog open={calibrating} onClose={() => setCalibrating(false)} />
     </div>
   );

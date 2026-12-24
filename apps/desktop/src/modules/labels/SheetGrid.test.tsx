@@ -76,6 +76,26 @@ describe('SheetGrid', () => {
     expect(screen.getByRole('button', { name: 'Casella 1' })).toHaveFocus();
     await user.keyboard('{End}{ArrowRight}{ArrowDown}');
     expect(screen.getByRole('button', { name: 'Casella 65' })).toHaveFocus();
+    // The end of a row is an edge too: 5 cells a row.
+    screen.getByRole('button', { name: 'Casella 5' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Casella 5' })).toHaveFocus();
+    screen.getByRole('button', { name: 'Casella 6' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Casella 6' })).toHaveFocus();
+  });
+
+  it('tab_goes_to_a_start_moved_from_elsewhere', async () => {
+    const grid = (start: number) => <SheetGrid format="dorso" label="Caselle" cell={(n) => ({ name: `Casella ${n}`, state: n === start ? 'start' : 'free' })} onChoose={() => {}} />;
+    const user = userEvent.setup();
+    const { rerender } = render(grid(25));
+    await user.tab();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Casella 24' })).toHaveFocus();
+    await user.tab();
+    rerender(grid(40));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Casella 40' })).toHaveFocus();
   });
 
   it('a_disabled_cell_is_not_chosen', async () => {

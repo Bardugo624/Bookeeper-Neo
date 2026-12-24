@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type LabelBatch } from '@bookeeper/api';
 import { useToast } from '@bookeeper/ui/overlays';
@@ -44,6 +44,23 @@ function subscribe(listener: () => void): () => void {
     listeners.delete(listener);
     window.removeEventListener('storage', listener);
   };
+}
+
+/** Pages that show the question themselves when an answer is taken back. */
+const undoneListeners = new Set<() => void>();
+
+/** While mounted (and `active`), `onUndone` runs when an answer is taken back from its message. */
+export function useUndone(active: boolean, onUndone: () => void): void {
+  const run = useRef(onUndone);
+  useEffect(() => {
+    run.current = onUndone;
+  });
+  useEffect(() => {
+    if (!active) return;
+    const listener = () => run.current();
+    undoneListeners.add(listener);
+    return () => void undoneListeners.delete(listener);
+  }, [active]);
 }
 
 /** The batch put off with «Non ancora» on this computer, or `null`. */
@@ -120,11 +137,16 @@ export function useBatches(): UseBatches {
     [refresh, queryClient, toast, t, key[1]],
   );
 
-  /** A 404 means the batch is gone (thrown away elsewhere): read the page again, then say so. */
+  /**
+   * A 404 means the batch is gone (thrown away elsewhere): read the page again, then say so.
+   * Returns whether that settles the question.
+   */
   const staleOrFail = useCallback(
-    async (error: unknown) => {
-      if (error instanceof ApiError && error.status === 404) await refresh();
+    async (error: unknown): Promise<boolean> => {
+      const gone = error instanceof ApiError && error.status === 404;
+      if (gone) await refresh();
       fail(error);
+      return gone;
     },
     [refresh, fail],
   );
@@ -135,7 +157,9 @@ export function useBatches(): UseBatches {
         await client.undoLabelBatch(id);
         writeLater(null);
         await refresh();
-        toast.show({ title: t('labels.question.undone'), tone: 'ok' });
+        // The question that comes back says it by itself, and a message would cover its answers.
+        if (undoneListeners.size > 0) for (const l of undoneListeners) l();
+        else toast.show({ title: t('labels.question.undone'), tone: 'ok' });
         return true;
       } catch (error) {
         if (code(error) === 'labels_not_last') {
@@ -151,15 +175,16 @@ export function useBatches(): UseBatches {
   const answer = useCallback(
     async (batch: LabelBatch, a: { redo: number[]; notOut: number[] }): Promise<boolean> => {
       try {
-        await client.answerLabelBatch(batch.id, { redo: a.redo, not_out: a.notOut });
+        const done = await client.answerLabelBatch(batch.id, { redo: a.redo, not_out: a.notOut });
         writeLater(null);
         await refresh();
-        const gone = batch.count - a.redo.length;
+        // What the server recorded: the labels of a sheet that did not come out are not among the good ones.
+        const again = done.redo + done.not_out;
         toast.show({
           title:
-            a.redo.length > 0
-              ? t('labels.question.doneRedo', { count: gone, n: gone, redo: a.redo.length })
-              : t('labels.question.done', { count: batch.count, n: batch.count }),
+            again > 0
+              ? t('labels.question.doneRedo', { count: done.good, n: done.good, redo: again })
+              : t('labels.question.done', { count: done.good, n: done.good }),
           tone: 'ok',
           action: { label: t('labels.question.undo'), onClick: () => void undo(batch.id) },
         });
@@ -170,8 +195,7 @@ export function useBatches(): UseBatches {
           await alreadyAnswered(batch.id);
           return true;
         }
-        await staleOrFail(error);
-        return false;
+        return staleOrFail(error);
       }
     },
     [client, refresh, toast, t, undo, alreadyAnswered, staleOrFail],
@@ -190,8 +214,7 @@ export function useBatches(): UseBatches {
           await alreadyAnswered(id);
           return true;
         }
-        await staleOrFail(error);
-        return false;
+        return staleOrFail(error);
       }
     },
     [client, refresh, toast, t, alreadyAnswered, staleOrFail],

@@ -278,13 +278,18 @@ describe('PreviewDialog sheet', () => {
     const grid = readFileSync('src/modules/labels/SheetGrid.module.css', 'utf8');
     const used = new RegExp('\\.used\\s*{([^}]*)}').exec(grid)![1]!;
     const rule = (name: string) => new RegExp(`\\.${name}\\s*{([^}]*)}`).exec(css)![1]!;
-    // The paper's own colours are set on the sheet and used by the cells.
-    expect(rule('sheet')).toMatch(/--sheet-hatch: rgb\(0 0 0 \/ 0\.12\)/);
-    expect(rule('sheet')).toMatch(/--sheet-used-line: #b9b2a6/);
+    // The paper's own colours are set once, on every drawn sheet, and used by the cells: white also in the dark theme.
+    const paper = new RegExp('\\.paper\\s*{([^}]*)}').exec(grid)![1]!;
+    expect(paper).toMatch(/--sheet-hatch: rgb\(0 0 0 \/ 0\.12\)/);
+    expect(paper).toMatch(/--sheet-used-line: #b9b2a6/);
+    expect(paper).toMatch(/background: #ffffff/);
+    // The theme's ramps turn over in the dark: the paper cannot borrow them.
+    expect(paper).not.toMatch(/var\(/);
+    expect(rule('sheet')).toMatch(/composes: paper/);
+    expect(readFileSync('src/modules/labels/SheetPopover.module.css', 'utf8')).toMatch(/\.paper {\s*composes: paper/);
     expect(rule('sheet')).toMatch(/aspect-ratio: 210 \/ 297/);
     expect(rule('sheet')).toMatch(/height: /);
     expect(rule('sheet')).not.toMatch(/\n\s*width:/);
-    expect(rule('sheet')).toMatch(/background: #ffffff/);
     expect(used).not.toMatch(/--bk-surface/);
     expect(used).toMatch(/--sheet-hatch/);
     expect(used).toMatch(/--sheet-used-line/);

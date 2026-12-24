@@ -858,7 +858,7 @@ pub fn undo(
     now: i64,
 ) -> Result<Batch, BatchError> {
     let tx = immediate(conn)?;
-    let (batch, status, _, undo_cell, undo_rev) = load_for_write(&tx, library_id, id)?;
+    let (batch, status, sheet_rev_then, undo_cell, undo_rev) = load_for_write(&tx, library_id, id)?;
     if status != "answered" || !batch.can_undo {
         return Err(BatchError::NotLast);
     }
@@ -907,6 +907,9 @@ pub fn undo(
            prev_row = NULL, prev_at = NULL WHERE batch_id = ?1",
         [id],
     )?;
+    // The next answer moves the sheet only when this undo put it back: a sheet somebody
+    // changed since stays theirs.
+    let mut rev = sheet_rev_then;
     if let Some(cell) = undo_cell {
         if sheet_rev(&tx, library_id, batch.format)? == undo_rev.unwrap_or(-1) {
             write_sheet(
@@ -918,9 +921,9 @@ pub fn undo(
                 false,
                 now,
             )?;
+            rev = sheet_rev(&tx, library_id, batch.format)?;
         }
     }
-    let rev = sheet_rev(&tx, library_id, batch.format)?;
     tx.execute(
         "UPDATE label_batches SET status = 'pending', answered_at = NULL, answered_by = NULL, \
            undo_cell = NULL, undo_rev = NULL, sheet_rev = ?2 WHERE id = ?1",
