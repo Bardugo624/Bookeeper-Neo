@@ -481,7 +481,8 @@ del lettore: `--rd-page`, `--rd-ink`, `--rd-muted`, `--rd-faint`,
 Decisione del proprietario: struttura **«A · Coda da etichettare»**. Le
 etichette sono una coda che si riempie da sola (libri senza etichetta, libri
 spostati dopo la stampa, ripiani nuovi); si stampa quando il foglio conviene,
-e solo «Sì, sono stampate» svuota la coda. Modalità Operate. Codice:
+e solo la risposta a «Le hai stampate?» svuota la coda. Ogni PDF è un lotto
+nel server: domanda, annullamento, storico e ristampa vengono da lì. Modalità Operate. Codice:
 `apps/desktop/src/modules/labels` (computer), `crates/bookeeper-core/src/labels.rs`
 e `labels/` (il PDF), `apps/mobile/src/modules/scan` (telefono). Nessun token
 nuovo: tutto viene dalla palette e dai componenti del kit.
@@ -492,16 +493,15 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
   stampa nel misuratore, la casella di partenza nell'anteprima e il contorno
   delle caselle al passaggio; il chip «Si comincia da qui» è
   `--bk-primary-fill` con `--bk-on-primary`.
-- **L'ambra è solo della freccia**: nelle etichette `--bk-warn` colora una
-  cosa sola, la freccia della riga spostata. Il conteggio delle etichette
-  nella barra laterale è salvia, non ambra.
-- **La carta è carta**: il foglio dell'anteprima è `#ffffff` in entrambi i
-  temi, come il PDF. Sopra la carta solo segni fissi, che si leggono sul
-  bianco anche nel tema scuro: tratteggio `rgb(0 0 0 / 0.12)` e filetto
-  tratteggiato `#b9b2a6` per le caselle già usate. Mai `--bk-surface` o un
-  altro token che cambia col tema sopra la carta. Sono dati, come i colori
-  dei mobili: unici colori letterali ammessi qui, in
-  `PreviewDialog.module.css`.
+- **L'ambra dice due cose**: la freccia della riga spostata (`--bk-warn`) e
+  ciò che è da rifare in «Quali sono da rifare?» (`--bk-warn-strong` su
+  `--bk-warn-bg`). Il conteggio delle etichette nella barra laterale è
+  salvia, non ambra.
+- **La carta è carta**: ogni foglio disegnato (anteprima, «Cambia foglio»,
+  «Quali sono da rifare?») è `#ffffff` in entrambi i temi, come il PDF. La
+  classe `.paper` di `SheetGrid.module.css` rimette lì i valori del tema
+  chiaro, scritti per esteso: le scale dei neutri si rovesciano nel tema
+  scuro. Sono gli unici colori letterali ammessi qui.
 - **Le etichette stampate** sono nero pieno su bianco; i bordi delle
   caselle, solo a richiesta per la prova su carta normale, sono grigi
   `#9a9a9a`, 0,25 pt, tratteggiati.
@@ -521,11 +521,12 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
 ### Coda (`LabelsPage`, `QueueList`)
 
 - Titolo «Etichette» in Lora (`PageHeader`), sotto «23 da stampare · ultima
-  stampa il 14 novembre». A destra «Calibra la stampante», `Button
-  variant="secondary"` con icona `ruler`. Sotto, il filtro «Mobile» (`Select`
-  del kit).
-- **Tre gruppi**, in quest'ordine: Senza etichetta, Spostati dopo la stampa,
-  Ripiani nuovi. L'intestazione è il titolo del gruppo (`h2`, 12px 600,
+  stampa il 14 novembre». A destra «Ristampa un mobile» (`printer`) e
+  «Calibra la stampante» (`ruler`), `Button variant="secondary"`. Sotto, le
+  schede «Da stampare · 23» e «Stampe fatte» (`PillTabs`), poi il filtro
+  «Mobile» (`Select` del kit, «4 · Libreria grande»).
+- **Fino a quattro gruppi**, in quest'ordine: Senza etichetta, Spostati dopo
+  la stampa, Senza posto (non spuntato), Ripiani nuovi. L'intestazione è il titolo del gruppo (`h2`, 12px 600,
   maiuscolo spaziato 0,06em, `--bk-text-muted`) con la casella a tre stati
   (`aria-checked="mixed"`), il conteggio e a destra un suggerimento (13px,
   `--bk-text-faint`). Ogni gruppo mostra 3 righe, poi «Altri N» in
@@ -535,6 +536,8 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
   `--bk-accent-control`) · titolo (14 500 `--bk-text-strong`) e autore (13
   `--bk-text-muted`), con ellissi · collocazione · numero «N. 412» (13
   tabellare, `--bk-text-muted`, colonna `minmax(72px, auto)`, mai a capo).
+- **Tutta la riga si tocca** per spuntarla. Davanti alla collocazione c'è il
+  nome del mobile (400, `--bk-text-muted`): si tronca per primo, il codice mai.
 - **Collocazione**: «12 · 3» = codice del mobile e ripiano, U+00B7 fra due
   spazi; Inter 600 14 con cifre tabellari, `--bk-text-strong`. Senza posto:
   400 in `--bk-text-faint`.
@@ -543,9 +546,11 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
   qui»; da tenere esattamente così.
 - **Scelti da Libri**: pillola `--bk-accent-surface` con «Scelti da Libri ·
   2» (600 `--bk-accent-text`) e ✕; un solo gruppo, «Nell'ordine in cui li
-  hai scelti».
+  hai scelti». Un mobile o una stampa di prima usano la stessa pillola:
+  «Libreria grande, ripiani 1 e 2 · 48».
 - **Primo uso**: card «Un mobile alla volta» (titolo Lora 20 600, testo al
-  massimo 72ch) con una card per mobile; quella scelta va su
+  massimo 72ch) con una card per mobile: tre e «Altri N mobili», mai «Altro
+  1»; quella scelta va su
   `--bk-accent-surface` con contorno `--bk-accent-control`.
 
 ### Barra del foglio (`SheetBar`)
@@ -573,11 +578,36 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
   seguono le spunte animando la larghezza in `--bk-dur` `--bk-ease` (deroga
   propria del misuratore: i tre tratti si spartiscono una riga); con
   `reduce` cambiano di colpo.
-- **Stato «Le hai stampate?»**, la stessa barra dopo il PDF: tessera 40×40px
+- **Stretta** (la larghezza della barra, non della finestra): formato e
+  «Anteprima» su una riga, il misuratore sotto a tutta larghezza.
+- **«Cambia foglio»**, accanto al conteggio, apre «Il foglio che hai in mano»
+  (`SheetPopover`): il foglio in piccolo (140px), lo stepper, «Ho un foglio
+  nuovo», e chi l'ha cambiato per ultimo. La scelta si salva subito e vale
+  per tutti i computer della libreria.
+- **Stato «Le hai stampate?»** (`PendingQuestion`), la stessa barra finché
+  qualcuno risponde, da qualunque computer: tessera 40×40px
   `--bk-accent-surface` con icona `file` in `--bk-accent-text`; domanda in
-  Lora 18 600; sotto il file salvato e le caselle (13px muted); «Non ancora»
-  secondario e «Sì, sono stampate» primario con icona `check`. Solo il «Sì»
-  toglie le righe dalla coda e fa avanzare la prima casella libera.
+  Lora 18 600; sotto «20 etichette, PDF di Paola, ieri alle 18:40», le
+  caselle e «Apri il PDF» (13px muted); poi «···», «Non ancora», «Sì, ma
+  alcune da rifare» e «Sì, tutte», primario con icona `check`. Dopo «Non
+  ancora» resta una riga su `--bk-accent-surface` con «Rispondi».
+- **Il fuoco segue la domanda**: va lì dopo il PDF e dopo «Annulla», a
+  «Rispondi» dopo «Non ancora», alla lista dopo la risposta. Senza far
+  scorrere la pagina.
+- **Gli avvisi stanno sopra la barra** (`--bk-toast-bottom`, `useToastLift`):
+  non coprono mai «Anteprima» né le risposte.
+
+### Da rifare, stampe fatte, ristampa
+
+- **«Quali sono da rifare?»** (`RedoDialog`): l'impianto dell'anteprima. Una
+  casella da rifare ha fondo `--bk-warn-bg`, bordo di 3px `--bk-warn-strong`
+  e una ✕ in basso a destra: non è solo un colore, e il codice si legge. Un
+  foglio non uscito sbiadisce al 35%.
+- **«Stampe fatte»** (`HistoryList`): righe con quando e chi, quante e quante
+  da rifare, caselle e formato; quella che aspetta sta in cima con
+  «Rispondi».
+- **«Ristampa un mobile»** (`ReprintDialog`): mobile, ripiani a chip, che
+  cosa stampare con i conteggi; nel piede il totale in etichette e fogli.
 
 ### Anteprima (`PreviewDialog`)
 
@@ -587,23 +617,25 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
   210 / 297`) dimensionato dall'altezza (`clamp(260px, 100vh - 230px,
   700px)`), in una nicchia `--bk-inset` con 12px di margine e
   `--bk-shadow-2`. Il foglio intero si vede a 1280×800 e a 960×600.
-- **Caselle cliccabili**: sopra il PDF, un bottone trasparente per casella,
-  messo con le misure del formato in mm più lo scostamento della
+- **Caselle cliccabili** (`SheetGrid`, una per tutti i fogli disegnati):
+  sopra il PDF, un bottone trasparente per casella, messo con le misure del formato in mm più lo scostamento della
   calibrazione. Già usata: tratteggio fisso e filetto tratteggiato (vedi «La
   carta è carta»). Libera: al passaggio contorno di 1px `--bk-accent-control`.
-  Partenza: contorno di 2px `--bk-accent-control`. Fuoco: 2px scostato di
-  1px. Le frecce spostano di una casella o di una riga; ogni casella dice
-  il suo stato a voce.
+  Partenza: contorno di 2px `--bk-accent-control`. Fuoco: un doppio anello
+  fuori dalla casella, diverso dalla partenza. Il foglio è una fermata sola
+  di Tab: le frecce, Inizio e Fine spostano e basta (si fermano a fine riga),
+  Invio sceglie; ogni casella dice il suo stato a voce.
 - **Chip «Si comincia da qui»**: `--bk-primary-fill`, `--bk-on-primary`,
   12px 600, raggio 6px, padding 3×9px, mai a capo, non cliccabile. Sta 4px
   sopra la casella di partenza, allineato al suo bordo destro; se la casella
-  è nella metà sinistra del foglio si allinea a sinistra (`data-h`), se è in
-  prima riga va sotto (`data-v`). Resta sempre dentro la carta.
+  è nella metà sinistra del foglio si allinea a sinistra (`data-h`), sta
+  sopra anche in prima riga, per non coprire l'etichetta sotto.
 - Colonna a destra: «Prima casella libera» con lo stepper − / +, «Sul
   foglio» (caselle di questa stampa «8 – 28», libere), la casella «Disegna i
   bordi delle caselle», la nota «Stampa al 100%…» su `--bk-inset` con il
   collegamento «calibra la stampante», poi Annulla e «Crea il PDF» (icona
-  `file`).
+  `file`). I bottoni restano in vista quando la finestra è bassa
+  (`position: sticky`).
 
 ### Calibrazione (`CalibrateDialog`)
 
@@ -616,8 +648,8 @@ nuovo: tutto viene dalla palette e dai componenti del kit.
 - Due stepper, orizzontale e verticale («+ sposta a destra / in basso»):
   bottoni 38px, valore «0,0 mm» tabellare, passi di 0,5 mm fino a ±5 mm.
   Azzera, Annulla, Salva.
-- Formato, prima casella libera e scostamento valgono per quel computer
-  (`labelsDevice.ts`, `bookeeper.labels.device`).
+- Formato e scostamento valgono per quel computer (`labelsDevice.ts`,
+  `bookeeper.labels.device`); la prima casella libera è della libreria.
 
 ### Coda vuota (`StartedSheet`)
 
@@ -645,9 +677,11 @@ la prossima stampa parte dalla 8.»
   «…». Sulla striscia il numero sta sulla riga della collocazione, 1,6 mm
   dopo. Un libro senza posto ha «N. 415» in grande. Un ripiano ha la
   collocazione, il nome del mobile (SemiBold) e «ripiano 3» (sulla striscia
-  in riga: «Libreria grande · ripiano 3»).
+  in riga: «Libreria grande · ripiano 3»). Un mobile ha il suo codice in
+  grande, il nome (SemiBold) e la stanza.
 - **Codici**: `BK:{numero}` per i libri, `SH:{codice}.{ripiano}` per i
-  ripiani (ripiano 1–12); nient'altro è un'etichetta.
+  ripiani (ripiano 1–12), `SH:{codice}` per i mobili; nient'altro è
+  un'etichetta.
 
 ### Telefono
 
@@ -655,6 +689,10 @@ la prossima stampa parte dalla 8.»
   «1 · 1» in Inter 700 40px tabellare, interlinea 1,1; «Libreria grande,
   ripiano 1» in Lora 18; «Soggiorno · 1 libro» 14px muted; «Riempi questo
   ripiano» primario (solo a chi può scrivere) e «Vedi i libri».
+- **Foglio del mobile** (`RowSheet`, da `SH:{codice}`): titolo «Mobile», il
+  codice in grande, il nome, «Soggiorno · 6 ripiani · 39 libri»; «Apri il
+  mobile» primario e, per chi può scrivere, «Riempi un ripiano» coi numeri
+  dei ripiani (bottoni da 44px).
 - **Sessione «Riempi un ripiano»** (`ShelfSession`): l'intestazione comincia
   dalla collocazione «1 · 1» (Inter 700 tabellare), poi il nome del ripiano,
   a destra i libri collocati.
@@ -678,7 +716,7 @@ set a tratto unico di `Icon`.
 
 - Il misuratore a tre tratti con «N di 65 caselle».
 - La riga spostata: vecchio posto barrato → freccia ambra → nuovo posto.
-- L'ambra solo su quella freccia; il badge delle etichette in salvia.
+- L'ambra solo su quella freccia e su ciò che è da rifare; il badge delle etichette in salvia.
 - La carta bianca in entrambi i temi, il foglio intero in vista, il chip
   dentro la carta.
 - Nelle etichette, vietati: l'ambra su qualsiasi altro elemento · token del
