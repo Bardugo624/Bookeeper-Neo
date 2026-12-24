@@ -6,7 +6,9 @@ import { useLocale, useT } from '../../app';
 import { apiErrorMessage } from '../../kit';
 import { useClient } from '../../session';
 import { useLabelsDevice } from './labelsDevice';
-import { FORMATS, FORMAT_IDS, advanceNextCell, sheetPlan, type FormatId } from './sheetMath';
+import { SheetPopover } from './SheetPopover';
+import { FORMATS, FORMAT_IDS, advanceNextCell, meterWords, sheetPlan, type FormatId } from './sheetMath';
+import { useLabelSheets } from './useLabelSheets';
 import { useLabelsKey } from './useLabelsQueue';
 import styles from './SheetBar.module.css';
 
@@ -31,7 +33,15 @@ export function SheetBar({ items, onPreview, saved = null, onSavedDone }: SheetB
   return (
     <div className={styles.foot}>
       <div className={styles.bar}>
-        {saved ? <Asked saved={saved} onDone={() => onSavedDone?.()} /> : <Gauge count={items.length} onPreview={onPreview} />}
+        {saved ? (
+          <div className={styles.asked}>
+            <Asked saved={saved} onDone={() => onSavedDone?.()} />
+          </div>
+        ) : (
+          <div className={styles.row}>
+            <Gauge count={items.length} onPreview={onPreview} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -40,7 +50,9 @@ export function SheetBar({ items, onPreview, saved = null, onSavedDone }: SheetB
 function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
   const t = useT();
   const locale = useLocale();
-  const { format, nextCell, setFormat } = useLabelsDevice();
+  const { format, setFormat } = useLabelsDevice();
+  const { sheet, error: sheetError, oldServer } = useLabelSheets();
+  const nextCell = sheet.next_cell;
   const num = (n: number) => n.toLocaleString(locale);
   const plan = sheetPlan(format, nextCell, count);
   const per = FORMATS[format].perSheet;
@@ -56,12 +68,8 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
   }));
 
   const cells = t('labels.bar.cells', { n: num(plan.lastSheetCells), total: num(per) });
-  const lead =
-    count === 0
-      ? t('labels.bar.none')
-      : multi
-        ? t('labels.bar.manySheets', { count, n: num(count), sheets: plan.sheets })
-        : t('labels.bar.oneSheet', { count, n: num(count), from: plan.from });
+  const words = meterWords(format, nextCell, count);
+  const lead = t(words.key, { ...words.values, n: num(words.values.n ?? 0) });
 
   return (
     <>
@@ -72,7 +80,10 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
       <div className={styles.gauge}>
         <div className={styles.line}>
           <span className={styles.lead}>{lead}</span>
-          <span className={styles.cells}>{multi ? t('labels.bar.lastSheet', { n: num(plan.lastSheetCells), total: num(per) }) : cells}</span>
+          <span className={styles.cellsGroup}>
+            <span className={styles.cells}>{multi ? t('labels.bar.lastSheet', { n: num(plan.lastSheetCells), total: num(per) }) : cells}</span>
+            <SheetPopover />
+          </span>
         </div>
         <div
           className={styles.meter}
@@ -87,6 +98,11 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
           <span className={styles.mine} style={{ width: pct(mine) }} data-testid="seg-mine" />
           <span className={styles.free} style={{ width: pct(per - before - mine) }} data-testid="seg-free" />
         </div>
+        {sheetError && !oldServer ? (
+          <p role="alert" className={styles.sheetError}>
+            {apiErrorMessage(t, sheetError)}
+          </p>
+        ) : null}
         <div className={styles.line}>
           <ul className={styles.legend}>
             <li>
@@ -105,9 +121,11 @@ function Gauge({ count, onPreview }: { count: number; onPreview: () => void }) {
           <span className={styles.missing}>{plan.free === 0 ? t('labels.bar.full') : t('labels.bar.missing', { n: num(plan.free) })}</span>
         </div>
       </div>
-      <Button variant="primary" icon="printer" disabled={count === 0} onClick={onPreview}>
-        {t('labels.bar.preview')}
-      </Button>
+      <div className={styles.preview}>
+        <Button variant="primary" icon="printer" disabled={count === 0} onClick={onPreview}>
+          {t('labels.bar.preview')}
+        </Button>
+      </div>
     </>
   );
 }
@@ -118,7 +136,8 @@ function Asked({ saved, onDone }: { saved: SavedSheet; onDone: () => void }) {
   const queryClient = useQueryClient();
   const key = useLabelsKey();
   const toast = useToast();
-  const { format, setNextCell } = useLabelsDevice();
+  const { format } = useLabelsDevice();
+  const { setNextCell } = useLabelSheets();
   const plan = sheetPlan(format, saved.firstCell, saved.count);
 
   const printed = useMutation({

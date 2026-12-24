@@ -9,6 +9,7 @@ import { usePlatform } from '../../platform';
 import { useClient } from '../../session';
 import { Stepper } from './CalibrateDialog';
 import { useLabelsDevice } from './labelsDevice';
+import { useLabelSheets } from './useLabelSheets';
 import { DrawSuperseded, renderPdfPage } from './pdfPreview';
 import type { SavedSheet } from './SheetBar';
 import { SheetGrid } from './SheetGrid';
@@ -36,12 +37,16 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   const locale = useLocale();
   const client = useClient();
   const platform = usePlatform();
-  const { format, nextCell, offset } = useLabelsDevice();
+  const { format, offset } = useLabelsDevice();
+  const labelSheets = useLabelSheets();
   const per = FORMATS[format].perSheet;
   const lang = locale === 'en' ? 'en' : 'it';
   const num = (n: number) => n.toLocaleString(locale);
 
-  const [firstCell, setFirstCell] = useState(nextCell);
+  // The first cell is the library's sheet in hand: chosen here it is saved at once, and «Annulla» leaves it chosen.
+  const firstCell = labelSheets.sheet.next_cell;
+  const { refetch: reread, loading: sheetLoading } = labelSheets;
+  useEffect(() => reread(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [outlines, setOutlines] = useState(false);
   const [page, setPage] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -72,6 +77,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
   // The PDF is asked again 300 ms after the last change (at once the first time).
   const first = useRef(true);
   useEffect(() => {
+    if (sheetLoading) return;
     let live = true;
     const wait = first.current ? 0 : 300;
     first.current = false;
@@ -91,7 +97,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
       live = false;
       clearTimeout(timer);
     };
-  }, [client, body, attempt]);
+  }, [client, body, attempt, sheetLoading]);
 
   useEffect(() => {
     const target = canvas.current;
@@ -133,7 +139,7 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
 
   const busy = create.isPending;
   const chooseCell = (n: number) => {
-    setFirstCell(Math.min(per, Math.max(1, n)));
+    labelSheets.setNextCell(Math.min(per, Math.max(1, n)));
     setPage(0);
   };
   const cellState = (n: number) => {
@@ -268,6 +274,12 @@ export function PreviewDialog({ items, onClose, onSaved, onCalibrate }: PreviewD
                 {t('common.retry')}
               </Button>
             </div>
+          ) : null}
+
+          {labelSheets.error && !labelSheets.oldServer ? (
+            <p role="alert" className={styles.error}>
+              {apiErrorMessage(t, labelSheets.error)}
+            </p>
           ) : null}
 
           <div className={styles.actions}>

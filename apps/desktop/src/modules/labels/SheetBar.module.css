@@ -20,9 +20,8 @@
 }
 
 .bar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
+  /* The bar, not the window, decides when it is narrow: see the container query below. */
+  container: sheetbar / inline-size;
   padding: 14px 18px;
   background: var(--bk-surface);
   border: 1px solid var(--bk-border);
@@ -30,7 +29,27 @@
   box-shadow: var(--bk-shadow-2);
 }
 
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'format gauge preview';
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 14px;
+}
+
+.asked {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.preview {
+  grid-area: preview;
+}
+
 .format {
+  grid-area: format;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -43,7 +62,7 @@
 }
 
 .gauge {
-  flex: 1;
+  grid-area: gauge;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -54,7 +73,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 2px 16px;
   font-size: 13px;
   color: var(--bk-text-muted);
 }
@@ -62,6 +82,13 @@
 .lead {
   font-weight: 600;
   color: var(--bk-text-strong);
+}
+
+.cellsGroup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .cells {
@@ -87,7 +114,15 @@
 .free {
   display: block;
   height: 100%;
-  transition: width var(--bk-dur) var(--bk-ease);
+}
+
+/* The meter follows the ticks; with reduced motion it changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .used,
+  .mine,
+  .free {
+    transition: width var(--bk-dur) var(--bk-ease);
+  }
 }
 
 .used {
@@ -176,10 +211,30 @@
   gap: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .used,
-  .mine,
-  .free {
-    transition: none;
+/* Narrow bar: format and «Anteprima» on one line, the meter under them, full width. */
+@container sheetbar (max-width: 760px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'format preview'
+      'gauge gauge';
+    align-items: end;
   }
+
+  .format {
+    align-self: stretch;
+  }
+}
+
+@container sheetbar (max-width: 520px) {
+  .asked {
+    flex-wrap: wrap;
+  }
+}
+
+.sheetError {
+  margin: 0;
+  color: var(--bk-danger-strong);
+  font-size: var(--bk-text-sm, 0.875rem);
+  overflow-wrap: anywhere;
 }

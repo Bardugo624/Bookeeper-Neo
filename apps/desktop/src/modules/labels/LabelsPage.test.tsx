@@ -9,6 +9,7 @@ import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
 import { DEFAULT_DEVICE, writeDevice } from './labelsDevice';
 import { module } from './routes';
+import { fakeSheets, type FakeSheets } from './testingSheets';
 
 // The preview needs a PDF; this stand-in just «saves» whatever is ticked.
 vi.mock('./PreviewDialog', () => ({
@@ -61,6 +62,10 @@ interface World {
   oldServer?: boolean;
   failQueue?: boolean;
   shelves?: ShelfOut[];
+  /** The started sheet of the dorso format (default: none). */
+  sheet?: number;
+  /** The server does not know `/labels/sheets`. */
+  oldSheets?: boolean;
   /** What the queue holds after the prints are confirmed (default: empty). */
   afterPrint?: LabelQueue;
 }
@@ -69,12 +74,16 @@ const shelf = (i: number, rows = 3): ShelfOut =>
   ({ id: `s${i}`, name: `Mobile ${i}`, rows, slots_per_row: 10, color: 'sage', icon: null, label_code: i, room_id: null, capacity: rows * 10, book_count: 0, created_at: 0, updated_at: 0 }) as ShelfOut;
 
 function show(w: World, route = '/labels') {
+  const sheets: FakeSheets = fakeSheets(w.sheet === undefined ? {} : { dorso: w.sheet });
+  sheets.old = w.oldSheets;
   const platform = fakePlatform({
     connections: { active: 'c1', items: [fakeConnection()] },
     handler: (r) => {
       const url = new URL(r.path, 'http://x');
       const p = url.pathname;
       if (p === '/api/v1/me') return ok({ ...ME, user: { ...ME.user, role: w.role ?? 'owner' } });
+      const sheetsAnswer = sheets.handle(r);
+      if (sheetsAnswer) return sheetsAnswer;
       if (p === '/api/v1/labels/queue') {
         if (w.oldServer) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
         if (w.failQueue) return { status: 500, body: { error_code: 'internal', message: 'x' } };
@@ -253,8 +262,7 @@ describe('empty queue and the started sheet', () => {
   const emptyNow: LabelQueue = { books: [], rows: [], last_printed_at: NOW };
 
   it('empty_queue_shows_the_started_sheet', async () => {
-    writeDevice({ ...DEFAULT_DEVICE, format: 'dorso', nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 47 } });
-    show({ queue: emptyNow });
+    show({ queue: emptyNow, sheet: 47 });
     const line = await screen.findByText(/restano 19 caselle/);
     expect(line).toHaveTextContent('Sul foglio avviato Dorso · 38 × 21 mm restano 19 caselle');
     expect(line).toHaveTextContent('dalla 47');
@@ -381,6 +389,12 @@ describe('errors', () => {
   it('old_server_shows_the_update_message', async () => {
     show({ oldServer: true });
     expect(await screen.findByText('Queste etichette chiedono un server più recente. Chi gestisce il server lo aggiorna da Bookeeper Admin.')).toBeInTheDocument();
+  });
+
+  it('sheets_answering_404_show_the_old_server_message', async () => {
+    show({ queue: threeGroups, oldSheets: true });
+    expect(await screen.findByText('Queste etichette chiedono un server più recente. Chi gestisce il server lo aggiorna da Bookeeper Admin.')).toBeInTheDocument();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
   });
 
   it('shows_the_error_state_when_the_queue_cannot_be_read', async () => {
