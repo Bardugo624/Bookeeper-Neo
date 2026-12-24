@@ -205,6 +205,15 @@
     "see": "Vedi i libri",
     "noBook": "Nessun libro con il numero {number}",
     "noRow": "Questo ripiano non c'è più",
+    "cabinet": "Mobile",
+    "open": "Apri il mobile",
+    "fillRow": "Riempi un ripiano",
+    "fillN": "Riempi il ripiano {row}",
+    "noCabinet": "Nessun mobile con questo numero.",
+    "rows": {
+      "one": "{count} ripiano",
+      "other": "{count} ripiani"
+    },
     "offline": "Serve la rete per leggere le etichette."
   }
 }

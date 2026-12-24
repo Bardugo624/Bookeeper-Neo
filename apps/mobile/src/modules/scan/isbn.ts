@@ -63,10 +63,11 @@ export function parseIsbn(raw: string): Isbn | null {
  */
 export type CodeKind = { kind: 'isbn'; isbn: Isbn } | { kind: 'label'; code: string } | { kind: 'other' } | { kind: 'noise' };
 
-/** Same shapes as the core's `parse_code`: `BK:412` and `SH:12.3` (shelf 1 to 12). */
+/** Same shapes as the core's `parse_code`: `BK:412`, `SH:12` (a cabinet) and `SH:12.3` (shelf 1 to 12). */
 export function labelCode(text: string): string | null {
   const v = text.trim();
   if (/^BK:[1-9][0-9]{0,9}$/.test(v)) return v;
+  if (/^SH:[1-9][0-9]{0,9}$/.test(v)) return v;
   const row = /^SH:[1-9][0-9]{0,9}\.([1-9][0-9]?)$/.exec(v);
   return row && Number(row[1]) <= 12 ? v : null;
 }
