@@ -120,7 +120,6 @@ fn parse_rejects_other_texts() {
         "BK:0",
         "BK:012",
         "SH:12.13",
-        "SH:12",
         "bk:1",
         "9788804739494",
         "",
@@ -385,5 +384,201 @@ fn fonts_match_vendor_sha() {
             .find(|l| l.starts_with(&format!("| `{file}`")))
             .unwrap();
         assert!(line.contains(&sha), "{file}: {sha}");
+    }
+}
+
+#[test]
+fn parse_code_reads_a_cabinet_label() {
+    assert_eq!(
+        parse_code("SH:12"),
+        Some(ParsedCode::Shelf { label_code: 12 })
+    );
+    assert_eq!(shelf_code(12), "SH:12");
+    for t in ["SH:0", "SH:012", "SH:12.", "SH:"] {
+        assert_eq!(parse_code(t), None, "{t:?}");
+    }
+    assert_eq!(
+        parse_code("SH:12.3"),
+        Some(ParsedCode::Row {
+            label_code: 12,
+            row: 3
+        })
+    );
+}
+
+fn cabinet(name: &str, room: Option<&str>) -> LabelItem {
+    LabelItem::Shelf {
+        label_code: 12,
+        shelf_name: name.into(),
+        room_name: room.map(Into::into),
+    }
+}
+
+fn weight_file(w: Weight) -> &'static [u8] {
+    match w {
+        Weight::Bold => include_bytes!("../assets/fonts/Inter-Bold.ttf"),
+        Weight::SemiBold => include_bytes!("../assets/fonts/Inter-SemiBold.ttf"),
+        Weight::Regular => include_bytes!("../assets/fonts/Inter-Regular.ttf"),
+    }
+}
+
+fn width_mm(w: Weight, text: &str, size: f32) -> f32 {
+    let face = ttf_parser::Face::parse(weight_file(w), 0).unwrap();
+    let units: f32 = text
+        .chars()
+        .map(|c| {
+            f32::from(
+                face.glyph_hor_advance(face.glyph_index(c).unwrap())
+                    .unwrap(),
+            )
+        })
+        .sum();
+    units / f32::from(face.units_per_em()) * size / (72.0 / 25.4)
+}
+
+#[test]
+fn a_cabinet_label_shows_number_name_and_room() {
+    for id in [FormatId::Dorso, FormatId::Grande] {
+        let l = layout_sheet(&[cabinet("Soggiorno", Some("Salotto"))], &opts(id)).unwrap();
+        let texts: Vec<_> = l[0].runs.iter().map(|r| r.text.as_str()).collect();
+        assert_eq!(texts, ["12", "Soggiorno", "Salotto"], "{id:?}");
+        let w: Vec<_> = l[0].runs.iter().map(|r| r.weight).collect();
+        assert_eq!(w, [Weight::Bold, Weight::SemiBold, Weight::Regular]);
+        assert_eq!(l[0].code, "SH:12");
+        let none = layout_sheet(&[cabinet("Soggiorno", None)], &opts(id)).unwrap();
+        let texts: Vec<_> = none[0].runs.iter().map(|r| r.text.as_str()).collect();
+        assert_eq!(texts, ["12", "Soggiorno"], "{id:?}");
+    }
+    let st = layout_sheet(
+        &[cabinet("Soggiorno", Some("Salotto"))],
+        &opts(FormatId::Striscia),
+    )
+    .unwrap();
+    assert_eq!(st[0].runs.len(), 2);
+    assert_eq!(st[0].runs[0].text, "12");
+    assert_eq!(st[0].runs[0].weight, Weight::Bold);
+    assert_eq!(st[0].runs[1].text, "Soggiorno \u{b7} Salotto");
+    assert_eq!(st[0].runs[1].weight, Weight::SemiBold);
+    assert_eq!(st[0].runs[1].baseline_mm, st[0].runs[0].baseline_mm);
+    let none = layout_sheet(&[cabinet("Soggiorno", None)], &opts(FormatId::Striscia)).unwrap();
+    assert_eq!(none[0].runs[1].text, "Soggiorno");
+}
+
+#[test]
+fn a_long_cabinet_name_is_cut() {
+    for id in [FormatId::Dorso, FormatId::Striscia, FormatId::Grande] {
+        let long = "Libreria lunghissima del corridoio ".repeat(4);
+        let l = layout_sheet(&[cabinet(&long, Some(&long))], &opts(id)).unwrap();
+        let f = sheet_format(id);
+        let (pad, _) = code_box(id);
+        for r in &l[0].runs {
+            let right = r.x_mm + width_mm(r.weight, &r.text, r.size_pt);
+            assert!(
+                right <= l[0].x_mm + f.label_w_mm - pad + 0.01,
+                "{id:?}: {:?} ends at {right}",
+                r.text
+            );
+        }
+        assert!(l[0]
+            .runs
+            .iter()
+            .skip(1)
+            .any(|r| r.text.ends_with('\u{2026}')));
+    }
+}
+
+/// Bounding boxes (w, h in points) of the filled sub-paths of the first page.
+fn filled_boxes(pdf: &[u8]) -> Vec<(f32, f32, f32, f32)> {
+    let doc = lopdf::Document::load_mem(pdf).unwrap();
+    let page = *doc.get_pages().values().next().unwrap();
+    let ops = lopdf::content::Content::decode(&doc.get_page_content(page))
+        .unwrap()
+        .operations;
+    let num = |o: &lopdf::Object| match o {
+        lopdf::Object::Real(v) => *v,
+        lopdf::Object::Integer(v) => *v as f32,
+        _ => panic!("not a number"),
+    };
+    let mut cur: Vec<(f32, f32)> = vec![];
+    let mut sub: Vec<Vec<(f32, f32)>> = vec![];
+    let mut out = vec![];
+    for op in &ops {
+        match op.operator.as_str() {
+            "m" => {
+                if !cur.is_empty() {
+                    sub.push(std::mem::take(&mut cur));
+                }
+                cur.push((num(&op.operands[0]), num(&op.operands[1])));
+            }
+            "l" => cur.push((num(&op.operands[0]), num(&op.operands[1]))),
+            "f" | "f*" => {
+                if !cur.is_empty() {
+                    sub.push(std::mem::take(&mut cur));
+                }
+                for p in sub.drain(..) {
+                    let xs = p.iter().map(|q| q.0);
+                    let ys = p.iter().map(|q| q.1);
+                    let (x0, x1) = (
+                        xs.clone().fold(f32::MAX, f32::min),
+                        xs.fold(f32::MIN, f32::max),
+                    );
+                    let (y0, y1) = (
+                        ys.clone().fold(f32::MAX, f32::min),
+                        ys.fold(f32::MIN, f32::max),
+                    );
+                    out.push((x0, y0, x1 - x0, y1 - y0));
+                }
+            }
+            "S" | "s" | "n" => {
+                cur.clear();
+                sub.clear();
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+#[test]
+fn the_test_page_has_a_fifty_millimetre_scale() {
+    let mm = 72.0 / 25.4;
+    for lang in [Lang::It, Lang::En] {
+        let pdf = render_test_page(FormatId::Grande, (0.0, 0.0), lang).unwrap();
+        let boxes = filled_boxes(&pdf);
+        let long = 50.0 * mm;
+        let horizontal: Vec<_> = boxes
+            .iter()
+            .filter(|b| (b.2 - long).abs() < 0.05 && b.3 < 1.0)
+            .collect();
+        let vertical: Vec<_> = boxes
+            .iter()
+            .filter(|b| (b.3 - long).abs() < 0.05 && b.2 < 1.0)
+            .collect();
+        assert_eq!(horizontal.len(), 1, "{lang:?}");
+        assert_eq!(vertical.len(), 1, "{lang:?}");
+        // They cross at the centre of the page.
+        let (h, v) = (horizontal[0], vertical[0]);
+        assert!((h.0 + h.2 / 2.0 - 105.0 * mm).abs() < 0.05);
+        assert!((v.0 + v.2 / 2.0 - 105.0 * mm).abs() < 0.05);
+        // 51 millimetre bars on each: spaced by exactly 1 mm, 3 lengths.
+        let mut xs: Vec<f32> = boxes
+            .iter()
+            .filter(|b| b.2 < 0.5 && b.3 > 0.5 && b.3 < 12.0 && (b.1 - h.1).abs() < 12.0)
+            .map(|b| b.0 + b.2 / 2.0)
+            .collect();
+        xs.sort_by(f32::total_cmp);
+        assert_eq!(xs.len(), 51, "{lang:?}");
+        assert!((xs[50] - xs[0] - long).abs() < 0.05);
+        for w in xs.windows(2) {
+            assert!((w[1] - w[0] - mm).abs() < 0.05);
+        }
+        let mut lens: Vec<i32> = boxes
+            .iter()
+            .filter(|b| b.2 < 0.5 && b.3 > 0.5 && b.3 < 12.0 && (b.1 - h.1).abs() < 12.0)
+            .map(|b| (b.3 / mm * 10.0).round() as i32)
+            .collect();
+        lens.sort();
+        lens.dedup();
+        assert_eq!(lens, [10, 20, 30]);
     }
 }

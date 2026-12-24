@@ -9,7 +9,7 @@ mod text;
 use datamatrix::{DataMatrix, SymbolList};
 use serde::{Deserialize, Serialize};
 
-pub use draw::{render_sheet, render_test_page};
+pub use draw::{render_sheet, render_test_page, SCALE_MM};
 
 pub const MM: f32 = 72.0 / 25.4;
 pub const PAGE_W_MM: f32 = 210.0;
@@ -107,6 +107,12 @@ pub enum LabelItem {
         row: i64,
         shelf_name: String,
     },
+    /// The label of a whole cabinet (`SH:<n>`): number, name and, if any, room.
+    Shelf {
+        label_code: i64,
+        shelf_name: String,
+        room_name: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -130,6 +136,7 @@ pub struct SheetOptions {
 pub enum ParsedCode {
     Book { progressive: i64 },
     Row { label_code: i64, row: i64 },
+    Shelf { label_code: i64 },
 }
 
 #[derive(Debug)]
@@ -145,6 +152,10 @@ impl std::error::Error for LabelError {}
 
 pub fn book_code(progressive: i64) -> String {
     format!("BK:{progressive}")
+}
+
+pub fn shelf_code(label_code: i64) -> String {
+    format!("SH:{label_code}")
 }
 
 pub fn row_code(label_code: i64, row: i64) -> String {
@@ -163,14 +174,16 @@ fn number(s: &str, max_digits: usize) -> Option<i64> {
     }
 }
 
-/// Accepts `BK:<n>` and `SH:<code>.<row>` (row 1..=12), after trimming; nothing else.
+/// Accepts `BK:<n>`, `SH:<code>` and `SH:<code>.<row>` (row 1..=12), after trimming; nothing else.
 pub fn parse_code(text: &str) -> Option<ParsedCode> {
     let t = text.trim();
     if let Some(rest) = t.strip_prefix("BK:") {
         return number(rest, 10).map(|progressive| ParsedCode::Book { progressive });
     }
     let rest = t.strip_prefix("SH:")?;
-    let (code, row) = rest.split_once('.')?;
+    let Some((code, row)) = rest.split_once('.') else {
+        return number(rest, 10).map(|label_code| ParsedCode::Shelf { label_code });
+    };
     let label_code = number(code, 10)?;
     let row = number(row, 2)?;
     (1..=12)
@@ -389,6 +402,32 @@ fn item_code_and_runs(item: &LabelItem, lang: Lang, c: &Ctx) -> (String, Vec<Tex
                 }
             }
             (row_code(*label_code, *row), runs)
+        }
+        LabelItem::Shelf {
+            label_code,
+            shelf_name,
+            room_name,
+        } => {
+            let num = label_code.to_string();
+            match st.num_base {
+                Some(base) => {
+                    first_line(num, None, &mut runs);
+                    let name = truncate(semi, shelf_name, st.num_size, c.text_w_pt);
+                    runs.push(c.run(name, c.text_x, base, st.num_size, semi));
+                    if let Some(room) = room_name {
+                        let room = truncate(reg, room, st.title_size, c.text_w_pt);
+                        runs.push(c.run(room, c.text_x, st.title_base, st.title_size, reg));
+                    }
+                }
+                None => {
+                    let both = match room_name {
+                        Some(room) => format!("{shelf_name} \u{b7} {room}"),
+                        None => shelf_name.clone(),
+                    };
+                    first_line(num, Some((both, semi)), &mut runs);
+                }
+            }
+            (shelf_code(*label_code), runs)
         }
     }
 }
