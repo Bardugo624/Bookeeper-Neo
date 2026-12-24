@@ -24,8 +24,8 @@ export function qrMatrix(text: string): { size: number; path: string } {
 export function QrCode({ text, label }: QrCodeProps) {
   const { size, path } = useMemo(() => qrMatrix(text), [text]);
   return (
-    <svg role="img" aria-label={label} className={styles.qr} viewBox={`-2 -2 ${size + 4} ${size + 4}`} shapeRendering="crispEdges">
-      <rect x={-2} y={-2} width={size + 4} height={size + 4} className={styles.ground} />
+    <svg role="img" aria-label={label} className={styles.qr} viewBox={`-4 -4 ${size + 8} ${size + 8}`} shapeRendering="crispEdges">
+      <rect x={-4} y={-4} width={size + 8} height={size + 8} className={styles.ground} />
       <path d={path} className={styles.modules} />
     </svg>
   );
