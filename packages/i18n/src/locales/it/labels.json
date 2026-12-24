@@ -97,12 +97,20 @@
     "number": "N. {n}",
     "newNumber": "nuovo numero",
     "was": "era {old}, ora {now}, {name}",
-    "wasBare": "era {old}, ora {now}"
+    "wasBare": "era {old}, ora {now}",
+    "shelfTitle": "{name} · mobile",
+    "shelfSub": "etichetta del mobile"
   },
   "picked": {
     "title": "Scelti da Libri · {count}",
     "back": "Torna alla coda",
-    "none": "Nessuno di questi libri può avere un'etichetta: forse non ci sono più, oppure sono e-book o audiolibri."
+    "none": "Nessuno di questi libri può avere un'etichetta: forse non ci sono più, oppure sono e-book o audiolibri.",
+    "batch": "Stampa del {date} · {count}",
+    "batchBare": "Stampa di prima · {count}",
+    "missing": {
+      "one": "{n} etichetta non si può più rifare: il libro o il ripiano non c'è più.",
+      "other": "{n} etichette non si possono più rifare: i libri o i ripiani non ci sono più."
+    }
   },
   "firstUse": {
     "title": "Un mobile alla volta",
@@ -275,5 +283,52 @@
       "newSheet": "Le caselle rovinate contano come usate: la prossima stampa parte da un foglio nuovo.",
       "none": "Nessun foglio è uscito: il foglio che hai in mano non cambia."
     }
+  },
+  "tabs": {
+    "label": "Sezioni",
+    "queue": "Da stampare · {n}",
+    "history": "Stampe fatte"
+  },
+  "history": {
+    "loading": "Caricamento delle stampe",
+    "empty": {
+      "title": "Nessuna stampa finora",
+      "text": "Qui trovi ogni PDF che crei, per ristamparlo se un foglio si rovina."
+    },
+    "when": {
+      "today": "Oggi alle {time}",
+      "yesterday": "Ieri alle {time}",
+      "on": "{date}"
+    },
+    "count": {
+      "one": "{n} etichetta",
+      "other": "{n} etichette"
+    },
+    "countRows": {
+      "one": "{n} etichetta di ripiano",
+      "other": "{n} etichette di ripiano"
+    },
+    "countShelves": {
+      "one": "{n} etichetta di mobile",
+      "other": "{n} etichette di mobile"
+    },
+    "redo": "{n} da rifare",
+    "cells": {
+      "range": "{from}–{to}",
+      "single": "{n}",
+      "then": "{from}–{to}, poi 1–{last}",
+      "sheets": {
+        "one": "{n} foglio",
+        "other": "{n} fogli"
+      }
+    },
+    "reply": "Rispondi",
+    "reprint": "Ristampa questo lotto",
+    "more": "Altre azioni della stampa del {when}",
+    "openPdf": "Apri il PDF di allora",
+    "undo": "Annulla la conferma",
+    "note": "Le ultime 50 stampe. Ristampare usa il posto che ogni libro ha oggi.",
+    "withFormat": "{cells} · {format}",
+    "inCabinet": "{what}, {name}"
   }
 }

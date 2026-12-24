@@ -39,7 +39,9 @@ function Box({ label, state, onToggle }: BoxProps) {
 const place = (code: number, row: number) => `${code} · ${row}`;
 
 function entryTitle(e: Entry, t: Translate): string {
-  return e.kind === 'book' ? e.book.title : t('labels.row.title', { name: e.row.shelf_name, row: e.row.row });
+  if (e.kind === 'book') return e.book.title;
+  if (e.kind === 'shelf') return t('labels.row.shelfTitle', { name: e.shelf.shelf_name });
+  return t('labels.row.title', { name: e.row.shelf_name, row: e.row.row });
 }
 
 function Place({ e }: { e: Entry }) {
@@ -49,6 +51,14 @@ function Place({ e }: { e: Entry }) {
       <span className={styles.place}>
         <span className={styles.cabinet}>{e.row.shelf_name}</span>
         <span className={styles.code}>{place(e.row.label_code, e.row.row)}</span>
+      </span>
+    );
+  }
+  if (e.kind === 'shelf') {
+    return (
+      <span className={styles.place}>
+        <span className={styles.cabinet}>{e.shelf.shelf_name}</span>
+        <span className={styles.code}>{e.shelf.label_code}</span>
       </span>
     );
   }
@@ -86,9 +96,14 @@ function Place({ e }: { e: Entry }) {
 function Row({ e, on, leaving, onToggle }: { e: Entry; on: boolean; leaving: boolean; onToggle(): void }) {
   const t = useT();
   const title = entryTitle(e, t);
-  const sub = e.kind === 'book' ? e.book.authors.join(', ') : (e.row.room_name ?? t('labels.row.sub'));
+  const sub =
+    e.kind === 'book'
+      ? e.book.authors.join(', ')
+      : e.kind === 'shelf'
+        ? t('labels.row.shelfSub')
+        : (e.row.room_name ?? t('labels.row.sub'));
   const number =
-    e.kind === 'row'
+    e.kind !== 'book'
       ? ''
       : e.book.progressive_number != null
         ? t('labels.row.number', { n: e.book.progressive_number })

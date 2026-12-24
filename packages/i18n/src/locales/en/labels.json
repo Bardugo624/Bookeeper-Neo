@@ -97,12 +97,20 @@
     "number": "No. {n}",
     "newNumber": "new number",
     "was": "was {old}, now {now}, {name}",
-    "wasBare": "was {old}, now {now}"
+    "wasBare": "was {old}, now {now}",
+    "shelfTitle": "{name} · cabinet",
+    "shelfSub": "cabinet label"
   },
   "picked": {
     "title": "Picked from Books · {count}",
     "back": "Back to the queue",
-    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks."
+    "none": "None of these books can have a label: they may be gone, or they are e-books or audiobooks.",
+    "batch": "Print of {date} · {count}",
+    "batchBare": "Earlier print · {count}",
+    "missing": {
+      "one": "{n} label can no longer be redone: the book or shelf is gone.",
+      "other": "{n} labels can no longer be redone: the books or shelves are gone."
+    }
   },
   "firstUse": {
     "title": "One cabinet at a time",
@@ -275,5 +283,52 @@
       "newSheet": "Spoiled cells count as used: the next print starts on a new sheet.",
       "none": "No sheet came out: the sheet in hand does not change."
     }
+  },
+  "tabs": {
+    "label": "Sections",
+    "queue": "To print · {n}",
+    "history": "Past prints"
+  },
+  "history": {
+    "loading": "Loading the past prints",
+    "empty": {
+      "title": "Nothing printed yet",
+      "text": "Every PDF you make shows up here, to print it again if a sheet gets ruined."
+    },
+    "when": {
+      "today": "Today at {time}",
+      "yesterday": "Yesterday at {time}",
+      "on": "{date}"
+    },
+    "count": {
+      "one": "{n} label",
+      "other": "{n} labels"
+    },
+    "countRows": {
+      "one": "{n} shelf label",
+      "other": "{n} shelf labels"
+    },
+    "countShelves": {
+      "one": "{n} cabinet label",
+      "other": "{n} cabinet labels"
+    },
+    "redo": "{n} to redo",
+    "cells": {
+      "range": "{from}–{to}",
+      "single": "{n}",
+      "then": "{from}–{to}, then 1–{last}",
+      "sheets": {
+        "one": "{n} sheet",
+        "other": "{n} sheets"
+      }
+    },
+    "reply": "Answer",
+    "reprint": "Print this batch again",
+    "more": "More actions for the print of {when}",
+    "openPdf": "Open the PDF as it was",
+    "undo": "Undo the confirmation",
+    "note": "The last 50 prints. Printing again uses the place each book has today.",
+    "withFormat": "{cells} · {format}",
+    "inCabinet": "{what}, {name}"
   }
 }

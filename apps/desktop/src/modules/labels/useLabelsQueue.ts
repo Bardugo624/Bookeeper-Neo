@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, type LabelBook, type LabelRow, type SheetItem } from '@bookeeper/api';
+import { ApiError, type LabelBook, type LabelEntriesRequest, type LabelEntry, type LabelRow, type LabelShelf, type SheetItem } from '@bookeeper/api';
 import { usePermission } from '../../kit';
 import { useClient, useSession } from '../../session';
 
@@ -38,6 +38,10 @@ export interface LabelsData {
   rows: LabelRow[];
   /** Unix seconds of the last print; `null` when nothing was ever printed. */
   lastPrintedAt: number | null;
+  /** A chosen set (books, a batch, a cabinet): its entries in the server's order, books, shelves and cabinets together. */
+  entries?: Entry[];
+  /** How many chosen labels no longer exist (a batch whose books or shelves are gone). */
+  missing?: number;
 }
 
 /** True when the server answered 404: it does not know the new labels yet. */
@@ -46,36 +50,48 @@ export function isOldServer(error: unknown): boolean {
 }
 
 /**
- * The queue, or (with `bookIds`) the labels of those books alone, in the order asked.
- * The two never run together: `bookIds === null` is the queue.
+ * The queue, or (with `choice`) the labels chosen some other way: books from the library, a past batch, later a cabinet.
+ * One hook for every choice: the server answers `POST /labels/entries` already in order. The two never run together:
+ * `choice === null` is the queue.
  */
-export function useLabelsData(bookIds: string[] | null) {
+export function useLabelsData(choice: LabelEntriesRequest | null) {
   const client = useClient();
   const key = useLabelsKey();
-  const picked = bookIds !== null;
+  const picked = choice !== null;
   const queue = useQuery({
     queryKey: [...key, 'queue'],
     enabled: !picked,
     retry: false,
     queryFn: () => client.labelsQueue(),
   });
-  const books = useQuery({
-    queryKey: [...key, 'books', bookIds],
+  const chosen = useQuery({
+    queryKey: [...key, 'entries', choice],
     enabled: picked,
     retry: false,
-    queryFn: () => client.labelsBooks(bookIds ?? []),
+    queryFn: () => client.labelEntries(choice ?? {}),
   });
-  const active = picked ? books : queue;
+  const active = picked ? chosen : queue;
   let data: LabelsData | undefined;
-  if (picked && books.data) data = { books: books.data.books, rows: [], lastPrintedAt: null };
-  else if (!picked && queue.data) {
+  if (picked && chosen.data) {
+    const entries = chosen.data.entries.map(entryOf);
+    data = {
+      books: entries.flatMap((e) => (e.kind === 'book' ? [e.book] : [])),
+      rows: entries.flatMap((e) => (e.kind === 'row' ? [e.row] : [])),
+      lastPrintedAt: null,
+      entries,
+      missing: chosen.data.missing,
+    };
+  } else if (!picked && queue.data) {
     data = { books: queue.data.books, rows: queue.data.rows, lastPrintedAt: queue.data.last_printed_at ?? null };
   }
   return { data, isPending: active.isPending, error: active.error, refetch: () => void active.refetch() };
 }
 
 /** Rows of the page need a stable key; a book and a shelf row never collide. */
-export type Entry = { key: string; kind: 'book'; book: LabelBook } | { key: string; kind: 'row'; row: LabelRow };
+export type Entry =
+  | { key: string; kind: 'book'; book: LabelBook }
+  | { key: string; kind: 'row'; row: LabelRow }
+  | { key: string; kind: 'shelf'; shelf: LabelShelf };
 export type GroupId = 'new' | 'moved' | 'unplaced' | 'rows' | 'books';
 export interface Group {
   id: GroupId;
@@ -84,6 +100,13 @@ export interface Group {
 
 export const bookEntry = (book: LabelBook): Entry => ({ key: `b:${book.book_id}`, kind: 'book', book });
 export const rowEntry = (row: LabelRow): Entry => ({ key: `r:${row.shelf_id}:${row.row}`, kind: 'row', row });
+export const shelfEntry = (shelf: LabelShelf): Entry => ({ key: `s:${shelf.shelf_id}`, kind: 'shelf', shelf });
+
+/** An entry as the server sends it. */
+export function entryOf(e: LabelEntry): Entry {
+  if (e.kind === 'book') return bookEntry(e.book);
+  return e.kind === 'row' ? rowEntry(e.row) : shelfEntry(e.shelf);
+}
 
 /** Never printed and not on a shelf yet: the label could not say where the book goes. */
 export const isUnplaced = (b: LabelBook): boolean => b.reason !== 'moved' && !b.location;
@@ -115,6 +138,7 @@ export function unitsOf(data: LabelsData): Unit[] {
 
 /** Position of an entry inside one cabinet: the label of a shelf comes before its books. */
 function inCabinet(e: Entry): [number, number, number] {
+  if (e.kind === 'shelf') return [0, 0, 0];
   if (e.kind === 'row') return [e.row.row, 0, 0];
   const loc = e.book.location;
   return [loc?.row ?? 0, 1, loc?.slot ?? 0];
@@ -125,7 +149,10 @@ function inCabinet(e: Entry): [number, number, number] {
  * cabinet, the shelves fold into the first group, each before its own books. Picked books are one group.
  */
 export function buildGroups(data: LabelsData, picked: boolean, unit: string | null): Group[] {
-  if (picked) return data.books.length ? [{ id: 'books', entries: data.books.map(bookEntry) }] : [];
+  if (picked) {
+    const entries = data.entries ?? data.books.map(bookEntry);
+    return entries.length ? [{ id: 'books', entries }] : [];
+  }
   const inUnit = <T extends { shelf_id: string }>(x: T) => unit === null || x.shelf_id === unit;
   const books = data.books.filter((b) => unit === null || (b.location !== null && b.location !== undefined && inUnit(b.location)));
   const fresh = books.filter((b) => b.reason !== 'moved' && !isUnplaced(b)).map(bookEntry);
@@ -160,7 +187,9 @@ export function selectedItems(groups: Group[], off: ReadonlySet<string>): SheetI
   for (const g of groups) {
     for (const e of g.entries) {
       if (off.has(e.key)) continue;
-      items.push(e.kind === 'book' ? { book: e.book.book_id } : { row: { label_code: e.row.label_code, row: e.row.row } });
+      if (e.kind === 'book') items.push({ book: e.book.book_id });
+      else if (e.kind === 'row') items.push({ row: { label_code: e.row.label_code, row: e.row.row } });
+      else items.push({ shelf: { label_code: e.shelf.label_code } });
     }
   }
   return items;
