@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { LabelBatch } from '@bookeeper/api';
@@ -119,10 +119,9 @@ describe('HistoryList', () => {
     show([]);
     expect(await screen.findByText('Nessuna stampa finora')).toBeInTheDocument();
     expect(screen.getByText('Qui trovi ogni PDF che crei, per ristamparlo se un foglio si rovina.')).toBeInTheDocument();
-  });
-
-  it('error_offers_a_retry', async () => {
+    cleanup();
     show([], { failList: true });
     expect(await screen.findByRole('button', { name: /Riprova/ })).toBeInTheDocument();
   });
+
 });

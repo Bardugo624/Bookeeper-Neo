@@ -211,5 +211,5 @@ export function useBatches(): UseBatches {
     [client, platform, offset, fail],
   );
 
-  return { batches, pending, oldServer: isOldServer(query.error), loading: query.isPending, error: isOldServer(query.error) ? null : query.error, retry: () => void query.refetch(), answer, undo, discard, openPdf };
+  return { batches, pending, oldServer: isOldServer(query.error), loading: query.isPending, error: isOldServer(query.error) || query.data !== undefined ? null : query.error, retry: () => void query.refetch(), answer, undo, discard, openPdf };
 }

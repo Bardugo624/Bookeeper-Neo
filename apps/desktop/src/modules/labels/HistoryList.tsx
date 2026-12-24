@@ -102,9 +102,15 @@ export function HistoryList({ onReply, onReprint }: HistoryListProps) {
               <span className={styles.cells}>{cellsText(t, num, b)}</span>
               <span className={styles.actions}>
                 {waiting ? (
-                  <Button variant="primary" onClick={onReply}>
-                    {t('labels.history.reply')}
-                  </Button>
+                  <>
+                    <Button variant="primary" onClick={onReply}>
+                      {t('labels.history.reply')}
+                    </Button>
+                    <Menu
+                      trigger={<IconButton icon="more" size="sm" label={t('labels.history.more', { when: at })} />}
+                      items={[{ id: 'pdf', label: t('labels.history.openPdf'), onSelect: () => void open(b) }]}
+                    />
+                  </>
                 ) : (
                   <>
                     <Button variant="secondary" onClick={() => onReprint(b)}>

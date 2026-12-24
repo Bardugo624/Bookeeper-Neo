@@ -152,7 +152,7 @@ function LabelsBody() {
     const id = window.setTimeout(() => setFading(null), FADE_MS);
     return () => window.clearTimeout(id);
   }, [fading]);
-  const hasFoot = !history && data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || pending !== null);
+  const hasFoot = !history && data !== undefined && (!(data.entries ? data.entries.length === 0 : data.books.length === 0 && data.rows.length === 0) || pending !== null);
   useEffect(() => {
     const page = pageRef.current;
     const bar = footRef.current?.firstElementChild;
@@ -250,7 +250,7 @@ function LabelsBody() {
   }
 
   const num = (n: number) => n.toLocaleString(locale);
-  const empty = data.books.length === 0 && data.rows.length === 0;
+  const empty = data.entries ? data.entries.length === 0 : data.books.length === 0 && data.rows.length === 0;
   const last = data.lastPrintedAt;
   const lastText = (kind: 'last' | 'empty') => {
     if (last === null) return null;
