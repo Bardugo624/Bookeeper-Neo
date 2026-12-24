@@ -10,6 +10,7 @@ import { fakeConnection, fakePlatform, type FakePlatform } from '../../platform/
 import { ME, ok } from '../../session/fixtures';
 import { CalibrateDialog } from './CalibrateDialog';
 import { DEFAULT_DEVICE, readDevice, writeDevice } from './labelsDevice';
+import { fakeSheets, type FakeSheets } from './testingSheets';
 import { PreviewDialog } from './PreviewDialog';
 import { SheetBar, type SavedSheet } from './SheetBar';
 
@@ -37,6 +38,7 @@ interface Sent {
 let sent: Sent[];
 let platform: FakePlatform;
 let answer: (body: Sent) => RawResponse;
+let server: FakeSheets;
 
 const pdfOk = (): RawResponse => ({ status: 200, bytes: PDF, contentType: 'application/pdf', headers: { 'x-labels-count': '22' } });
 
@@ -53,12 +55,16 @@ function Harness() {
   );
 }
 
-function show() {
+function show(start: number = 25) {
   sent = [];
+  server = fakeSheets({ dorso: start });
   const mod: AppModule = { id: 't', routes: [{ path: '/t', element: <Harness /> }] };
   platform = fakePlatform({
     connections: { active: 'c1', items: [fakeConnection()] },
-    handler: (r) => (new URL(r.path, 'http://x').pathname === '/api/v1/me' ? ok(ME) : { status: 404, body: { error_code: 'not_found', message: 'x' } }),
+    handler: (r) =>
+      new URL(r.path, 'http://x').pathname === '/api/v1/me'
+        ? ok(ME)
+        : (server.handle(r) ?? { status: 404, body: { error_code: 'not_found', message: 'x' } }),
   });
   const base = platform.transport.bind(platform);
   platform.transport = (id) => ({
@@ -76,7 +82,7 @@ beforeEach(() => {
   render.mockReset();
   render.mockResolvedValue(2);
   answer = pdfOk;
-  writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 25 } });
+  writeDevice(DEFAULT_DEVICE);
 });
 afterEach(() => window.localStorage.clear());
 
@@ -159,10 +165,26 @@ describe('PreviewDialog', () => {
   });
 });
 
+describe('PreviewDialog and the shared sheet', () => {
+  it('cancel_keeps_the_chosen_cell', async () => {
+    const user = userEvent.setup();
+    show();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Casella 31' }));
+    // Saved at once, before any «Crea il PDF».
+    await waitFor(() => expect(server.puts).toEqual([{ format: 'dorso', next_cell: 31, only_if_unset: false }]));
+    await user.click(screen.getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(server.sheets.find((x) => x.format === 'dorso')?.next_cell).toBe(31);
+    // The bar behind says it, too: 31 cells used are 30 + this print.
+    expect(await screen.findByText('22 etichette, dalla casella 31')).toBeInTheDocument();
+    expect(server.puts).toHaveLength(1);
+  });
+});
+
 describe('PreviewDialog sheet', () => {
   it('start_tag_stays_on_the_sheet_in_the_first_row_and_column', async () => {
-    writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 1 } });
-    show();
+    show(1);
     const cell = await screen.findByRole('button', { name: 'Casella 1: si comincia da qui' });
     const tag = cell.querySelector('[data-h]')!;
     // Above the cell: below it the tag would cover the label of the second row.
@@ -175,8 +197,7 @@ describe('PreviewDialog sheet', () => {
 
   it('start_tag_in_the_left_half_anchors_left', async () => {
     // Cell 2 of the spine sheet is in the second column, still in the left half of A4.
-    writeDevice({ ...DEFAULT_DEVICE, nextCell: { ...DEFAULT_DEVICE.nextCell, dorso: 2 } });
-    show();
+    show(2);
     const cell = await screen.findByRole('button', { name: 'Casella 2: si comincia da qui' });
     const tag = cell.querySelector('[data-h]')!;
     expect(tag).toHaveAttribute('data-h', 'left');

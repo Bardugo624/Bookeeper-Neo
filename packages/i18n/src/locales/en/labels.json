@@ -140,14 +140,6 @@
     },
     "meter": "Sheet cells",
     "none": "No labels selected",
-    "oneSheet": {
-      "one": "{n} label, from cell {from}",
-      "other": "{n} labels, from cell {from}"
-    },
-    "manySheets": {
-      "one": "{n} label, {sheets} sheets",
-      "other": "{n} labels, {sheets} sheets"
-    },
     "cells": "{n} of {total} cells",
     "lastSheet": "last sheet {n} of {total}",
     "legend": {
@@ -207,5 +199,14 @@
       "one": "{sheets} new sheet, up to cell {last}",
       "other": "{sheets} new sheets, the last up to cell {last}"
     }
+  },
+  "sheet": {
+    "change": "Change sheet",
+    "title": "The sheet you have",
+    "fresh": "I have a new sheet",
+    "shared": "Applies to every computer in the library.",
+    "when": "{day} at {time}",
+    "changedBy": "Last changed by {who}, {when}.",
+    "changed": "Last changed {when}."
   }
 }

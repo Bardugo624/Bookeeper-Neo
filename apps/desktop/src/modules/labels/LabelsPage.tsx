@@ -12,6 +12,7 @@ import { FirstUse } from './FirstUse';
 import { PreviewDialog } from './PreviewDialog';
 import { StartedSheet } from './StartedSheet';
 import { QueueList } from './QueueList';
+import { useLabelSheets } from './useLabelSheets';
 import { SheetBar, type SavedSheet } from './SheetBar';
 import {
   buildGroups,
@@ -60,6 +61,8 @@ function LabelsBody() {
   const ids = pickedIds(params.get('books'));
   const picked = ids !== null;
   const { data, isPending, error, refetch } = useLabelsData(ids);
+  // A server that does not know the shared sheets is too old for the page: it says so instead of working by halves.
+  const sheetsOldServer = useLabelSheets().oldServer;
 
   // Explicit choices per entry (true = ticked). Everything else follows its start state: ticked, except the books
   // without a place; a book that gains or loses its place keeps the user's choice, not an inverted one.
@@ -143,11 +146,11 @@ function LabelsBody() {
       return next;
     });
 
-  if (error) {
+  if (error || sheetsOldServer) {
     return (
       <div className={styles.page}>
         <PageHeader title={t('labels.nav')} />
-        {isOldServer(error) ? (
+        {sheetsOldServer || isOldServer(error) ? (
           <EmptyState icon="alert" title={t('labels.oldServer.title')} text={t('labels.oldServer.text')} />
         ) : (
           <ErrorState error={error} onRetry={refetch} />
