@@ -1,5 +1,5 @@
 import { ApiError, type Transport, type TransportResponse } from '@bookeeper/api';
-import { NETWORK_PROBE, type Connection, type Connections, type DownloadRequest, type DownloadResult, type Found, type NotificationControls, type NotificationPermission, type Platform, type ProbeOut, type ReaderFileArgs, type SaveFileRequest, type SaveFileResult, type SharingStatus, type UpdateChannel, type UpdateProgress, type UpdateState, type WindowControls } from './types';
+import { NETWORK_PROBE, type Connection, type Connections, type DownloadRequest, type DownloadResult, type Found, type NotificationControls, type OpenFileRequest, type NotificationPermission, type Platform, type ProbeOut, type ReaderFileArgs, type SaveFileRequest, type SaveFileResult, type SharingStatus, type UpdateChannel, type UpdateProgress, type UpdateState, type WindowControls } from './types';
 
 type Handler = (req: {
   method: string;
@@ -28,6 +28,8 @@ export interface FakePlatform extends Platform {
   setDownloadResult(r: DownloadResult | (() => DownloadResult | Promise<DownloadResult>)): void;
   /** Every `readerFile` request, in order. */
   readerFiles: ReaderFileArgs[];
+  /** Every `openFile` request, in order. */
+  openedFiles: OpenFileRequest[];
   /** Every address given to `openUrl`, in order. */
   opened: string[];
   /** What `readerFile` answers (default: `asset://localhost/reader/<sha256>.<format>`). */
@@ -113,6 +115,7 @@ export function fakePlatform(opts: FakePlatformOptions = {}): FakePlatform {
   const downloads: DownloadRequest[] = [];
   const readerFiles: ReaderFileArgs[] = [];
   const opened: string[] = [];
+  const openedFiles: OpenFileRequest[] = [];
   let readerHandler: (args: ReaderFileArgs) => string | Promise<string> = (a) => `asset://localhost/reader/${a.sha256}.${a.format}`;
   let downloadResult: DownloadResult | (() => DownloadResult | Promise<DownloadResult>) = { saved: true };
   const sharingCalls: FakePlatform['sharingCalls'] = [];
@@ -210,6 +213,7 @@ export function fakePlatform(opts: FakePlatformOptions = {}): FakePlatform {
     downloads,
     readerFiles,
     opened,
+    openedFiles,
     setReaderFile(h) {
       readerHandler = h;
     },
@@ -329,6 +333,9 @@ export function fakePlatform(opts: FakePlatformOptions = {}): FakePlatform {
     },
     async openUrl(url) {
       opened.push(url);
+    },
+    async openFile(req) {
+      openedFiles.push(req);
     },
     async saveFile(req) {
       saved.push(req);

@@ -61,6 +61,12 @@ export interface SaveFileResult {
   path?: string;
 }
 
+export interface OpenFileRequest {
+  name: string;
+  bytes: Uint8Array;
+  mime: string;
+}
+
 export interface DownloadRequest {
   /** Address of the file in the API (`/api/v1/...`). */
   url: string;
@@ -171,6 +177,11 @@ export interface Platform {
    * temporary address of the content. Rejects when the file cannot be had.
    */
   readerFile(args: ReaderFileArgs): Promise<string>;
+  /**
+   * Opens a file the app produced in the system program (the browser: a new tab). Only PDFs.
+   * Rejects when the file is refused or nothing could open it.
+   */
+  openFile(req: OpenFileRequest): Promise<void>;
   /** Opens a web address in the system browser (the browser: a new tab). */
   openUrl(url: string): Promise<void>;
   /** `null` where the app cannot serve the library on the network (browser). */
