@@ -14,6 +14,51 @@ pubblicata e la mostra nella dialog "Vedi novità". Sono supportati:
 - link `[text](https://...)`
 
 
+## [2.7.0] - 2026-12-24
+
+Il server e l'app vanno aggiornati insieme: con un server più vecchio la
+sezione Etichette chiede di aggiornarlo.
+
+### Added
+
+- **Etichette, la domanda che resta**: dopo ogni PDF Bookeeper chiede «Le hai
+  stampate?» finché qualcuno risponde, da qualunque computer. Puoi dire «Sì,
+  tutte», «Sì, ma alcune da rifare» e toccarle sul foglio, o «Questo foglio
+  non è uscito». Se sbagli, «Annulla».
+- **Etichette, il foglio che hai in mano**: la prima casella libera vale per
+  tutti i computer della libreria. Si cambia con «Cambia foglio».
+- **Etichette, ristampa**: «Ristampa un mobile» rifà le etichette di un
+  mobile o di qualche ripiano. «Stampe fatte» elenca le ultime 50 stampe: si
+  riapre il PDF di allora, o si ristampa col posto di oggi.
+- **L'etichetta del mobile**: letta col telefono apre il mobile, con i suoi
+  ripiani da riempire.
+
+### Changed
+
+- **Etichette**: accanto al codice c'è il nome del mobile. I libri mai
+  collocati stanno in «Senza posto» e non sono spuntati. Tutta la riga si
+  tocca. La pagina di prova ha una scala in millimetri.
+- **Etichette da tastiera**: sul foglio disegnato le frecce spostano e
+  basta, Invio sceglie.
+
+### Fixed
+
+- **Etichette**: la conferma registra il posto stampato, non quello di oggi.
+  Un libro spostato dopo il PDF torna fra gli spostati.
+- **Lettore**: cercare una parola frequente non blocca più la pagina sui
+  telefoni lenti.
+- **Crea su un server**: un codice di setup valido crea una nuova libreria
+  anche se il server ne ha già una.
+- **Altre versioni**: due autori e un autore con la virgola nel nome non si
+  confondono più.
+- **Admin**: «Uso il mio server web» resta scelto se chiudi e riprendi
+  l'installazione. Con Docker spento su una VPS non propone più di accendere
+  quello di questo computer.
+- **Admin**: una riga tardiva dei «Dettagli tecnici» non cancella più
+  l'operazione appena finita. Nei log, un valore segreto con le virgolette
+  aperte non nasconde più le righe seguenti.
+
+
 ## [2.6.2] - 2026-11-30
 
 ### Fixed
