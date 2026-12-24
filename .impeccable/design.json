@@ -212,6 +212,10 @@
       "reader-page": {
         "displayName": "Pagina del lettore",
         "purpose": "Carattere dell'editore (Lora se manca), 12–32px (partenza 18), interlinea 1,4 / 1,6 / 1,8, giustificato e sillabato di partenza."
+      },
+      "mono": {
+        "displayName": "ui-monospace",
+        "purpose": "Solo ciò che si copia o si legge come macchina: registro dei dettagli tecnici, indirizzi, chiavi e codici di Bookeeper Admin."
       }
     },
     "shadows": [
@@ -258,6 +262,11 @@
         "purpose": "Entrance e layout; foglio del lettore che sale."
       },
       {
+        "name": "--bk-dur-breath",
+        "value": "2400ms",
+        "purpose": "Il respiro di ciò che lavora a lungo: l'alone del pallino di Bookeeper Admin."
+      },
+      {
         "name": "--bk-ease",
         "value": "cubic-bezier(0.25, 1, 0.5, 1)",
         "purpose": "Curva di default (out-quart)."
@@ -284,7 +293,7 @@
       },
       {
         "name": "admin-dot-breathe",
-        "value": "box-shadow 3px → 6px → 3px, 2.4s --bk-ease infinite",
+        "value": "box-shadow 3px → 6px → 3px, --bk-dur-breath --bk-ease infinite",
         "purpose": "Bookeeper Admin: l'alone del pallino che lavora (StatusDot work). Con prefers-reduced-motion resta fermo a 4px."
       },
       {

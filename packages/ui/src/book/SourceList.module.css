@@ -22,7 +22,7 @@
     color: var(--bk-text-muted);
 }
 
-.box .retry:hover {
+.box .retry:hover:not(:disabled) {
     background: var(--bk-surface);
 }
 

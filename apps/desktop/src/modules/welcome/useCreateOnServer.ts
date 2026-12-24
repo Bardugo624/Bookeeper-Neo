@@ -12,7 +12,7 @@ import type { Redirect } from './types';
 
 const ORDER = ['address', 'setupCode', 'libraryName', 'displayName', 'email', 'password'];
 
-/** "Crea su un server": the first library of a server that is waiting for one. */
+/** "Crea su un server": a library on a server, with the setup code it gave. */
 export function useCreateOnServer() {
   const t = useT();
   const platform = usePlatform();
@@ -49,7 +49,8 @@ export function useCreateOnServer() {
 
         const probed = await remote.probe(values.address);
         if (!probed.ok) return setErrors(probeErrors(probed.error, t));
-        if (!probed.setup.needs_setup) {
+        // With a setup code the server decides: a valid one makes a new library beside the others.
+        if (!probed.setup.needs_setup && !probed.setup.code_required) {
           return setRedirect({ text: t('welcome.server.alreadySet'), to: 'join', action: t('welcome.server.goJoin') });
         }
         const device = await deviceInfo(platform);

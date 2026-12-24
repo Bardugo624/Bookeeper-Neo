@@ -76,7 +76,7 @@ it('touch_makes_retry_44px', () => {
   expect(screen.getByRole('button', { name: 'Riprova' }).className).toMatch(/retryTouch/);
   const css = readFileSync('src/book/SourceList.module.css', 'utf8');
   expect(css).toMatch(/\.retryTouch\s*\{[^}]*min-width: 44px;[^}]*min-height: 44px/);
-  expect(css).toMatch(/\.retry:hover\s*\{[^}]*var\(--bk-surface\)/);
+  expect(css).toMatch(/\.retry:hover:not\(:disabled\)\s*\{[^}]*var\(--bk-surface\)/);
 });
 
 it('retry_without_touch_is_unchanged', () => {

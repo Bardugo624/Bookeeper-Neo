@@ -5,6 +5,7 @@ import type { AddressChoice, ApiAccount, InstallStep, Place, ServerId } from '..
 import { useT } from '../shell/i18n';
 import { AccessStep } from './AccessStep';
 import { AddressStep } from './AddressStep';
+import { readAddressDraft, writeAddressDraft } from './addressDraft';
 import { ChecksStep, type AddressDraft } from './ChecksStep';
 import { DoneStep } from './DoneStep';
 import { InviteStep } from './InviteStep';
@@ -57,7 +58,7 @@ function Wizard({ id, seed, rec }: { id: ServerId | undefined; seed: Seed | null
     if (seed && order.includes(seed.step as InstallStep)) return seed.step as InstallStep;
     return id ? resumeStep(place, server?.install?.step ?? null) : 'where';
   });
-  const [draft, setDraft] = useState<AddressDraft>({});
+  const [draft, setDraft] = useState<AddressDraft>(() => readAddressDraft(id));
   const [address, setAddress] = useState<AddressChoice | null>(null);
   const [account, setAccount] = useState<ApiAccount | null>(null);
 
@@ -122,6 +123,7 @@ function Wizard({ id, seed, rec }: { id: ServerId | undefined; seed: Seed | null
         onBack={back}
         onNext={(d) => {
           setDraft(d ?? {});
+          writeAddressDraft(id, d ?? {});
           void advance();
         }}
         onAdopt={() =>
@@ -141,6 +143,8 @@ function Wizard({ id, seed, rec }: { id: ServerId | undefined; seed: Seed | null
         onBack={back}
         onDone={(choice) => {
           setAddress(choice);
+          setDraft({});
+          writeAddressDraft(id, {});
           void advance();
         }}
       />

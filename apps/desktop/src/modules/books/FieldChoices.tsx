@@ -53,12 +53,12 @@ export function FieldChoices({ field, metadata, value, onPick }: FieldChoicesPro
     ...others,
   ];
   // Authors compare as a list: empty entries (a fresh «Aggiungi autore») and padding do not count.
-  const norm = (v: string): string => (field === 'authors' ? choiceValue(field, v) : [v.trim()]).toString();
+  const norm = (v: string): string => JSON.stringify(field === 'authors' ? choiceValue(field, v) : [v.trim()]);
   const now =
     value === undefined
       ? undefined
       : Array.isArray(value)
-        ? value.map((a) => a.trim()).filter(Boolean).toString()
+        ? JSON.stringify(value.map((a) => a.trim()).filter(Boolean))
         : norm(String(value ?? ''));
   const checked = (e: { value: string }, i: number): boolean =>
     now === undefined ? i === 0 && current !== null : norm(e.value) === now;

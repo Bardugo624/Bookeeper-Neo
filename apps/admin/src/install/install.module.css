@@ -455,7 +455,9 @@
 
 .qr {
   flex: none;
-  /* The white ground and its quiet zone belong to the QR itself (QrCode.module.css); the frame only holds the border. */
+  /* White in both themes, like the QR's own ground: its quiet zone alone is too thin at this size. */
+  padding: 8px;
+  background: #ffffff;
   overflow: hidden;
   border: 1px solid var(--bk-border);
   border-radius: var(--bk-radius);
