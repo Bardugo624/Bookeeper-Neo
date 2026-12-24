@@ -17,6 +17,7 @@ pub mod facets;
 pub mod health;
 pub mod invites;
 pub mod isbn_index;
+pub mod label_batches;
 pub mod labels;
 pub mod loans;
 pub mod lookup;
@@ -82,6 +83,7 @@ pub fn router(state: AppState) -> Router {
         .merge(confirm::routes())
         .merge(backup::routes())
         .merge(labels::routes())
+        .merge(label_batches::routes())
         .route("/api/v1/openapi.json", get(openapi_json))
         .fallback(fallback)
         .method_not_allowed_fallback(method_not_allowed_fallback)

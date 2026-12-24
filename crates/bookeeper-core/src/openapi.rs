@@ -3,9 +3,9 @@ use utoipa::OpenApi;
 use crate::{
     api::{
         annotations, audit, auth, backup, book_files, books, books_search, confirm, covers,
-        devices, ebook_files, facets, health, invites, isbn_index, labels, loans, lookup, pairing,
-        positions, readers, reading, rooms, server, setup, shelves, stats, tags, transfer, users,
-        wishlist,
+        devices, ebook_files, facets, health, invites, isbn_index, label_batches, labels, loans,
+        lookup, pairing, positions, readers, reading, rooms, server, setup, shelves, stats, tags,
+        transfer, users, wishlist,
     },
     error::ApiErrorBody,
 };
@@ -50,6 +50,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(confirm::Doc::openapi());
     doc.merge(backup::Doc::openapi());
     doc.merge(labels::Doc::openapi());
+    doc.merge(label_batches::Doc::openapi());
     doc.info.version = crate::VERSION.to_string();
     document_json_errors(&mut doc);
     doc
