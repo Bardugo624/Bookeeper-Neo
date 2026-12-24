@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { Button, EmptyState, IconButton, Skeleton } from '@bookeeper/ui/base';
-import { Select } from '@bookeeper/ui/overlays';
+import { PillTabs, Select } from '@bookeeper/ui/overlays';
+import type { LabelBatch, LabelEntriesRequest } from '@bookeeper/api';
 import { useLocale, useT } from '../../app';
 import { ErrorState, PageHeader } from '../../kit';
 import { useClient } from '../../session';
 import { useReducedMotion } from '../tour/useReducedMotion';
 import { CalibrateDialog } from './CalibrateDialog';
 import { FirstUse } from './FirstUse';
+import { HistoryList } from './HistoryList';
 import { PreviewDialog } from './PreviewDialog';
 import { StartedSheet } from './StartedSheet';
 import { QueueList } from './QueueList';
@@ -41,6 +43,17 @@ function pickedIds(param: string | null): string[] | null {
   return ids.length > 0 ? ids : null;
 }
 
+/**
+ * What the address chose, if anything: `?books=a,b` or `?batch=id`. One request for every way to choose
+ * (`?shelf=` joins here), so the page has one list for all of them; `null` is the queue.
+ */
+function choiceOf(params: URLSearchParams): LabelEntriesRequest | null {
+  const books = pickedIds(params.get('books'));
+  if (books) return { books };
+  const batch = params.get('batch')?.trim();
+  return batch ? { batch } : null;
+}
+
 function useShelfNames(enabled: boolean) {
   const client = useClient();
   const key = useLabelsKey();
@@ -50,18 +63,19 @@ function useShelfNames(enabled: boolean) {
 /** The page; its body restarts (everything ticked again) whenever the mode or the picked books change. */
 export function LabelsPage() {
   const [params] = useSearchParams();
-  const ids = pickedIds(params.get('books'));
-  return <LabelsBody key={ids === null ? 'queue' : ids.join(',')} />;
+  const choice = choiceOf(params);
+  return <LabelsBody key={choice === null ? 'queue' : JSON.stringify(choice)} />;
 }
 
 function LabelsBody() {
   const t = useT();
   const locale = useLocale();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const ids = pickedIds(params.get('books'));
-  const picked = ids !== null;
-  const { data, isPending, error, refetch } = useLabelsData(ids);
+  const [params, setParams] = useSearchParams();
+  const choice = choiceOf(params);
+  const picked = choice !== null;
+  const history = !picked && params.get('tab') === 'history';
+  const { data, isPending, error, refetch } = useLabelsData(choice);
   // A server that does not know the shared sheets is too old for the page: it says so instead of working by halves.
   const sheetsOldServer = useLabelSheets().oldServer;
 
@@ -138,7 +152,7 @@ function LabelsBody() {
     const id = window.setTimeout(() => setFading(null), FADE_MS);
     return () => window.clearTimeout(id);
   }, [fading]);
-  const hasFoot = data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || pending !== null);
+  const hasFoot = !history && data !== undefined && (!(data.books.length === 0 && data.rows.length === 0) || pending !== null);
   useEffect(() => {
     const page = pageRef.current;
     const bar = footRef.current?.firstElementChild;
@@ -194,11 +208,23 @@ function LabelsBody() {
       return next;
     });
 
+  const showTab = (id: string) => {
+    const next = new URLSearchParams(params);
+    if (id === 'history') next.set('tab', 'history');
+    else next.delete('tab');
+    setParams(next);
+  };
+  // «Rispondi»: back to the queue, where the question opens and takes the focus.
+  const reply = () => {
+    showTab('queue');
+    askAgain();
+  };
+
   if (error || sheetsOldServer) {
     return (
       <div className={styles.page}>
         <PageHeader title={t('labels.nav')} />
-        {sheetsOldServer || isOldServer(error) ? (
+        {sheetsOldServer || (!picked && isOldServer(error)) ? (
           <EmptyState icon="alert" title={t('labels.oldServer.title')} text={t('labels.oldServer.text')} />
         ) : (
           <ErrorState error={error} onRetry={refetch} />
@@ -237,8 +263,9 @@ function LabelsBody() {
   };
 
   let count: string;
+  const chosen = data.entries?.length ?? data.books.length;
   if (picked) {
-    count = t('labels.header.picked', { count: data.books.length, n: num(data.books.length) });
+    count = t('labels.header.picked', { count: chosen, n: num(chosen) });
   } else if (empty) {
     count = lastText('empty') ?? t('labels.header.emptyNever');
   } else if (last === null) {
@@ -252,9 +279,23 @@ function LabelsBody() {
 
   const filterOptions = [{ value: ALL, label: t('labels.filter.all') }, ...units.map((u) => ({ value: u.shelfId, label: `${u.labelCode} · ${u.name}` }))];
 
+  const pickedBatch: LabelBatch | undefined = choice?.batch ? batches.batches.find((b) => b.id === choice.batch) : undefined;
+  const pickedTitle = !picked
+    ? ''
+    : choice.batch
+      ? pickedBatch
+        ? t('labels.picked.batch', {
+            date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(new Date(pickedBatch.created_at * 1000)),
+            count: chosen,
+          })
+        : t('labels.picked.batchBare', { count: chosen })
+      : t('labels.picked.title', { count: chosen });
+
   let body;
-  if (picked && data.books.length === 0) {
-    body = <EmptyState icon="tags" title={t('labels.picked.title', { count: 0 })} text={t('labels.picked.none')} />;
+  if (history) {
+    body = <HistoryList onReply={reply} onReprint={(b) => navigate(`/labels?batch=${encodeURIComponent(b.id)}`)} />;
+  } else if (picked && chosen === 0) {
+    body = <EmptyState icon="tags" title={pickedTitle} text={t('labels.picked.none')} />;
   } else if (!picked && empty && !fading) {
     body = (
       <>
@@ -286,10 +327,27 @@ function LabelsBody() {
       />
       {picked ? (
         <div className={styles.picked}>
-          <span className={styles.pickedText}>{t('labels.picked.title', { count: data.books.length })}</span>
+          <span className={styles.pickedText}>{pickedTitle}</span>
           <IconButton icon="close" size="sm" label={t('labels.picked.back')} onClick={() => navigate('/labels')} />
         </div>
-      ) : units.length > 0 ? (
+      ) : null}
+      {picked && (data.missing ?? 0) > 0 ? (
+        <p role="status" className={styles.missing}>
+          {t('labels.picked.missing', { count: data.missing ?? 0, n: num(data.missing ?? 0) })}
+        </p>
+      ) : null}
+      {!picked ? (
+        <PillTabs
+          items={[
+            { id: 'queue', label: t('labels.tabs.queue', { n: num(data.books.length + data.rows.length) }) },
+            { id: 'history', label: t('labels.tabs.history') },
+          ]}
+          value={history ? 'history' : 'queue'}
+          label={t('labels.tabs.label')}
+          onChange={showTab}
+        />
+      ) : null}
+      {!picked && !history && units.length > 0 ? (
         <div className={styles.filter}>
           <span className={styles.filterLabel}>{t('labels.filter.label')}</span>
           <Select
@@ -301,7 +359,7 @@ function LabelsBody() {
         </div>
       ) : null}
       {body}
-      {!empty || pending ? (
+      {!history && (!empty || pending) ? (
         <div ref={footRef} className={styles.foot}>
           <SheetBar
             items={items}

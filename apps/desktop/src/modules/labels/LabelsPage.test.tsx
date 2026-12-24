@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { useQueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LabelBook, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
+import type { LabelBatch, LabelBook, LabelEntry, LabelQueue, LabelRow, ShelfOut } from '@bookeeper/api';
 import { renderApp } from '../../app/testing';
 import { fakeConnection, fakePlatform } from '../../platform/testing';
 import { ME, ok } from '../../session/fixtures';
@@ -77,6 +77,10 @@ interface World {
   oldSheets?: boolean;
   /** What the queue holds after the prints are confirmed (default: empty). */
   afterPrint?: LabelQueue;
+  /** What `POST /labels/entries` answers for a batch. */
+  batchEntries?: { entries: LabelEntry[]; missing: number };
+  /** The batches the server holds, newest first. */
+  batches?: LabelBatch[];
 }
 
 const shelf = (i: number, rows = 3): ShelfOut =>
@@ -84,7 +88,7 @@ const shelf = (i: number, rows = 3): ShelfOut =>
 
 function show(w: World, route = '/labels') {
   const sheets: FakeSheets = fakeSheets(w.sheet === undefined ? {} : { dorso: w.sheet });
-  const batches = fakeBatches();
+  const batches = fakeBatches(w.batches ?? []);
   hoisted.onSave = () => {
     batches.batches = [fakeBatch({ count: 3 })];
   };
@@ -113,10 +117,15 @@ function show(w: World, route = '/labels') {
         const q = w.queue ?? emptyQueue;
         return ok({ books: q.books.length, rows: q.rows.length, total: q.books.length + q.rows.length });
       }
-      if (p === '/api/v1/labels/books') {
-        const ids = (r.body as { book_ids: string[] }).book_ids;
+      if (p === '/api/v1/labels/entries') {
+        const body = r.body as { books?: string[]; batch?: string };
+        if (body.batch) {
+          if (!w.batchEntries) return { status: 404, body: { error_code: 'not_found', message: 'x' } };
+          return ok(w.batchEntries);
+        }
         const all = (w.queue?.books ?? []).concat([lbook('x9', { reason: 'current' })]);
-        return ok({ books: ids.map((id) => all.find((b) => b.book_id === id)).filter(Boolean) });
+        const books = (body.books ?? []).map((id) => all.find((b) => b.book_id === id)).filter((b): b is LabelBook => !!b);
+        return ok({ entries: books.map((book) => ({ kind: 'book', book })), missing: (body.books ?? []).length - books.length });
       }
       if (p === '/api/v1/shelves') return ok({ items: w.shelves ?? [shelf(1), shelf(2), shelf(3), shelf(4), shelf(5)], total: 5 });
       return { status: 404, body: { error_code: 'not_found', message: 'x' } };
@@ -381,6 +390,12 @@ describe('filter hint and header', () => {
 });
 
 describe('books from the library', () => {
+  it('picked_books_still_work', async () => {
+    show({ queue: { last_printed_at: NOW, books: [lbook('a', {}, { unit: 1, row: 1, slot: 1 })], rows: [] } }, '/labels?books=a,gone');
+    expect(await screen.findByText('Scelti da Libri · 1')).toBeInTheDocument();
+    expect(screen.getByText("1 etichetta non si può più rifare: il libro o il ripiano non c'è più.")).toBeInTheDocument();
+  });
+
   it('books_from_the_library_view_replace_the_queue', async () => {
     const user = userEvent.setup();
     const queue: LabelQueue = {
@@ -394,7 +409,8 @@ describe('books from the library', () => {
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     expect(rowTitles()).toEqual(['Seleziona Da stampare', 'Seleziona Libro b', 'Seleziona Libro a']);
     expect(platform.calls.some((c) => c.path.startsWith('/api/v1/labels/queue'))).toBe(false);
-    expect(platform.calls.find((c) => c.path === '/api/v1/labels/books')?.body).toEqual({ book_ids: ['b', 'a'] });
+    expect(platform.calls.find((c) => c.path === '/api/v1/labels/entries')?.body).toEqual({ books: ['b', 'a'] });
+    expect(platform.calls.some((c) => c.path === '/api/v1/labels/books')).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Torna alla coda' }));
     await screen.findByRole('list', { name: 'Senza etichetta' });
     expect(router.state.location.search).toBe('');
@@ -511,5 +527,54 @@ describe('unit cards', () => {
     expect(rule).not.toBe('');
     expect(rule).not.toMatch(/transition/);
     expect(css).not.toMatch(/\.unit\b[^{]*\{[^}]*transition/);
+  });
+});
+
+describe('history and reprint', () => {
+  it('reprinting_a_batch_keeps_its_order_and_counts_the_missing', async () => {
+    const user = userEvent.setup();
+    const old = fakeBatch({ id: 'old', status: 'answered', answered_by: 'Anna', count: 4, created_at: NOW - 5 * 86_400, first_cell: 1, can_undo: false });
+    const entries: LabelEntry[] = [
+      { kind: 'shelf', shelf: { shelf_id: 's2', shelf_name: 'Mobile 2', room_name: null, label_code: 2, rows: 3 } },
+      { kind: 'row', row: lrow(2, 1) },
+      { kind: 'book', book: lbook('z', {}, { unit: 2, row: 1, slot: 1 }) },
+      { kind: 'book', book: lbook('a', {}, { unit: 2, row: 1, slot: 2 }) },
+    ];
+    const { platform, router } = show({ queue: threeGroups, batches: [old], batchEntries: { entries, missing: 2 } }, '/labels?tab=history');
+    await user.click(await screen.findByRole('button', { name: 'Ristampa questo lotto' }));
+    expect(router.state.location.search).toBe('?batch=old');
+    expect(await screen.findByText(/^Stampa del .* · 4$/)).toBeInTheDocument();
+    expect(screen.getByText('2 etichette non si possono più rifare: i libri o i ripiani non ci sono più.')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Altri 1' }));
+    expect(rowTitles()).toEqual(['Seleziona Da stampare', 'Seleziona Mobile 2 · mobile', 'Seleziona Mobile 2 · ripiano 1', 'Seleziona Libro z', 'Seleziona Libro a']);
+    expect(platform.calls.find((c) => c.path === '/api/v1/labels/entries')?.body).toEqual({ batch: 'old' });
+    await user.click(screen.getByRole('button', { name: 'Torna alla coda' }));
+    await screen.findByRole('list', { name: 'Senza etichetta' });
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('the_tab_is_in_the_address', async () => {
+    const user = userEvent.setup();
+    const { router } = show({ queue: threeGroups }, '/labels');
+    await user.click(await screen.findByRole('tab', { name: 'Stampe fatte' }));
+    expect(router.state.location.search).toBe('?tab=history');
+    // The filter, the list and the bar belong to the first tab only.
+    expect(screen.queryByRole('combobox', { name: 'Mobile' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Senza etichetta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Anteprima/ })).not.toBeInTheDocument();
+    expect(await screen.findByText('Nessuna stampa finora')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /^Da stampare · 6$/ }));
+    expect(router.state.location.search).toBe('');
+    expect(await screen.findByRole('list', { name: 'Senza etichetta' })).toBeInTheDocument();
+  });
+
+  it('reply_goes_back_to_the_question', async () => {
+    const user = userEvent.setup();
+    const { router } = show({ queue: threeGroups, batches: [fakeBatch({ count: 3 })] }, '/labels?tab=history');
+    await user.click(await screen.findByRole('button', { name: 'Rispondi' }));
+    expect(router.state.location.search).toBe('');
+    const question = await screen.findByTestId('pending-question');
+    await waitFor(() => expect(question).toHaveFocus());
   });
 });

@@ -69,6 +69,10 @@ export interface UseBatches {
   /** The server answered 404: it does not know the batches yet. */
   oldServer: boolean;
   loading: boolean;
+  /** Why the batches could not be read, when they could not (other than an old server). */
+  error: unknown;
+  /** Reads the batches again. */
+  retry: () => void;
   /** Records the answer. Says what happened (a toast, with «Annulla») and returns whether the question is settled (also when somebody else did it). */
   answer: (batch: LabelBatch, answer: { redo: number[]; notOut: number[] }) => Promise<boolean>;
   /** Puts the batch back to waiting. Returns whether it worked; says «troppo tardi» when it is too late. */
@@ -207,5 +211,5 @@ export function useBatches(): UseBatches {
     [client, platform, offset, fail],
   );
 
-  return { batches, pending, oldServer: isOldServer(query.error), loading: query.isPending, answer, undo, discard, openPdf };
+  return { batches, pending, oldServer: isOldServer(query.error), loading: query.isPending, error: isOldServer(query.error) ? null : query.error, retry: () => void query.refetch(), answer, undo, discard, openPdf };
 }
