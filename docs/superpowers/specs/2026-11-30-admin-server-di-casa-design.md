@@ -21,6 +21,10 @@ Molte famiglie hanno già un NAS in casa, sempre acceso. Diventa il server Booke
   - la libreria sta nella cartella condivisa `docker`;
   - in casa, le app usano l'HTTPS del server e la frase di verifica;
   - fuori casa è un passo facoltativo e guidato.
+- **Risposte del 25 dicembre 2026.** Dove il resto del documento dice altro, valgono queste:
+  - **Fuori casa viene dopo.** Questo passo installa solo l'indirizzo di casa. Escono da questo passo: «Anche da fuori casa», Caddy su Debian, il controllo del dominio su DSM.
+  - **Una copia al giorno.** Il server scrive ogni giorno una copia coerente del database in `data/copie/`, e tiene le ultime. Hyper Backup, o qualunque copia di file, salva quella e non il database aperto.
+  - **DSM esce come «beta».** Non c'è un Synology vero per provarlo. Il profilo DSM porta la scritta «beta» finché una prova su un NAS vero non passa.
 
 ## Obiettivi
 
@@ -36,7 +40,8 @@ Molte famiglie hanno già un NAS in casa, sempre acceso. Diventa il server Booke
 - **Le impostazioni di DSM:** Admin non installa pacchetti di DSM e non cambia proxy inverso, certificati, DDNS o firewall. Guida e controlla.
 - **ARM a 32 bit (armv7):** Container Manager non c'è, e non abbiamo l'immagine.
 - **La scoperta sulla rete (mDNS):** resta spenta, come per «Su questo computer».
-- **Copie di sicurezza da Admin:** non entrano in questo passo.
+- **Copie di sicurezza da Admin:** non entrano in questo passo. La copia al giorno la fa il server, da solo.
+- **L'accesso da fuori casa:** è un passo successivo.
 
 ## Anti-obiettivi
 

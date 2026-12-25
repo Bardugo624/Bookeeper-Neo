@@ -2,6 +2,12 @@
 
 La specifica è `docs/superpowers/specs/2026-11-30-admin-server-di-casa-design.md`. Qui ci sono i nomi, i tipi, i comandi e i testi esatti. Ogni task legge le sezioni che la riguardano e non inventa nomi diversi.
 
+> **Da aggiornare prima di scrivere le task** (risposte del proprietario, 25 dicembre 2026; sono nella specifica):
+>
+> 1. **Fuori casa esce da questo passo.** Vanno tolti: `compose_caddy_home`, `public_url` su `Home` per `HomeServer`, `(Caddy{..}, HomeServer)`, `homeCheckOutside`, e il blocco «Anche da fuori casa» di `AddressStep`.
+> 2. **La copia al giorno** in `data/copie/` è un lavoro nuovo del server (`bookeeper-server`), non di Admin. Manca del tutto qui sotto.
+> 3. **DSM è «beta»:** serve la scritta nel profilo e nei testi.
+
 Abbreviazioni dei percorsi:
 
 - `core/` = `crates/bookeeper-admin-core/src`;
